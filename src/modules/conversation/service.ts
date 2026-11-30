@@ -5,10 +5,12 @@
  * rate limits. Authorisation is on the server for every read and write; an
  * object the actor may not see is a 404, never a 403, so IDs reveal nothing.
  */
+import { after } from 'next/server';
 import { sql } from '@/lib/db';
 import { canonicalJson, sha256 } from '../roleplay/config/compile';
 import { ApiError, audit, conflict, metric, notFound, requireRole, type Actor } from '../roleplay/service/context';
 import { rateLimit } from '../roleplay/service/guards';
+import { drain, enqueue, registerHandler } from '../roleplay/service/jobs';
 import { validateTopicBundle, type TopicBundle } from './contracts';
 import { direct, learnerTurnInfo, HARD_STOP_MS, TARGET_END_MS, type Move } from './director';
 import { computeMetrics, type SpeakingMetrics } from './metrics';
@@ -87,13 +89,14 @@ export async function listTopics(actor: Actor): Promise<TopicCard[]> {
 
 // ---- sessions ---------------------------------------------------------------------
 
-interface SessionRow {
+export interface SessionRow {
   id: string; tenant_id: string; learner_id: string; topic_version_id: string; topic_id: string; topic_version: string; bundle_hash: string;
-  prompt_version: string; engine_version: string; state: 'active' | 'completed' | 'abandoned'; profile: Record<string, string>;
+  prompt_version: string; engine_version: string; state: 'active' | 'completed' | 'abandoned' | 'evaluating' | 'reported' | 'evaluation_failed'; profile: Record<string, string>;
+  rubric_version_id: string | null; rubric_version: string | null;
   started_at: Date; last_activity_at: Date; completed_at: Date | null; elapsed_ms: string | number; learner_turn_count: number;
   pending_since: Date | null; metrics: SpeakingMetrics | null;
 }
-interface TurnRow {
+export interface TurnRow {
   id: string; sequence: number; speaker: 'learner' | 'partner'; text: string; created_at: Date; elapsed_ms: string | number; client_message_id: string | null;
   input_mode: string; disputed: boolean; origin: string; generation: { subtopic_index?: number; subtopic_id?: string; move?: Move } | null;
 }
@@ -108,10 +111,10 @@ function cleanProfile(p: unknown): Record<string, string> {
   return out;
 }
 
-type Viewer = 'owner' | 'manager' | 'operator';
+export type Viewer = 'owner' | 'manager' | 'operator';
 
 /** Owner; or, when `access` allows, a manager of the learner's team or an operator. Anything else: 404. */
-async function loadSession(actor: Actor, id: string, access: 'owner' | 'readers' = 'owner', conn: Tx = sql): Promise<{ s: SessionRow; viewer: Viewer }> {
+export async function loadSession(actor: Actor, id: string, access: 'owner' | 'readers' = 'owner', conn: Tx = sql): Promise<{ s: SessionRow; viewer: Viewer }> {
   if (!UUID.test(id)) throw notFound('Conversation');
   const [s] = await conn<SessionRow[]>`SELECT * FROM rp.conv_session WHERE id = ${id} AND tenant_id = ${actor.tenant_id}`;
   if (!s) throw notFound('Conversation');
@@ -126,13 +129,13 @@ async function loadSession(actor: Actor, id: string, access: 'owner' | 'readers'
   throw notFound('Conversation');
 }
 
-async function turnsOf(sessionId: string, conn: Tx = sql) {
+export async function turnsOf(sessionId: string, conn: Tx = sql) {
   return conn<TurnRow[]>`SELECT id, sequence, speaker, text, created_at, elapsed_ms, client_message_id, input_mode, disputed, origin, generation FROM rp.conv_turn WHERE session_id = ${sessionId} ORDER BY sequence`;
 }
 
 const publicTurn = (t: TurnRow) => ({ turn_id: t.id, sequence: t.sequence, speaker: t.speaker, text: t.text, created_at: t.created_at, elapsed_ms: Number(t.elapsed_ms), input_mode: t.input_mode, disputed: t.disputed });
 
-async function bundleOf(s: SessionRow, conn: Tx = sql): Promise<TopicBundle> {
+export async function bundleOf(s: SessionRow, conn: Tx = sql): Promise<TopicBundle> {
   const [r] = await conn<{ bundle: TopicBundle }[]>`SELECT bundle FROM rp.conv_topic_version WHERE id = ${s.topic_version_id} AND tenant_id = ${s.tenant_id}`;
   return r.bundle;
 }
@@ -156,6 +159,14 @@ async function markAbandoned(id: string) {
   await sql`UPDATE rp.conv_session SET state = 'abandoned', completed_at = now(), pending_since = NULL WHERE id = ${id} AND state = 'active'`;
 }
 
+/** The tenant's current rubric: the latest published version of the configured rubric id (default CONV_COMM). */
+export async function latestRubric(tenantId: string): Promise<{ id: string; version: string } | null> {
+  const [t] = await sql<{ settings: { conv_rubric_id?: string } }[]>`SELECT settings FROM rp.tenant WHERE id = ${tenantId}`;
+  const [r] = await sql<{ id: string; version: string }[]>`
+    SELECT id, version FROM rp.conv_rubric_version WHERE tenant_id = ${tenantId} AND rubric_id = ${t?.settings?.conv_rubric_id ?? 'CONV_COMM'} AND status = 'published' ORDER BY published_at DESC LIMIT 1`;
+  return r ?? null;
+}
+
 export async function startSession(actor: Actor, input: { topic_id: string; profile?: unknown }) {
   requireRole(actor, 'learner');
   await rateLimit(actor, 'start');
@@ -172,11 +183,12 @@ export async function startSession(actor: Actor, input: { topic_id: string; prof
   }
 
   const b = tv.bundle;
+  const rubric = await latestRubric(actor.tenant_id);   // the rubric in force now stays with this conversation
   try {
     const id = await sql.begin(async (tx) => {
       const [s] = await tx<{ id: string }[]>`
-        INSERT INTO rp.conv_session (tenant_id, learner_id, topic_version_id, topic_id, topic_version, bundle_hash, prompt_version, engine_version, state, profile)
-        VALUES (${actor.tenant_id}, ${actor.user_id}, ${tv.id}, ${b.topic.id}, ${tv.version}, ${tv.bundle_hash}, ${PROMPT_VERSION}, ${ENGINE_VERSION}, 'active', ${tx.json(cleanProfile(input.profile) as never)})
+        INSERT INTO rp.conv_session (tenant_id, learner_id, topic_version_id, topic_id, topic_version, bundle_hash, prompt_version, engine_version, state, profile, rubric_version_id, rubric_version)
+        VALUES (${actor.tenant_id}, ${actor.user_id}, ${tv.id}, ${b.topic.id}, ${tv.version}, ${tv.bundle_hash}, ${PROMPT_VERSION}, ${ENGINE_VERSION}, 'active', ${tx.json(cleanProfile(input.profile) as never)}, ${rubric?.id ?? null}, ${rubric?.version ?? null})
         RETURNING id`;
       await tx`
         INSERT INTO rp.conv_turn (tenant_id, session_id, sequence, speaker, text, elapsed_ms, input_mode, origin, generation)
@@ -301,11 +313,26 @@ export async function finishSession(actor: Actor, sessionId: string) {
   if (s.pending_since && Date.now() - new Date(s.pending_since).getTime() < PENDING_STALE_SECONDS * 1000) throw new ApiError(409, 'REPLY_PENDING', 'Your partner is still replying. One moment.', true);
   const turns = await turnsOf(s.id);
   const metrics = computeMetrics(turns, b);
-  await sql`
-    UPDATE rp.conv_session SET state = 'completed', completed_at = now(), pending_since = NULL, metrics = ${sql.json(metrics as never)},
-           elapsed_ms = (EXTRACT(EPOCH FROM (clock_timestamp() - started_at)) * 1000)::bigint
-     WHERE id = ${s.id} AND state = 'active'`;
+  await sql.begin(async (tx) => {
+    await tx`
+      UPDATE rp.conv_session SET state = 'completed', completed_at = now(), pending_since = NULL, metrics = ${tx.json(metrics as never)},
+             elapsed_ms = (EXTRACT(EPOCH FROM (clock_timestamp() - started_at)) * 1000)::bigint
+       WHERE id = ${s.id} AND state = 'active'`;
+    // The assessment runs as a job: it survives a crash and is retried with backoff. The key makes queueing it twice a no-op.
+    await enqueue(tx as never, s.tenant_id, 'conv_evaluate', `conv_eval:${s.id}:1`, { session_id: s.id, attempt: 1 }, 3);
+  });
+  runAssessmentsAfterResponse();
   await metric('conv_session_finished', metrics.learner_turns, { topic: s.topic_id }, s.tenant_id);
   const { s: done } = await loadSession(actor, sessionId);
   return view(done, b, turns, 'owner');
 }
+
+/** Inside a Next request, drain the assessment job once the response has been sent; elsewhere the worker does it. */
+export function runAssessmentsAfterResponse() {
+  try { after(() => drain({ kinds: ['conv_evaluate'], budgetMs: 25_000 }).catch(() => {})); } catch { /* no request context (a script or a test): the worker or the caller drains */ }
+}
+
+// The handler lives in assess.ts, loaded on first use so this file never imports it at load time.
+registerHandler('conv_evaluate',
+  async (job) => (await import('./assess')).processEvaluate(job),
+  async (job, error) => (await import('./assess')).evaluationExhausted(job, error));

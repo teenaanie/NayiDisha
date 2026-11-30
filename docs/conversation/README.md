@@ -22,7 +22,21 @@ It is a separate module (`src/modules/conversation/`) that reuses the practice c
 | Seed packs | `content/topics/<ID>/pack.json`, `npm run cv:seed` |
 | Tests | `scripts/conversation-tests.ts`, `npm run test:conversation` |
 
-Not built yet: rubric, evaluator and report (phase 2); learner UI and voice (phase 3); manager and ops screens, topic admin, cost view (phase 4).
+## Phase 2 (built): rubric, evaluator, report
+| Piece | Where |
+|---|---|
+| Rubric as configuration: dimensions with anchors for 1 to 5, metric caps, bands, evidence rules. Draft, review, publish like a topic | `rubric.ts`, `content/rubrics/CONV_COMM/rubric.json`, table `rp.conv_rubric_version` |
+| Scoring in code: the model proposes 1 to 5 per dimension, metric caps can lower it, weighted percent and band are integer arithmetic | `rubric.ts` `scoreSession` |
+| Evaluator: one separate model call over the frozen transcript; every quote must be the learner's own words from a reliable turn; grammar patterns need repeats from different turns; one repair try | `evaluator.ts`, `prompt-assess-v1.ts`, `mock-evaluator.ts` |
+| Report: strengths, improvements with a better version, grammar patterns, vocabulary to try, next goal, trend. No turn numbers | `report.ts` |
+| Assessment job (`conv_evaluate`), report access, operator retry | `assess.ts`, table `rp.conv_evaluation` |
+| Evaluation set and runner | `content/eval/conversation/cases.json`, `npm run cv:eval` |
+
+How a conversation becomes a report: finish queues one job. The job freezes the turns, recomputes the metrics (including "not what I said" flags), and checks there is enough speech (4 learner turns and 40 words by default; otherwise the report has the measurements and no score). It then calls the evaluator, validates the output, scores it in code and stores the report. If the evaluator cannot produce valid output the session becomes `evaluation_failed`; the learner sees a calm message and operations can retry. A conversation keeps the rubric version it started under.
+
+**Evaluation set.** The 12 cases are synthetic, written and graded by the author of phase 2, not by human assessors. Treat them as a baseline for teachers to correct in the pilot. On the offline mock evaluator (which only reads the measurements) the band agrees on 7 of 12 cases; the mock is a pipeline test, not a judge. Run `npm run cv:eval` with a real model (`RP_PROVIDER=openai_compatible`, costs money) before switching models, prompts or the rubric, and compare with the previous run. The band cut-offs (35, 60, 85) are placeholders until they are calibrated against human grading.
+
+Not built yet: learner UI and voice (phase 3); manager and ops screens, topic and rubric admin, cost view (phase 4).
 
 ## Writing a topic pack
 A pack is one JSON file: `topic` (id, version, title, category, levels, summary, learner brief, target minutes), `persona`, `opening` and `closing` (each exactly one question), 3 to 10 `subtopics` (each with an `ask`, 1 to 6 `follow_ups`, optional `talking_points`), `vocabulary` (5 to 40 terms with examples) and `guardrails`. The validator names each wrong field by path. A published version is immutable: change the content, bump `topic.version`.
@@ -34,7 +48,7 @@ DATABASE_URL=postgres://postgres@127.0.0.1:5544/frontline_t npm run -s cv:seed
 ```
 Never run these against `.env.local` (the live Supabase database). In production, seed packs only after the deploy of the merge commit is READY.
 
-Environment: the partner uses `RP_PROVIDER` and `RP_LLM_*` like the practice coach; `RP_LLM_MODEL_CONVERSE` picks a faster model for it. Cost lines appear in the usage meter as `conversation.partner`.
+Environment: the partner and the evaluator use `RP_PROVIDER` and `RP_LLM_*` like the practice coach; `RP_LLM_MODEL_CONVERSE` picks a faster model for the partner, and the evaluator uses `RP_LLM_MODEL_EVALUATOR` if set. Cost lines appear in the usage meter as `conversation.partner` and `conversation.evaluate`.
 
 ## Known risks handled by process
 | Risk | Who acts | What they do |
