@@ -20,6 +20,13 @@ DATABASE_URL=postgres://postgres@127.0.0.1:5544/frontline_t npx tsx --env-file-i
 ```
 Job portal acceptance tests (run `npm run -s db:seed` with the same DATABASE_URL first).
 
+Conversation coach (`src/modules/conversation`) tests; add them to the run whenever that module or the shared provider/retention code changes:
+
+```bash
+DATABASE_URL=postgres://postgres@127.0.0.1:5544/frontline_t RP_PROVIDER=mock RP_LOG_METRICS=0 npx tsx scripts/conversation-tests.ts
+```
+(Apply migrations to that local database first: `DATABASE_URL=... npm run -s db:migrate`.)
+
 Add or extend a Playwright test in `e2e/` for any change a user can see in the browser.
 
 ## Never against production

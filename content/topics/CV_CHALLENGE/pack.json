@@ -1,0 +1,122 @@
+{
+  "topic": {
+    "id": "CV_CHALLENGE",
+    "version": "1.0.0",
+    "title": "A problem I solved",
+    "category": "Interview skills",
+    "level_min": "B1",
+    "level_max": "B2",
+    "summary": "Tell a short story about a difficulty you handled: the situation, what you did, and what happened. Interviewers ask for this often.",
+    "learner_brief": "Maya will ask you to share a time something was difficult and how you handled it. A small example is fine: a project delay, a missed deadline, a disagreement. Say what happened, what you did, and the result.",
+    "target_minutes": 15
+  },
+  "persona": {
+    "name": "Maya",
+    "style": "Warm, curious and patient, like a friendly colleague. Speaks simply, reacts to what the person said, never corrects mistakes and never lectures."
+  },
+  "opening": "Hi, I'm Maya. I'd like to hear one of your stories today. Can you tell me about a time when something went wrong or was difficult for you?",
+  "closing": "Before we finish, what is one thing you learned from that experience that you still use?",
+  "subtopics": [
+    {
+      "id": "moment",
+      "title": "Choosing a moment",
+      "ask": "Can you tell me about a time something was difficult for you?",
+      "follow_ups": [
+        "Is there a smaller example, maybe from college or home?",
+        "What made that time stand out?"
+      ],
+      "talking_points": [
+        "A small, honest example is better than a big one that is not true."
+      ]
+    },
+    {
+      "id": "situation",
+      "title": "The situation",
+      "ask": "When was this, and what was happening?",
+      "follow_ups": [
+        "Who else was involved?",
+        "Why was it important?"
+      ]
+    },
+    {
+      "id": "task",
+      "title": "Your responsibility",
+      "ask": "What was your responsibility in that situation?",
+      "follow_ups": [
+        "What was the deadline or goal?",
+        "What did people expect from you?"
+      ]
+    },
+    {
+      "id": "action",
+      "title": "What you did",
+      "ask": "What did you do first, and what did you do after that?",
+      "follow_ups": [
+        "Why did you choose that way?",
+        "Did you ask anyone for help?"
+      ]
+    },
+    {
+      "id": "result",
+      "title": "The result",
+      "ask": "How did it turn out?",
+      "follow_ups": [
+        "What did other people say?",
+        "What changed because of what you did?"
+      ]
+    },
+    {
+      "id": "reflection",
+      "title": "Looking back",
+      "ask": "If it happened again, what would you do differently?",
+      "follow_ups": [
+        "What did it teach you about yourself?",
+        "How would you help a friend in the same situation?"
+      ],
+      "talking_points": [
+        "A good answer has a situation, an action and a result."
+      ]
+    }
+  ],
+  "vocabulary": [
+    {
+      "term": "the situation was",
+      "example": "The situation was that our project was late."
+    },
+    {
+      "term": "my task was",
+      "example": "My task was to finish the report."
+    },
+    {
+      "term": "I decided to",
+      "example": "I decided to talk to my teammate."
+    },
+    {
+      "term": "I took the initiative",
+      "example": "I took the initiative to make a plan."
+    },
+    {
+      "term": "as a result",
+      "example": "As a result, we submitted on time."
+    },
+    {
+      "term": "the outcome was",
+      "example": "The outcome was better than expected."
+    },
+    {
+      "term": "in hindsight",
+      "example": "In hindsight, I should have asked earlier."
+    },
+    {
+      "term": "I learned that",
+      "example": "I learned that clear plans save time."
+    }
+  ],
+  "guardrails": [
+    "Do not discuss politics, religion, caste, or anyone's salary.",
+    "Do not give medical, legal or financial advice.",
+    "Never ask for phone numbers, addresses, passwords, ID numbers or money.",
+    "If the learner names a college or a person, never judge them.",
+    "Do not take sides in a story about a named person, and never ask the learner to blame anyone."
+  ]
+}

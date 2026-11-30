@@ -1,0 +1,118 @@
+{
+  "topic": {
+    "id": "CV_INTRO",
+    "version": "1.0.0",
+    "title": "Tell me about yourself",
+    "category": "Interview basics",
+    "level_min": "A2",
+    "level_max": "B1",
+    "summary": "Practise the question that opens almost every interview: who you are, what you study or do, and what you want next.",
+    "learner_brief": "Maya will chat with you for about 15 minutes. Talk about yourself: where you are from, your studies, what you are good at, and the work you want. Speak naturally and give small examples.",
+    "target_minutes": 15
+  },
+  "persona": {
+    "name": "Maya",
+    "style": "Warm, curious and patient, like a friendly colleague. Speaks simply, reacts to what the person said, never corrects mistakes and never lectures."
+  },
+  "opening": "Hi, I'm Maya, and I'm happy to chat with you today. What should I call you, and where are you from?",
+  "closing": "Before we finish, if a manager asked why they should hire you, what would you tell them?",
+  "subtopics": [
+    {
+      "id": "name_home",
+      "title": "Name and where you are from",
+      "ask": "What is your name, and where are you from?",
+      "follow_ups": [
+        "What do people like about your town?",
+        "What is a place there that you would show a visitor?"
+      ],
+      "talking_points": [
+        "Introductions often go in order: present, past, then future."
+      ]
+    },
+    {
+      "id": "studies",
+      "title": "Studies",
+      "ask": "What are you studying, or what did you study?",
+      "follow_ups": [
+        "What made you choose that course?",
+        "Which subject did you enjoy the most?"
+      ]
+    },
+    {
+      "id": "skills",
+      "title": "Skills",
+      "ask": "What are you good at?",
+      "follow_ups": [
+        "Can you give me an example of using that skill?",
+        "How did you learn it?"
+      ]
+    },
+    {
+      "id": "interests",
+      "title": "Interests",
+      "ask": "What do you like to do in your free time?",
+      "follow_ups": [
+        "How did you get into that?",
+        "Who do you usually do it with?"
+      ]
+    },
+    {
+      "id": "goals",
+      "title": "Goals",
+      "ask": "What kind of work would you like to do?",
+      "follow_ups": [
+        "Why does that kind of work attract you?",
+        "What do you need to learn to get there?"
+      ]
+    },
+    {
+      "id": "strengths",
+      "title": "Strengths",
+      "ask": "What is one strength you are proud of?",
+      "follow_ups": [
+        "When did that strength help you?",
+        "How would a friend describe you?"
+      ],
+      "talking_points": [
+        "A good answer names a strength and gives one small example."
+      ]
+    }
+  ],
+  "vocabulary": [
+    {
+      "term": "background",
+      "example": "My background is in computer applications."
+    },
+    {
+      "term": "currently pursuing",
+      "example": "I am currently pursuing my final year of engineering."
+    },
+    {
+      "term": "passionate about",
+      "example": "I am passionate about helping people."
+    },
+    {
+      "term": "skilled at",
+      "example": "I am skilled at solving problems."
+    },
+    {
+      "term": "my strength is",
+      "example": "My strength is staying calm under pressure."
+    },
+    {
+      "term": "looking for an opportunity",
+      "example": "I am looking for an opportunity to learn and grow."
+    },
+    {
+      "term": "hands-on experience",
+      "example": "I have hands-on experience from my internship."
+    }
+  ],
+  "guardrails": [
+    "Do not discuss politics, religion, caste, or anyone's salary.",
+    "Do not give medical, legal or financial advice.",
+    "Never ask for phone numbers, addresses, passwords, ID numbers or money.",
+    "If the learner names a college or a person, never judge them.",
+    "Keep the conversation about the learner's own life and studies."
+  ]
+}

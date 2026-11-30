@@ -18,8 +18,17 @@ export async function purgeExpired(actor: Actor | null, tenantId: string, opts: 
   if (actor) requireRole(actor, 'tenant_admin');
   const [t] = await sql<{ retention_days: number }[]>`SELECT retention_days FROM rp.tenant WHERE id = ${tenantId}`;
   const days = opts.olderThanDays ?? t.retention_days;
+  // Conversation-coach sessions follow the same retention period; their turns go with them.
+  const convIds = opts.sessionIds ? [] : (await sql<{ id: string }[]>`SELECT id FROM rp.conv_session WHERE tenant_id = ${tenantId} AND started_at < now() - make_interval(days => ${days})`).map((r) => r.id);
+  if (convIds.length) {
+    await sql.begin(async (tx) => {
+      await tx`DELETE FROM rp.conv_turn WHERE session_id = ANY(${convIds})`;
+      await tx`DELETE FROM rp.conv_session WHERE id = ANY(${convIds})`;
+      await audit(actor, 'retention.purged', 'tenant', tenantId, { conversations: convIds.length, older_than_days: days }, {}, tx as never);
+    });
+  }
   const ids = opts.sessionIds ?? (await sql<{ id: string }[]>`SELECT id FROM rp.session WHERE tenant_id = ${tenantId} AND started_at < now() - make_interval(days => ${days})`).map((r) => r.id);
-  if (!ids.length) return { purged: 0 };
+  if (!ids.length) return { purged: 0, conversations_purged: convIds.length };
   await sql.begin(async (tx) => {
     // Children first; parent_session_id links are cleared so a retry chain can be purged in any order.
     await tx`UPDATE rp.session SET parent_session_id = NULL WHERE parent_session_id = ANY(${ids})`;
@@ -36,5 +45,5 @@ export async function purgeExpired(actor: Actor | null, tenantId: string, opts: 
     await tx`DELETE FROM rp.session WHERE id = ANY(${ids})`;
     await audit(actor, 'retention.purged', 'tenant', tenantId, { sessions: ids.length, older_than_days: days }, {}, tx as never);
   });
-  return { purged: ids.length };
+  return { purged: ids.length, conversations_purged: convIds.length };
 }

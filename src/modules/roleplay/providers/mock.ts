@@ -1,6 +1,7 @@
 import type { CompletionRequest } from './index';
 import { mockJudge } from '../evaluation/mock-judge';
 import { mockCoach } from '../coaching/mock-coach';
+import { mockPartner } from '../../conversation/mock-partner';
 
 /**
  * The mock model. Deterministic, offline and clearly not a language model:
@@ -63,5 +64,7 @@ export async function mockComplete(req: CompletionRequest): Promise<string> {
     }
     case 'classify':
       return JSON.stringify({ intents: [], is_question: false, other_question: '' });
+    case 'converse':
+      return mockPartner(req.data as never);
   }
 }
