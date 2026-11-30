@@ -8,6 +8,12 @@ export function identityCookie(id: string, role: string) {
   return { name: 'nd_identity', value: `${body}.${createHmac('sha256', E2E_SECRET).update(body).digest('base64url')}`, url: `http://127.0.0.1:${E2E_PORT}` };
 }
 
+/** The demo administrator acting as one of the seeded practice-coach accounts (the app's own "act as" cookie), e.g. a learner or a manager. */
+export function actAsCookie(subject: string) {
+  const v = `nayidisha|${subject}`;
+  return { name: 'rp_act_as', value: `${Buffer.from(v).toString('base64url')}.${createHmac('sha256', E2E_SECRET).update('rp_act_as:' + v).digest('base64url')}`, url: `http://127.0.0.1:${E2E_PORT}` };
+}
+
 /** Signed in as the demo administrator (operator pages, practice coach). Records speech instead of playing it. */
 export const test = base.extend<{ admin: Page }>({
   admin: async ({ page, context }, use) => {

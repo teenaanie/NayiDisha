@@ -71,7 +71,7 @@ export function computeMetrics(turns: MetricTurn[], bundle?: Pick<TopicBundle, '
   // where a recognition error would be blamed on the learner.
   const reliable = learner.filter((t) => !t.disputed);
   const reliableText = reliable.map((t) => t.text).join(' ').toLowerCase();
-  const terms = (bundle?.vocabulary ?? []).map((v) => v.term.toLowerCase()).filter((term) => new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(reliableText));
+  const terms = (bundle?.vocabulary ?? []).filter((v) => new RegExp(`\\b${v.term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(reliableText)).map((v) => v.term);
   const round = (n: number, d = 3) => Math.round(n * 10 ** d) / 10 ** d;
   return {
     learner_turns: learner.length,

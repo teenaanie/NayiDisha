@@ -34,3 +34,5 @@
 .cv-fields { display:grid; gap:10px; }
 .cv-fields label { display:grid; gap:4px; }
 .cv-fieldset legend { padding: 0 6px; }
+.cv-tiles { display:grid; gap:12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.cv-tiles > .card { margin: 0; }

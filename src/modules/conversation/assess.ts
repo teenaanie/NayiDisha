@@ -17,7 +17,7 @@ import { evaluate, EvaluationRejected, ASSESS_PROMPT_VERSION, type EvalTurn } fr
 import { computeMetrics } from './metrics';
 import { buildReport, insufficientReport, type Report } from './report';
 import { scoreSession, validateRubric, type Rubric } from './rubric';
-import { bundleOf, loadSession, runAssessmentsAfterResponse, turnsOf, type SessionRow } from './service';
+import { bundleOf, learnerName, loadSession, runAssessmentsAfterResponse, turnsOf, type SessionRow } from './service';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const parts = (v: string) => v.split('.').map(Number);
@@ -172,7 +172,7 @@ export type ReportStatus = 'pending' | 'ready' | 'insufficient_evidence' | 'fail
 /** Owner, their manager or operations. Anyone else gets a 404. Provider errors are shown to operations only. */
 export async function getReport(actor: Actor, sessionId: string) {
   const { s, viewer } = await loadSession(actor, sessionId, 'readers');
-  const base = { session_id: s.id, viewer, state: s.state };
+  const base = { session_id: s.id, viewer, state: s.state, learner_name: await learnerName(s, viewer) };
   if (s.state === 'active' || s.state === 'abandoned') return { ...base, report_status: 'not_finished' as ReportStatus, report: null, history: [] };
   const [ev] = await sql<{ status: string; report: Report | null; error: string | null }[]>`
     SELECT status, report, error FROM rp.conv_evaluation WHERE session_id = ${s.id} AND status IN ('succeeded','insufficient') ORDER BY attempt DESC LIMIT 1`;

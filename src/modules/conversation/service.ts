@@ -209,9 +209,16 @@ export async function startSession(actor: Actor, input: { topic_id: string; prof
   }
 }
 
+/** The learner's name, for a manager or operations looking at someone else's conversation. */
+export async function learnerName(s: Pick<SessionRow, 'learner_id' | 'tenant_id'>, viewer: Viewer): Promise<string | null> {
+  if (viewer === 'owner') return null;
+  const [u] = await sql<{ display_name: string }[]>`SELECT display_name FROM rp.app_user WHERE id = ${s.learner_id} AND tenant_id = ${s.tenant_id}`;
+  return u?.display_name ?? null;
+}
+
 export async function getSession(actor: Actor, id: string) {
   const { s, viewer } = await loadSession(actor, id, 'readers');
-  return view(s, await bundleOf(s), await turnsOf(s.id), viewer);
+  return { ...view(s, await bundleOf(s), await turnsOf(s.id), viewer), learner_name: await learnerName(s, viewer) };
 }
 
 export async function listMySessions(actor: Actor) {

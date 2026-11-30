@@ -21,6 +21,7 @@ export default async function ConverseHome() {
     <div className="page-head"><div className="nd-section-kicker">Speak English with confidence</div><h1>Conversation practice</h1>
       <p>Have a real conversation of about 15 minutes with an AI partner on a topic you choose. Afterwards you get a report: what went well, what to work on, and words to try next time.</p></div>
     <WhoAmI actor={actor} />
+    {(actor.roles.includes('manager') || actor.roles.includes('operator')) && <p className="small"><Link href="/converse/team">See your team&apos;s conversations →</Link></p>}
     {topics.length === 0 && <p className="muted">No topics are published yet.</p>}
     {[...byCategory.entries()].map(([category, list]) => <section className="cv-section" key={category} aria-label={category}>
       <h2>{category}</h2>
