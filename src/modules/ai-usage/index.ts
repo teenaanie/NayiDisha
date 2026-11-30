@@ -31,6 +31,8 @@ export interface UsageEvent {
   purpose?: UsagePurpose;
 }
 
+/** The attribution part of a usage event, for callers that only know who a call served. */
+export type UsageTags = Pick<UsageEvent, 'tenantId' | 'sessionId' | 'job' | 'promptVersion' | 'purpose'>;
 export type UsagePurpose = 'live' | 'test' | 'eval' | 'rescore';
 const PURPOSES: UsagePurpose[] = ['live', 'test', 'eval', 'rescore'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

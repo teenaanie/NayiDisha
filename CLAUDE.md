@@ -27,6 +27,8 @@ DATABASE_URL=postgres://postgres@127.0.0.1:5544/frontline_t RP_PROVIDER=mock RP_
 ```
 (Apply migrations to that local database first: `DATABASE_URL=... npm run -s db:migrate`.)
 
+If another session already holds port 3201 (or its database), do not stop its server and do not share its database: run beside it with `E2E_PORT=3202 E2E_DATABASE_URL=postgres://postgres@127.0.0.1:5544/frontline_e2e_x npm run test:e2e` (the database name must contain `e2e`).
+
 Add or extend a Playwright test in `e2e/` for any change a user can see in the browser.
 
 ## Never against production
