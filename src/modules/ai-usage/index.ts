@@ -20,16 +20,38 @@ export interface UsageEvent {
   audioSeconds?: number | null;
   ok?: boolean;
   latencyMs?: number;
+  /** Who the call served. Optional: callers that do not know leave them out and the row still counts. */
+  tenantId?: string | null;
+  sessionId?: string | null;
+  /** What the call did inside its feature, e.g. 'partner', 'evaluate'. */
+  job?: string;
+  /** Prompt id and digest, e.g. 'converse_v1@1567c41d37c4'. */
+  promptVersion?: string;
+  /** live (default), test, eval or rescore: labelled, never hidden. */
+  purpose?: UsagePurpose;
+}
+
+export type UsagePurpose = 'live' | 'test' | 'eval' | 'rescore';
+const PURPOSES: UsagePurpose[] = ['live', 'test', 'eval', 'rescore'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Writes one usage row. Awaitable so tests can check it; `recordUsage` is the fire-and-forget form callers use. */
+export function writeUsage(e: UsageEvent): Promise<void> {
+  const n = (v: unknown) => (Number.isFinite(Number(v)) ? Math.max(0, Math.round(Number(v))) : 0);
+  const id = (v: string | null | undefined) => (v && UUID.test(v) ? v : null);   // a malformed id is dropped, not a lost row
+  const purpose = e.purpose && PURPOSES.includes(e.purpose) ? e.purpose : 'live';
+  return sql`
+    INSERT INTO app.ai_usage (provider, model, feature, input_tokens, cached_tokens, output_tokens, characters, audio_seconds, ok, latency_ms,
+                              tenant_id, session_id, job, prompt_version, purpose)
+    VALUES (${e.provider}, ${e.model}, ${e.feature}, ${n(e.inputTokens)}, ${n(e.cachedTokens)}, ${n(e.outputTokens)}, ${n(e.characters)},
+            ${e.audioSeconds ?? null}, ${e.ok ?? true}, ${e.latencyMs ?? null},
+            ${id(e.tenantId)}, ${id(e.sessionId)}, ${e.job?.slice(0, 40) ?? null}, ${e.promptVersion?.slice(0, 80) ?? null}, ${purpose})`
+    .then(() => {}, () => {});
 }
 
 export function recordUsage(e: UsageEvent): void {
   if (process.env.AI_METER === '0') return;
-  const n = (v: unknown) => (Number.isFinite(Number(v)) ? Math.max(0, Math.round(Number(v))) : 0);
-  const write = () => sql`
-    INSERT INTO app.ai_usage (provider, model, feature, input_tokens, cached_tokens, output_tokens, characters, audio_seconds, ok, latency_ms)
-    VALUES (${e.provider}, ${e.model}, ${e.feature}, ${n(e.inputTokens)}, ${n(e.cachedTokens)}, ${n(e.outputTokens)}, ${n(e.characters)},
-            ${e.audioSeconds ?? null}, ${e.ok ?? true}, ${e.latencyMs ?? null})`
-    .then(() => {}, () => {});
+  const write = () => writeUsage(e);
   try { after(write); } catch { void write(); }
 }
 

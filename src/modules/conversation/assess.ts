@@ -121,7 +121,8 @@ export async function processEvaluate(job: Job) {
   const evalTurns: EvalTurn[] = turns.map((t) => ({ ref: `T${t.sequence}`, speaker: t.speaker, text: t.text, disputed: t.disputed }));
   const started = Date.now();
   try {
-    const res = await evaluate({ rubric, bundle, turns: evalTurns, metrics, correlation: { tenant_id: s.tenant_id, session_id: s.id } });
+    // A retry is labelled "rescore" so its cost is not mistaken for the conversation's own.
+    const res = await evaluate({ rubric, bundle, turns: evalTurns, metrics, correlation: { tenant_id: s.tenant_id, session_id: s.id }, purpose: job.payload.purpose === 'rescore' ? 'rescore' : 'live' });
     const score = scoreSession(rubric, Object.fromEntries(res.candidate.dimensions.map((d) => [d.id, d.score])), metrics);
     const report = buildReport(rubric, bundle, metrics, durationMs, res.candidate, score);
     await sql`
@@ -157,7 +158,7 @@ export async function retryEvaluation(actor: Actor, sessionId: string) {
   const [{ attempt }] = await sql<{ attempt: number }[]>`SELECT COALESCE(MAX(attempt), 0) + 1 AS attempt FROM rp.conv_evaluation WHERE session_id = ${s.id}`;
   await sql.begin(async (tx) => {
     await tx`UPDATE rp.conv_session SET state = 'completed' WHERE id = ${s.id} AND state = 'evaluation_failed'`;
-    await enqueue(tx as never, s.tenant_id, 'conv_evaluate', `conv_eval:${s.id}:${attempt}`, { session_id: s.id, attempt }, 3);
+    await enqueue(tx as never, s.tenant_id, 'conv_evaluate', `conv_eval:${s.id}:${attempt}`, { session_id: s.id, attempt, purpose: 'rescore' }, 3);
     await audit(actor, 'conv.evaluation.retried', 'conv_session', s.id, { attempt }, {}, tx as never);
   });
   runAssessmentsAfterResponse();

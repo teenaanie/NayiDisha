@@ -38,6 +38,23 @@ How a conversation becomes a report: finish queues one job. The job freezes the 
 
 Not built yet: learner UI and voice (phase 3); manager and ops screens, topic and rubric admin, cost view (phase 4).
 
+## Cost tracking
+The conversation coach uses the app's shared AI usage meter (`app.ai_usage`, one row per paid call, priced when read from `src/modules/ai-usage/prices.ts`). Owner decisions (30 Nov 2026): extend the shared table rather than make a separate one; show rupees first, dollars beside; operations only see cost; the budget guard is undecided (see below).
+
+**Built: tagging (migration 026).** Each call now records the tenant, the conversation, the job (`partner`, `evaluate`), the exact prompt version and a purpose: `live`, `test`, `eval` or `rescore`. A retried assessment is a `rescore`; the evaluation-set runner is `eval`. A bad id never loses a row. Ids have no foreign key, so cost history survives the deletion of a transcript, and they carry no personal data. Calls are metered under `conversation.partner` and `conversation.evaluate`. Speech-to-text and read-aloud (`conversation.stt`, `conversation.tts`) are tagged when voice arrives in phase 3.
+
+**Planned: the cost page** (`/ops/conversations/cost`, operations only, phase 4):
+- Weekly (Monday to Sunday) and monthly (calendar month) tables in India time: conversations, calls, tokens and cost, split by model and by job, with cost per conversation and per minute and a comparison with the previous period.
+- Average cost per conversation by model, for choosing between models.
+- A cost card on each conversation (partner replies, assessment, voice, models used) and a recent-calls log with prompt version, tokens, delay, status and cost.
+- Failed calls and how often the partner used its fallback line, by model.
+- CSV export of the weekly and monthly figures. Test, eval and rescore spend shown apart from live spend.
+- A "typical cost of a 15-minute conversation" figure, only from measured pilot data.
+
+**Undecided: a budget guard.** A monthly rupee budget per tenant, with a warning banner at 80% and 100%. Optionally, at 100% the partner stops calling the model and uses the pack's own questions, with a calm message to learners.
+
+Prices: Sarvam prices are deliberately not in the default list and must be added in rupees through `AI_PRICES`; any model without a price shows as "no price". Moving prices into an admin screen is a later step.
+
 ## Writing a topic pack
 A pack is one JSON file: `topic` (id, version, title, category, levels, summary, learner brief, target minutes), `persona`, `opening` and `closing` (each exactly one question), 3 to 10 `subtopics` (each with an `ask`, 1 to 6 `follow_ups`, optional `talking_points`), `vocabulary` (5 to 40 terms with examples) and `guardrails`. The validator names each wrong field by path. A published version is immutable: change the content, bump `topic.version`.
 

@@ -38,7 +38,7 @@ async function main() {
     // A real conversation moves through the topic: give each partner turn the sub-topic it would have been on.
     const metrics = computeMetrics(turns.map((t, i) => ({ speaker: t.speaker, text: t.text, generation: t.speaker === 'partner' ? { subtopic_id: bundle.subtopics[Math.floor(i / 4) % bundle.subtopics.length].id } : null })), bundle);
     try {
-      const res = await evaluate({ rubric, bundle, turns, metrics, correlation: { tenant_id: 'eval', session_id: c.id } });
+      const res = await evaluate({ rubric, bundle, turns, metrics, correlation: { tenant_id: 'eval', session_id: c.id }, purpose: 'eval' });
       const score = scoreSession(rubric, Object.fromEntries(res.candidate.dimensions.map((d) => [d.id, d.score])), metrics);
       const bandOk = score.band.label.startsWith(c.expected_band);
       if (bandOk) bandHits++;

@@ -10,6 +10,7 @@
  * JSON data (checklist A16).
  */
 import { createHash } from 'node:crypto';
+import type { UsagePurpose } from '@/modules/ai-usage';
 import { completeWithRetry } from '../roleplay/providers';
 import type { TopicBundle } from './contracts';
 import type { SpeakingMetrics } from './metrics';
@@ -112,6 +113,8 @@ export interface EvaluateInput {
   turns: EvalTurn[];
   metrics: SpeakingMetrics;
   correlation: { tenant_id: string; session_id: string };
+  /** live (default), rescore for a retry, eval for the evaluation set. */
+  purpose?: UsagePurpose;
 }
 export interface EvaluateResult { candidate: Candidate; provider: string; model: string; attempts: { provider: string; model: string; errors: string[]; dropped: string[]; raw: string }[] }
 
@@ -136,7 +139,7 @@ export async function evaluate(input: EvaluateInput): Promise<EvaluateResult> {
         rules_json: { min_pattern_examples: rubric.evidence_rules.min_pattern_examples, max_quote_words: rubric.evidence_rules.max_quote_words, max_strengths: rubric.report.max_strengths, max_improvements: rubric.report.max_improvements },
         rejected_reasons_json: rejected,
       },
-      temperature: 0.2, maxTokens: 3500, correlation: input.correlation,
+      temperature: 0.2, maxTokens: 3500, correlation: { ...input.correlation, job: 'evaluate', prompt_version: ASSESS_PROMPT_VERSION, purpose: input.purpose },
     });
     let parsed: unknown = null;
     try { parsed = JSON.parse(res.text); } catch { /* validated below */ }
