@@ -14,7 +14,7 @@
 import { mockComplete } from './mock';
 import { recordUsage, openaiTokens, billedOutputTokens } from '@/modules/ai-usage';
 
-export type Task = 'roleplay' | 'evaluate' | 'coach' | 'classify' | 'train' | 'simulate' | 'converse';
+export type Task = 'roleplay' | 'evaluate' | 'coach' | 'classify' | 'train' | 'simulate' | 'converse' | 'assess_conv';
 
 export interface CompletionRequest {
   task: Task;
@@ -49,6 +49,9 @@ export interface ModelProvider {
   readonly live: boolean;
   complete(req: CompletionRequest): Promise<CompletionResult>;
 }
+
+/** Conversation-coach calls are metered under their own feature names. */
+const conversationFeature = (task: Task) => (task === 'converse' ? 'conversation.partner' : task === 'assess_conv' ? 'conversation.evaluate' : null);
 
 export class ProviderError extends Error {
   constructor(message: string, readonly retryable: boolean, readonly retryAfterMs: number | null = null) { super(message); }
@@ -131,14 +134,14 @@ class OpenAICompatibleProvider implements ModelProvider {
     } catch (e) {
       throw new ProviderError(`Provider unreachable: ${(e as Error).name}`, true);
     }
-    if (!res.ok) recordUsage({ provider: 'openai_compatible', model: this.model, feature: req.task === 'converse' ? 'conversation.partner' : `roleplay.${req.task}`, ok: false, latencyMs: Date.now() - started });
+    if (!res.ok) recordUsage({ provider: 'openai_compatible', model: this.model, feature: conversationFeature(req.task) ?? `roleplay.${req.task}`, ok: false, latencyMs: Date.now() - started });
     if (res.status === 429 || res.status >= 500) {
       const after = Number(res.headers.get('retry-after'));
       throw new ProviderError(`Provider returned HTTP ${res.status}`, true, Number.isFinite(after) && after > 0 ? after * 1000 : null);
     }
     if (!res.ok) throw new ProviderError(`Provider returned HTTP ${res.status}`, false);
     const body = await res.json();
-    recordUsage({ provider: 'openai_compatible', model: this.model, feature: req.task === 'converse' ? 'conversation.partner' : `roleplay.${req.task}`, ...openaiTokens(body), latencyMs: Date.now() - started });
+    recordUsage({ provider: 'openai_compatible', model: this.model, feature: conversationFeature(req.task) ?? `roleplay.${req.task}`, ...openaiTokens(body), latencyMs: Date.now() - started });
     return {
       text: String(body?.choices?.[0]?.message?.content ?? ''),
       provider: this.id, model: this.model,
@@ -161,7 +164,7 @@ export function providerFor(task: Task): ModelProvider {
     const base = process.env.RP_LLM_BASE_URL;
     const key = process.env.RP_LLM_API_KEY || (process.env.RP_LLM_API_KEY_FROM ? process.env[process.env.RP_LLM_API_KEY_FROM] : undefined);
     // Separate models per task are optional; on quota-limited tiers they also spread usage across buckets.
-    const model = (task === 'evaluate' || task === 'coach') ? (process.env.RP_LLM_MODEL_EVALUATOR ?? process.env.RP_LLM_MODEL)
+    const model = (task === 'evaluate' || task === 'coach' || task === 'assess_conv') ? (process.env.RP_LLM_MODEL_EVALUATOR ?? process.env.RP_LLM_MODEL)
       : task === 'classify' ? (process.env.RP_LLM_MODEL_CLASSIFIER ?? process.env.RP_LLM_MODEL)
       : task === 'train' ? (process.env.RP_LLM_MODEL_TRAINER ?? process.env.RP_LLM_MODEL)
       : task === 'simulate' ? (process.env.RP_LLM_MODEL_SIMULATOR ?? process.env.RP_LLM_MODEL)

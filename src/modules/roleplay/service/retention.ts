@@ -22,6 +22,8 @@ export async function purgeExpired(actor: Actor | null, tenantId: string, opts: 
   const convIds = opts.sessionIds ? [] : (await sql<{ id: string }[]>`SELECT id FROM rp.conv_session WHERE tenant_id = ${tenantId} AND started_at < now() - make_interval(days => ${days})`).map((r) => r.id);
   if (convIds.length) {
     await sql.begin(async (tx) => {
+      await tx`DELETE FROM rp.conv_evaluation WHERE session_id = ANY(${convIds})`;
+      await tx`DELETE FROM rp.job WHERE payload->>'session_id' = ANY(${convIds})`;
       await tx`DELETE FROM rp.conv_turn WHERE session_id = ANY(${convIds})`;
       await tx`DELETE FROM rp.conv_session WHERE id = ANY(${convIds})`;
       await audit(actor, 'retention.purged', 'tenant', tenantId, { conversations: convIds.length, older_than_days: days }, {}, tx as never);

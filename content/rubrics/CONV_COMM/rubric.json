@@ -1,0 +1,234 @@
+{
+  "rubric": {
+    "id": "CONV_COMM",
+    "version": "1.0.0",
+    "title": "Spoken communication, job seekers"
+  },
+  "dimensions": [
+    {
+      "id": "fluency",
+      "name": "Fluency and flow",
+      "weight": 20,
+      "measures": "How easily the learner keeps talking: turn length, pace of ideas, recovering after a pause.",
+      "anchors": {
+        "1": "Mostly single words or fragments; the conversation stalls.",
+        "2": "Short answers; needs many prompts to continue.",
+        "3": "Short sentences, keeps going with some restarts and prompts.",
+        "4": "Mostly extended answers; keeps going with few stalls.",
+        "5": "Extended, natural answers; recovers smoothly and adds detail without prompting."
+      }
+    },
+    {
+      "id": "vocabulary",
+      "name": "Vocabulary",
+      "weight": 15,
+      "measures": "Range and precision of words, including words suited to the topic.",
+      "anchors": {
+        "1": "Repeats a few basic words; wrong words block meaning.",
+        "2": "Basic words only; frequent searching for a word.",
+        "3": "Adequate everyday range; a few precise or topic words.",
+        "4": "Good range with several precise, topic-suited words and phrases.",
+        "5": "Wide, precise and natural wording; uses topic phrases comfortably."
+      }
+    },
+    {
+      "id": "grammar",
+      "name": "Grammar",
+      "weight": 20,
+      "measures": "Accuracy and range of sentence structures, judged on patterns that repeat, not single slips.",
+      "anchors": {
+        "1": "Errors in most sentences and meaning is often unclear.",
+        "2": "Frequent errors; meaning is clear only with effort.",
+        "3": "Meaning is clear; errors are frequent but mostly simple; mostly simple sentences.",
+        "4": "Mostly accurate; some errors in longer sentences; a mix of simple and complex sentences.",
+        "5": "Rare slips; confident mix of simple and complex sentences."
+      }
+    },
+    {
+      "id": "coherence",
+      "name": "Coherence and organisation",
+      "weight": 15,
+      "measures": "Whether ideas are linked and ordered so a listener can follow them.",
+      "anchors": {
+        "1": "Ideas are disconnected and hard to follow.",
+        "2": "Ideas are listed with almost no links between them.",
+        "3": "A simple sequence with a few linking words.",
+        "4": "Clear order with a range of linking words; easy to follow.",
+        "5": "Logical, well linked, with a clear start, middle and end to each answer."
+      }
+    },
+    {
+      "id": "interaction",
+      "name": "Interaction and engagement",
+      "weight": 15,
+      "measures": "Responding to the partner, asking back, and building on what was said.",
+      "anchors": {
+        "1": "Barely responds to the partner.",
+        "2": "Answers questions but never asks or reacts.",
+        "3": "Answers well and occasionally asks back or reacts.",
+        "4": "Responds naturally and often asks back or builds on the partner's words.",
+        "5": "Leads as well as follows: asks, reacts and builds the conversation."
+      }
+    },
+    {
+      "id": "depth",
+      "name": "Topic depth",
+      "weight": 15,
+      "measures": "Reasons, examples and opinions that make an answer worth listening to.",
+      "anchors": {
+        "1": "No example or reason is given.",
+        "2": "States facts without reasons or examples.",
+        "3": "Gives an opinion with one reason or a simple example.",
+        "4": "Gives reasons and specific examples for most points.",
+        "5": "Specific examples, reasons and comparisons; shows clear thinking about the topic."
+      }
+    }
+  ],
+  "caps": [
+    {
+      "id": "cap_fluency_short_words",
+      "dimension_id": "fluency",
+      "metric": "words_per_turn",
+      "op": "lt",
+      "value": 6,
+      "max_score": 2,
+      "reason": "Answers averaged fewer than six words."
+    },
+    {
+      "id": "cap_fluency_short_rate",
+      "dimension_id": "fluency",
+      "metric": "short_turn_rate",
+      "op": "gte",
+      "value": 0.5,
+      "max_score": 2,
+      "reason": "Half or more of the answers were three words or fewer."
+    },
+    {
+      "id": "cap_fluency_avg",
+      "dimension_id": "fluency",
+      "metric": "words_per_turn",
+      "op": "lt",
+      "value": 10,
+      "max_score": 3,
+      "reason": "Answers averaged fewer than ten words."
+    },
+    {
+      "id": "cap_fluency_longest",
+      "dimension_id": "fluency",
+      "metric": "longest_turn_words",
+      "op": "lt",
+      "value": 12,
+      "max_score": 3,
+      "reason": "No answer was longer than eleven words."
+    },
+    {
+      "id": "cap_vocab_tiny",
+      "dimension_id": "vocabulary",
+      "metric": "unique_words",
+      "op": "lt",
+      "value": 40,
+      "max_score": 2,
+      "reason": "Fewer than forty different words were used."
+    },
+    {
+      "id": "cap_vocab_small",
+      "dimension_id": "vocabulary",
+      "metric": "unique_words",
+      "op": "lt",
+      "value": 80,
+      "max_score": 3,
+      "reason": "Fewer than eighty different words were used."
+    },
+    {
+      "id": "cap_coherence_none",
+      "dimension_id": "coherence",
+      "metric": "linkers_used",
+      "op": "eq",
+      "value": 0,
+      "max_score": 2,
+      "reason": "No linking words (because, so, however, for example...) were used."
+    },
+    {
+      "id": "cap_coherence_few",
+      "dimension_id": "coherence",
+      "metric": "linkers_used",
+      "op": "lt",
+      "value": 3,
+      "max_score": 3,
+      "reason": "Fewer than three linking words were used."
+    },
+    {
+      "id": "cap_interaction_none",
+      "dimension_id": "interaction",
+      "metric": "questions_asked",
+      "op": "eq",
+      "value": 0,
+      "max_score": 2,
+      "reason": "The learner never asked the partner a question."
+    },
+    {
+      "id": "cap_depth_none",
+      "dimension_id": "depth",
+      "metric": "turns_over_15_words",
+      "op": "eq",
+      "value": 0,
+      "max_score": 2,
+      "reason": "No answer was longer than fifteen words."
+    },
+    {
+      "id": "cap_depth_few",
+      "dimension_id": "depth",
+      "metric": "turns_over_15_words",
+      "op": "lt",
+      "value": 3,
+      "max_score": 3,
+      "reason": "Fewer than three answers were longer than fifteen words."
+    },
+    {
+      "id": "cap_depth_narrow",
+      "dimension_id": "depth",
+      "metric": "subtopics_covered_count",
+      "op": "lt",
+      "value": 2,
+      "max_score": 3,
+      "reason": "The conversation stayed on one part of the topic."
+    }
+  ],
+  "bands": [
+    {
+      "min_percent": 0,
+      "max_percent": 34,
+      "label": "Beginner (A2)",
+      "description": "Can handle short, simple exchanges. Needs support to keep a conversation going."
+    },
+    {
+      "min_percent": 35,
+      "max_percent": 59,
+      "label": "Intermediate (B1)",
+      "description": "Can hold a simple conversation on familiar topics and give short reasons."
+    },
+    {
+      "min_percent": 60,
+      "max_percent": 84,
+      "label": "Upper-intermediate (B2)",
+      "description": "Can hold a fairly natural conversation, explain views and give examples."
+    },
+    {
+      "min_percent": 85,
+      "max_percent": 100,
+      "label": "Advanced (C1)",
+      "description": "Speaks fluently and flexibly, with clear structure and precise wording."
+    }
+  ],
+  "evidence_rules": {
+    "min_learner_turns": 4,
+    "min_learner_words": 40,
+    "min_pattern_examples": 2,
+    "max_quote_words": 40
+  },
+  "report": {
+    "max_strengths": 3,
+    "max_improvements": 3,
+    "max_vocabulary_suggestions": 5
+  }
+}

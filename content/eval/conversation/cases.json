@@ -1,0 +1,485 @@
+{
+ "_note": "Synthetic practice cases written and graded by the author of phase 2 (Claude), NOT by human assessors. Treat the expectations as a baseline to be reviewed and corrected by teachers in the pilot (checklist A12, A17). The runner compares a model's scores with these ranges before a model, prompt or rubric change goes live.",
+ "cases": [
+  {
+   "id": "A2-1",
+   "level": "A2",
+   "topic_id": "CV_INTRO",
+   "expected_band": "Beginner",
+   "expected_dimensions": {
+    "fluency": [
+     1,
+     2
+    ],
+    "vocabulary": [
+     1,
+     2
+    ],
+    "grammar": [
+     1,
+     3
+    ],
+    "coherence": [
+     1,
+     2
+    ],
+    "interaction": [
+     1,
+     2
+    ],
+    "depth": [
+     1,
+     2
+    ]
+   },
+   "learner_answers": [
+    "My name Ravi. I am from Nashik.",
+    "I study BCA. Third year.",
+    "I like computer. I can do Excel.",
+    "In free time I play cricket with friends.",
+    "I want job in company. Any job.",
+    "I am hard working person."
+   ]
+  },
+  {
+   "id": "A2-2",
+   "level": "A2",
+   "topic_id": "CV_STUDY",
+   "expected_band": "Beginner",
+   "expected_dimensions": {
+    "fluency": [
+     1,
+     2
+    ],
+    "vocabulary": [
+     1,
+     2
+    ],
+    "grammar": [
+     1,
+     3
+    ],
+    "coherence": [
+     1,
+     3
+    ],
+    "interaction": [
+     1,
+     2
+    ],
+    "depth": [
+     1,
+     2
+    ]
+   },
+   "learner_answers": [
+    "I study engineering in Latur.",
+    "Mechanical branch. I like machine.",
+    "My project is about water. Small project.",
+    "I make the model. My friend do the report.",
+    "It was difficult but I learn many thing.",
+    "Next time I make it better."
+   ]
+  },
+  {
+   "id": "A2-3",
+   "level": "A2",
+   "topic_id": "CV_CHALLENGE",
+   "expected_band": "Beginner",
+   "expected_dimensions": {
+    "fluency": [
+     1,
+     2
+    ],
+    "vocabulary": [
+     1,
+     2
+    ],
+    "grammar": [
+     1,
+     3
+    ],
+    "coherence": [
+     1,
+     2
+    ],
+    "interaction": [
+     1,
+     2
+    ],
+    "depth": [
+     1,
+     2
+    ]
+   },
+   "learner_answers": [
+    "One time exam was difficult.",
+    "I not study before. Then I study night.",
+    "My friend help me. He is good in maths.",
+    "I pass the exam. Marks was ok.",
+    "Now I study every day.",
+    "This was good for me."
+   ]
+  },
+  {
+   "id": "B1-1",
+   "level": "B1",
+   "topic_id": "CV_INTRO",
+   "expected_band": "Intermediate",
+   "expected_dimensions": {
+    "fluency": [
+     2,
+     4
+    ],
+    "vocabulary": [
+     2,
+     4
+    ],
+    "grammar": [
+     2,
+     4
+    ],
+    "coherence": [
+     2,
+     4
+    ],
+    "interaction": [
+     2,
+     4
+    ],
+    "depth": [
+     2,
+     4
+    ]
+   },
+   "learner_answers": [
+    "My name is Sneha and I am from Kolhapur. It is a small city and people there are very friendly.",
+    "I am studying commerce and I will finish next year. I chose it because my father has a shop.",
+    "I am good at accounts and also I can talk to people easily. Last year I helped my father with his billing.",
+    "In my free time I watch movies and sometimes I cook with my mother. What do you like to do?",
+    "I want to work in a bank because it is a stable job and I can learn a lot about finance.",
+    "I am a person who works hard and I never miss my deadlines."
+   ]
+  },
+  {
+   "id": "B1-2",
+   "level": "B1",
+   "topic_id": "CV_STUDY",
+   "expected_band": "Intermediate",
+   "expected_dimensions": {
+    "fluency": [
+     2,
+     4
+    ],
+    "vocabulary": [
+     2,
+     4
+    ],
+    "grammar": [
+     2,
+     4
+    ],
+    "coherence": [
+     2,
+     4
+    ],
+    "interaction": [
+     2,
+     4
+    ],
+    "depth": [
+     2,
+     4
+    ]
+   },
+   "learner_answers": [
+    "I am doing BCA in a college in Nagpur. I like programming but sometimes it is difficult for me.",
+    "My favourite subject is web development because I can see the result on the screen immediately.",
+    "For my project I made a website for a local shop. The owner wanted to show his products online.",
+    "I did the design and my friend did the database. We worked together for three months.",
+    "The hardest part was the payment page, so we asked our teacher for help and then it worked.",
+    "If I have more time I will add a mobile app. Do you think that is a good idea?"
+   ]
+  },
+  {
+   "id": "B1-3",
+   "level": "B1",
+   "topic_id": "CV_TEAM",
+   "expected_band": "Intermediate",
+   "expected_dimensions": {
+    "fluency": [
+     2,
+     4
+    ],
+    "vocabulary": [
+     2,
+     4
+    ],
+    "grammar": [
+     2,
+     4
+    ],
+    "coherence": [
+     2,
+     4
+    ],
+    "interaction": [
+     1,
+     3
+    ],
+    "depth": [
+     2,
+     4
+    ]
+   },
+   "learner_answers": [
+    "I was in a team for my college fest. We were eight people and I managed the food stalls.",
+    "My role was to talk to the vendors and make a list. I like talking to people so it was easy for me.",
+    "We had a small fight about the budget. Some people wanted more stalls but we did not have enough money.",
+    "I suggested that we choose the best five vendors and everybody agreed after some time.",
+    "I like feedback because I can improve. Once my senior told me that I speak too fast.",
+    "A good team is when everybody listens to each other and does their work."
+   ]
+  },
+  {
+   "id": "B2-1",
+   "level": "B2",
+   "topic_id": "CV_INTRO",
+   "expected_band": "Upper-intermediate",
+   "expected_dimensions": {
+    "fluency": [
+     3,
+     5
+    ],
+    "vocabulary": [
+     3,
+     5
+    ],
+    "grammar": [
+     3,
+     5
+    ],
+    "coherence": [
+     3,
+     5
+    ],
+    "interaction": [
+     2,
+     4
+    ],
+    "depth": [
+     3,
+     5
+    ]
+   },
+   "learner_answers": [
+    "Hello, my name is Aditya and I come from Pune, which is a city that is famous for its colleges, so I grew up around students and learning.",
+    "I completed my bachelor's in electronics last year and now I am preparing for jobs in embedded systems, because I enjoy making small devices that actually work.",
+    "One of my strengths is that I stay calm when things go wrong. For example, during my internship a sensor failed one day before a demo, and I found a replacement and rewrote the code that night.",
+    "Outside studies I play the guitar and I volunteer at a coding club on weekends. Have you ever tried learning an instrument yourself?",
+    "In the next few years I would like to work in a product company where I can learn from senior engineers, and eventually lead a small team.",
+    "If a manager asked why they should hire me, I would say that I learn quickly, I take responsibility, and I do not give up on problems easily."
+   ]
+  },
+  {
+   "id": "B2-2",
+   "level": "B2",
+   "topic_id": "CV_CHALLENGE",
+   "expected_band": "Upper-intermediate",
+   "expected_dimensions": {
+    "fluency": [
+     3,
+     5
+    ],
+    "vocabulary": [
+     3,
+     5
+    ],
+    "grammar": [
+     3,
+     5
+    ],
+    "coherence": [
+     3,
+     5
+    ],
+    "interaction": [
+     1,
+     3
+    ],
+    "depth": [
+     3,
+     5
+    ]
+   },
+   "learner_answers": [
+    "The most difficult time I remember was during my final semester, when our project partner left the team two weeks before the submission.",
+    "At that time I was responsible for the testing part, but suddenly I also had to finish the reporting module that he had left unfinished.",
+    "First I made a list of everything that was pending, and then I divided the work between the three of us who remained, so nobody felt overloaded.",
+    "We worked in the evenings and I also asked our guide for a short extension, which she gave because we had been honest about the situation.",
+    "In the end we submitted on time and the project got the highest grade in our department, which surprised all of us.",
+    "Looking back, I would speak to the team earlier when someone is struggling, because small problems become big when nobody talks about them."
+   ]
+  },
+  {
+   "id": "B2-3",
+   "level": "B2",
+   "topic_id": "CV_STUDY",
+   "expected_band": "Upper-intermediate",
+   "expected_dimensions": {
+    "fluency": [
+     3,
+     5
+    ],
+    "vocabulary": [
+     3,
+     5
+    ],
+    "grammar": [
+     3,
+     5
+    ],
+    "coherence": [
+     3,
+     5
+    ],
+    "interaction": [
+     2,
+     4
+    ],
+    "depth": [
+     3,
+     5
+    ]
+   },
+   "learner_answers": [
+    "I am a final year student of computer science at a regional college in Satara, and what I enjoy most is the practical side, because that is where I really learn.",
+    "My favourite subject was operating systems. Our teacher made us write a small scheduler, and seeing it run was far more interesting than reading the theory.",
+    "My final year project is a crop advice app for farmers in our district, since many of them still depend on advice from shopkeepers who sell fertiliser.",
+    "I designed the main screens and trained a simple model with data from the agriculture office. How do companies usually test an idea like that before launching?",
+    "What surprised me was that the technical part was easier than convincing farmers to try it, so I learned to explain things in simple language.",
+    "With two more months I would add voice support in Marathi, because many farmers prefer to speak rather than type."
+   ]
+  },
+  {
+   "id": "C1-1",
+   "level": "C1",
+   "topic_id": "CV_TECH",
+   "expected_band": "Advanced",
+   "expected_dimensions": {
+    "fluency": [
+     4,
+     5
+    ],
+    "vocabulary": [
+     4,
+     5
+    ],
+    "grammar": [
+     4,
+     5
+    ],
+    "coherence": [
+     4,
+     5
+    ],
+    "interaction": [
+     3,
+     5
+    ],
+    "depth": [
+     4,
+     5
+    ]
+   },
+   "learner_answers": [
+    "I rely on technology constantly, but I try to be deliberate about it; for instance, I keep notifications off during study hours, since otherwise my attention is fragmented without my noticing.",
+    "The tool that has changed my life most is probably the smartphone, not because of social media, but because a single device now replaces a dictionary, a bank branch and a classroom.",
+    "I use AI tools regularly, mainly to explain concepts in different ways, and although they are remarkably useful, I always verify important claims, because fluent answers are not necessarily correct answers.",
+    "On the one hand, automation will remove many routine jobs; on the other hand, it creates demand for people who can combine domain knowledge with judgement, which is why I think adaptability matters more than any single skill.",
+    "Schools should certainly teach students to use AI, but the emphasis should be on questioning its output; otherwise we risk producing graduates who can generate text but cannot evaluate it.",
+    "Do you think employers will eventually value that kind of critical thinking above technical qualifications, or will both remain equally important?"
+   ]
+  },
+  {
+   "id": "C1-2",
+   "level": "C1",
+   "topic_id": "CV_JOB",
+   "expected_band": "Advanced",
+   "expected_dimensions": {
+    "fluency": [
+     4,
+     5
+    ],
+    "vocabulary": [
+     4,
+     5
+    ],
+    "grammar": [
+     4,
+     5
+    ],
+    "coherence": [
+     4,
+     5
+    ],
+    "interaction": [
+     2,
+     4
+    ],
+    "depth": [
+     4,
+     5
+    ]
+   },
+   "learner_answers": [
+    "I am drawn to roles in operations, because I enjoy understanding how a process works end to end and then finding the one step that quietly slows everything down.",
+    "My interest began during a part-time job at a logistics firm, where I noticed that delays were caused less by trucks than by paperwork, so I proposed a simple checklist which cut the waiting time noticeably.",
+    "I imagine a typical day involving a mix of coordination and analysis: reviewing the morning's numbers, resolving small crises with different teams, and then using the quieter hours to improve a process.",
+    "My strongest skills are structured problem solving and clear communication, although I still need more exposure to data tools, so I am currently completing a course in analytics alongside my degree.",
+    "In an interview I would ask what success looks like in the first six months, and how the team handles disagreement, because those answers reveal a great deal about the culture.",
+    "Ultimately I want to grow into a role where I own an outcome rather than a task, and I am prepared to work patiently to earn that trust."
+   ]
+  },
+  {
+   "id": "C1-3",
+   "level": "C1",
+   "topic_id": "CV_LEARN",
+   "expected_band": "Advanced",
+   "expected_dimensions": {
+    "fluency": [
+     4,
+     5
+    ],
+    "vocabulary": [
+     4,
+     5
+    ],
+    "grammar": [
+     4,
+     5
+    ],
+    "coherence": [
+     4,
+     5
+    ],
+    "interaction": [
+     3,
+     5
+    ],
+    "depth": [
+     4,
+     5
+    ]
+   },
+   "learner_answers": [
+    "Recently I taught myself the basics of data visualisation, mainly because I was frustrated that my reports were accurate but nobody wanted to read them.",
+    "I learned mostly through free tutorials and by rebuilding charts from published reports, which was slow at first but taught me to notice design choices I had always ignored.",
+    "The hardest part was not the software; it was unlearning the habit of showing everything, since good visuals depend on deciding what to leave out.",
+    "I have already applied it at work: my last presentation used three charts instead of twelve, and for the first time my manager asked follow-up questions instead of checking the time.",
+    "Next I want to study statistics properly, because without it I can make attractive charts that still mislead, which would defeat the purpose entirely.",
+    "I would advise anyone starting to pick a real problem immediately, because motivation fades quickly when practice exercises have no consequence. How do you keep yourself learning consistently?"
+   ]
+  }
+ ]
+}
