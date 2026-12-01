@@ -18,6 +18,8 @@
     "rp:purge": "tsx --env-file-if-exists=.env.local scripts/roleplay-purge.ts",
     "test:roleplay": "tsx --env-file-if-exists=.env.local scripts/roleplay-tests.ts",
     "rp:contracts": "tsx scripts/roleplay-contracts.ts",
+    "cv:seed": "tsx --env-file-if-exists=.env.local scripts/conversation-seed.ts",
+    "test:conversation": "tsx --env-file-if-exists=.env.local scripts/conversation-tests.ts",
     "whatsapp:templates": "tsx --env-file-if-exists=.env.local scripts/whatsapp-templates.ts",
     "test:e2e": "playwright test"
   },

@@ -14,7 +14,7 @@
 import { mockComplete } from './mock';
 import { recordUsage, openaiTokens, billedOutputTokens } from '@/modules/ai-usage';
 
-export type Task = 'roleplay' | 'evaluate' | 'coach' | 'classify' | 'train' | 'simulate';
+export type Task = 'roleplay' | 'evaluate' | 'coach' | 'classify' | 'train' | 'simulate' | 'converse';
 
 export interface CompletionRequest {
   task: Task;
@@ -123,7 +123,7 @@ class OpenAICompatibleProvider implements ModelProvider {
           messages: [{ role: 'system', content: renderTemplate(req.template, req.data) }, { role: 'user', content: 'Return the JSON object now.' }],
         }),
         // A customer reply must be quick; an assessment of a whole transcript may not be.
-        signal: AbortSignal.timeout(req.task === 'roleplay' || req.task === 'classify' || req.task === 'simulate'
+        signal: AbortSignal.timeout(req.task === 'roleplay' || req.task === 'classify' || req.task === 'simulate' || req.task === 'converse'
           ? Number(process.env.RP_PROVIDER_TIMEOUT_MS ?? 30000)
           : req.task === 'train' ? Number(process.env.RP_TRAIN_TIMEOUT_MS ?? 240000)
           : Number(process.env.RP_EVAL_TIMEOUT_MS ?? 120000)),
@@ -131,14 +131,14 @@ class OpenAICompatibleProvider implements ModelProvider {
     } catch (e) {
       throw new ProviderError(`Provider unreachable: ${(e as Error).name}`, true);
     }
-    if (!res.ok) recordUsage({ provider: 'openai_compatible', model: this.model, feature: `roleplay.${req.task}`, ok: false, latencyMs: Date.now() - started });
+    if (!res.ok) recordUsage({ provider: 'openai_compatible', model: this.model, feature: req.task === 'converse' ? 'conversation.partner' : `roleplay.${req.task}`, ok: false, latencyMs: Date.now() - started });
     if (res.status === 429 || res.status >= 500) {
       const after = Number(res.headers.get('retry-after'));
       throw new ProviderError(`Provider returned HTTP ${res.status}`, true, Number.isFinite(after) && after > 0 ? after * 1000 : null);
     }
     if (!res.ok) throw new ProviderError(`Provider returned HTTP ${res.status}`, false);
     const body = await res.json();
-    recordUsage({ provider: 'openai_compatible', model: this.model, feature: `roleplay.${req.task}`, ...openaiTokens(body), latencyMs: Date.now() - started });
+    recordUsage({ provider: 'openai_compatible', model: this.model, feature: req.task === 'converse' ? 'conversation.partner' : `roleplay.${req.task}`, ...openaiTokens(body), latencyMs: Date.now() - started });
     return {
       text: String(body?.choices?.[0]?.message?.content ?? ''),
       provider: this.id, model: this.model,
@@ -164,7 +164,8 @@ export function providerFor(task: Task): ModelProvider {
     const model = (task === 'evaluate' || task === 'coach') ? (process.env.RP_LLM_MODEL_EVALUATOR ?? process.env.RP_LLM_MODEL)
       : task === 'classify' ? (process.env.RP_LLM_MODEL_CLASSIFIER ?? process.env.RP_LLM_MODEL)
       : task === 'train' ? (process.env.RP_LLM_MODEL_TRAINER ?? process.env.RP_LLM_MODEL)
-      : task === 'simulate' ? (process.env.RP_LLM_MODEL_SIMULATOR ?? process.env.RP_LLM_MODEL) : process.env.RP_LLM_MODEL;
+      : task === 'simulate' ? (process.env.RP_LLM_MODEL_SIMULATOR ?? process.env.RP_LLM_MODEL)
+      : task === 'converse' ? (process.env.RP_LLM_MODEL_CONVERSE ?? process.env.RP_LLM_MODEL) : process.env.RP_LLM_MODEL;
     if (!base || !key || !model) throw new Error('RP_PROVIDER=openai_compatible needs RP_LLM_BASE_URL, RP_LLM_MODEL and a key (RP_LLM_API_KEY, or RP_LLM_API_KEY_FROM naming the variable that holds it).');
     return new OpenAICompatibleProvider(base, key, model);
   }

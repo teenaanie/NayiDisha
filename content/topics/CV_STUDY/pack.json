@@ -1,0 +1,119 @@
+{
+  "topic": {
+    "id": "CV_STUDY",
+    "version": "1.0.0",
+    "title": "My studies and final-year project",
+    "category": "Interview basics",
+    "level_min": "A2",
+    "level_max": "B2",
+    "summary": "Explain your course and your final-year project clearly, whatever your degree: engineering, BCA, commerce or anything else.",
+    "learner_brief": "Maya will ask about your course and your final-year project or biggest assignment. Explain what it is, what you did and what you learned. If you have no project, talk about a big assignment.",
+    "target_minutes": 15
+  },
+  "persona": {
+    "name": "Maya",
+    "style": "Warm, curious and patient, like a friendly colleague. Speaks simply, reacts to what the person said, never corrects mistakes and never lectures."
+  },
+  "opening": "Hi, I'm Maya. I'd love to hear about your studies. What are you studying, and where?",
+  "closing": "Before we finish, what is the most important thing you learned from your studies so far?",
+  "subtopics": [
+    {
+      "id": "course",
+      "title": "Course and college",
+      "ask": "What are you studying, and where?",
+      "follow_ups": [
+        "What do you enjoy most about it?",
+        "What is hard about it?"
+      ]
+    },
+    {
+      "id": "favourite",
+      "title": "Favourite subject",
+      "ask": "Which subject was your favourite, and why?",
+      "follow_ups": [
+        "Can you give an example of something you liked in it?",
+        "How did you study that subject?"
+      ]
+    },
+    {
+      "id": "project",
+      "title": "Final-year project",
+      "ask": "Can you tell me about your final-year project or your biggest assignment?",
+      "follow_ups": [
+        "What problem does it try to solve?",
+        "Who would use it?"
+      ],
+      "talking_points": [
+        "If the project is not technical, a big assignment or paper works just as well."
+      ]
+    },
+    {
+      "id": "role",
+      "title": "Your role",
+      "ask": "What exactly did you do in it?",
+      "follow_ups": [
+        "Which part was the hardest for you?",
+        "How did you work with your team?"
+      ]
+    },
+    {
+      "id": "tools",
+      "title": "Tools and learning",
+      "ask": "Which tools or methods did you use?",
+      "follow_ups": [
+        "What did you learn that surprised you?",
+        "What would you do differently now?"
+      ]
+    },
+    {
+      "id": "next",
+      "title": "Next step",
+      "ask": "If you had two more months, what would you improve?",
+      "follow_ups": [
+        "How would that help the people who use it?",
+        "What would you learn first?"
+      ]
+    }
+  ],
+  "vocabulary": [
+    {
+      "term": "developed",
+      "example": "I developed a small app for our college library."
+    },
+    {
+      "term": "implemented",
+      "example": "We implemented the login feature first."
+    },
+    {
+      "term": "designed",
+      "example": "I designed the database tables."
+    },
+    {
+      "term": "a prototype",
+      "example": "We built a prototype in three weeks."
+    },
+    {
+      "term": "the objective was",
+      "example": "The objective was to save time for students."
+    },
+    {
+      "term": "I was responsible for",
+      "example": "I was responsible for testing."
+    },
+    {
+      "term": "we faced a challenge",
+      "example": "We faced a challenge with the deadline."
+    },
+    {
+      "term": "as a result",
+      "example": "As a result, the process became faster."
+    }
+  ],
+  "guardrails": [
+    "Do not discuss politics, religion, caste, or anyone's salary.",
+    "Do not give medical, legal or financial advice.",
+    "Never ask for phone numbers, addresses, passwords, ID numbers or money.",
+    "If the learner names a college or a person, never judge them.",
+    "Never judge the college, the marks or the quality of the project."
+  ]
+}
