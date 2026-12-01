@@ -7,8 +7,8 @@
  *   - After at least MIN_SPEECH_MS of speech, `autoStopMs` of quiet ends the answer ('silence').
  *   - If no speech is heard for `noSpeechMs`, stop with nothing to send ('no_speech').
  */
-export const BASE_RMS = 0.015;
-export const MAX_RMS = 0.05;
+export const BASE_RMS = 0.01;   // laptop and phone microphones with noise suppression are quiet; 0.015 missed soft voices
+export const MAX_RMS = 0.04;
 export const MIN_SPEECH_MS = 300;
 const CALIBRATION_TICKS = 5;
 

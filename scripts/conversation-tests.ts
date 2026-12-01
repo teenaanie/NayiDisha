@@ -204,6 +204,19 @@ const GOOD = [
 ];
 
 async function unit2() {
+  // ---- reasoning effort sent to Gemini 3: "none" is a 400 there ---------------------------------------------------------------------
+  {
+    const sent: Record<string, unknown>[] = []; const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (_u: unknown, init?: { body?: string }) => { sent.push(JSON.parse(init!.body!)); return new Response(JSON.stringify({ choices: [{ message: { content: '{"reply":"x"}' }, finish_reason: 'stop' }], usage: {} }), { status: 200 }); }) as typeof fetch;
+    const prevEffort = process.env.RP_LLM_REASONING_EFFORT, prevConv = process.env.RP_LLM_REASONING_EFFORT_CONVERSE;
+    process.env.RP_LLM_REASONING_EFFORT = 'none'; delete process.env.RP_LLM_REASONING_EFFORT_CONVERSE;
+    const ask = async (model: string) => { const p = new (await import('../src/modules/roleplay/providers')).OpenAICompatibleProvider('https://x.test/v1', 'k', model); await p.complete({ task: 'converse', template: 'x', data: {}, temperature: 0.5, maxTokens: 50 } as never).catch(() => {}); return sent[sent.length - 1]?.reasoning_effort; };
+    const g3 = await ask('gemini-3.5-flash-lite'), g25 = await ask('gemini-2.5-flash');
+    globalThis.fetch = realFetch;
+    if (prevEffort === undefined) delete process.env.RP_LLM_REASONING_EFFORT; else process.env.RP_LLM_REASONING_EFFORT = prevEffort;
+    if (prevConv !== undefined) process.env.RP_LLM_REASONING_EFFORT_CONVERSE = prevConv;
+    ok('U-EFF1', 'A deployment-wide reasoning effort of "none" is sent as "minimal" to Gemini 3 (which rejects "none") and unchanged to older models', g3 === 'minimal' && g25 === 'none', `${g3} / ${g25}`);
+  }
   const rubric = loadRubrics()[0];
   const intro = loadPacks().find((p) => p.topic.id === 'CV_STUDY')!;
   ok('U-RUB1', 'The seed rubric validates', validateRubric(rubric).ok && rubric.rubric.id === 'CONV_COMM');
