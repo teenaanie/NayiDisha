@@ -1,0 +1,119 @@
+{
+  "topic": {
+    "id": "CV_JOB",
+    "version": "1.0.0",
+    "title": "The job I want and why",
+    "category": "Interview basics",
+    "level_min": "A2",
+    "level_max": "B2",
+    "summary": "Explain the kind of job you want, why it suits you, and what you still need to learn.",
+    "learner_brief": "Maya will ask what job you want, why, and how your skills fit. You can talk about any kind of work. At the end you will think of questions you could ask in an interview.",
+    "target_minutes": 15
+  },
+  "persona": {
+    "name": "Maya",
+    "style": "Warm, curious and patient, like a friendly colleague. Speaks simply, reacts to what the person said, never corrects mistakes and never lectures."
+  },
+  "opening": "Hi, I'm Maya. Let's talk about the work you want to do. What kind of job are you looking for?",
+  "closing": "Before we finish, what is one thing you hope to learn in your first job?",
+  "subtopics": [
+    {
+      "id": "interest",
+      "title": "The job you want",
+      "ask": "What kind of job are you looking for?",
+      "follow_ups": [
+        "How did you first become interested in it?",
+        "Do you know anyone who does this work?"
+      ]
+    },
+    {
+      "id": "reason",
+      "title": "Why",
+      "ask": "Why does that kind of work interest you?",
+      "follow_ups": [
+        "What do you like most about it?",
+        "What do you think is difficult about it?"
+      ]
+    },
+    {
+      "id": "day",
+      "title": "A typical day",
+      "ask": "What do you think a typical day in that job looks like?",
+      "follow_ups": [
+        "Which part of the day would you enjoy most?",
+        "Which part would be hardest?"
+      ]
+    },
+    {
+      "id": "fit",
+      "title": "Your skills",
+      "ask": "Which of your skills fit that job?",
+      "follow_ups": [
+        "Can you give an example of using that skill?",
+        "Which skill would you like to be stronger?"
+      ]
+    },
+    {
+      "id": "gaps",
+      "title": "What to learn",
+      "ask": "What do you still need to learn for this job?",
+      "follow_ups": [
+        "How will you learn it?",
+        "How soon do you want to learn it?"
+      ]
+    },
+    {
+      "id": "questions",
+      "title": "Questions to ask",
+      "ask": "If you were in an interview, what two questions would you ask the company?",
+      "follow_ups": [
+        "Why would you ask that one?",
+        "What would a good answer sound like?"
+      ],
+      "talking_points": [
+        "The partner never discusses salary figures; if asked, it says that is a topic for the interview."
+      ]
+    }
+  ],
+  "vocabulary": [
+    {
+      "term": "responsibilities",
+      "example": "The responsibilities include handling customers."
+    },
+    {
+      "term": "requirements",
+      "example": "I meet most of the requirements for this role."
+    },
+    {
+      "term": "career growth",
+      "example": "I am looking for career growth in a bank."
+    },
+    {
+      "term": "a good fit",
+      "example": "I think I am a good fit for this team."
+    },
+    {
+      "term": "entry-level",
+      "example": "I am applying for an entry-level position."
+    },
+    {
+      "term": "training",
+      "example": "I hope to get good training in the first months."
+    },
+    {
+      "term": "I'm eager to",
+      "example": "I'm eager to learn from experienced colleagues."
+    },
+    {
+      "term": "work environment",
+      "example": "A friendly work environment is important to me."
+    }
+  ],
+  "guardrails": [
+    "Do not discuss politics, religion, caste, or anyone's salary.",
+    "Do not give medical, legal or financial advice.",
+    "Never ask for phone numbers, addresses, passwords, ID numbers or money.",
+    "If the learner names a college or a person, never judge them.",
+    "Never discuss salary figures; if the learner asks, say that is a topic for the interview."
+  ]
+}

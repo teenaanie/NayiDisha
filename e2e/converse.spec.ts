@@ -1,4 +1,4 @@
-import { test, expect, identityCookie } from './fixtures';
+import { test, expect, allowVoice, identityCookie } from './fixtures';
 import { E2E_PORT } from './env';
 
 /**
@@ -45,7 +45,8 @@ test('a spoken conversation runs from the topic to a clean report', async ({ adm
   await page.getByRole('link', { name: 'Start Tell me about yourself' }).click();
   await expect(page.getByText('cannot be edited').first()).toBeVisible();
   await expect(page.getByText('you, your manager and the NayiDisha team', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Allow voice' }).click();
+  // Consent is remembered per person, so another test may already have given it.
+  await allowVoice(page);
   await page.getByRole('button', { name: 'Test my microphone' }).click();
   await expect(page.getByText('We can hear you')).toBeVisible({ timeout: 15_000 });
   await page.getByLabel('Degree or course').fill('BCA');
@@ -84,6 +85,10 @@ test('a spoken conversation runs from the topic to a clean report', async ({ adm
   expect(text).toMatch(/\d+%/);
   expect(text, 'says the level is indicative').toMatch(/indicative practice feedback/);
   expect(text, 'says pronunciation is not assessed').toMatch(/Pronunciation is not assessed/);
+  // Speaking habits: measured in code from the spoken answers (fillers, and the wait before each answer, timed in the browser).
+  await expect(page.getByRole('heading', { name: 'How you speak' })).toBeVisible();
+  expect(text, 'shows filler words and the wait before answering').toMatch(/Filler words[\s\S]*Time before you answer/);
+  expect(text, 'says recognisers can hide um and uh').toMatch(/leaves out "um" and "uh"/);
   expect(text, 'mentions the flagged line').toMatch(/not what I said/);
   expect(text, 'no turn numbers').not.toMatch(/\bturns?\s+\d+/i);
   expect(text, 'no turn labels').not.toMatch(/\bT\d+\b/);

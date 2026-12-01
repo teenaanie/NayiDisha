@@ -9,15 +9,18 @@ import { after } from 'next/server';
 import { sql } from '@/lib/db';
 import { canonicalJson, sha256 } from '../roleplay/config/compile';
 import { ApiError, audit, conflict, metric, notFound, requireRole, type Actor } from '../roleplay/service/context';
-import { rateLimit } from '../roleplay/service/guards';
+import { rateLimit, spendProviderBudget } from '../roleplay/service/guards';
 import { drain, enqueue, registerHandler } from '../roleplay/service/jobs';
 import { validateTopicBundle, type TopicBundle } from './contracts';
 import { direct, learnerTurnInfo, HARD_STOP_MS, TARGET_END_MS, type Move } from './director';
 import { computeMetrics, type SpeakingMetrics } from './metrics';
+import { assertNotPaused } from './controls';
+import { assertPracticeLeft } from './public';
 import { ENGINE_VERSION, PROMPT_VERSION, partnerReply } from './partner';
 
 export const IDLE_EXPIRY_MS = 10 * 60_000;
-export const PENDING_STALE_SECONDS = 60;
+/** A reply claim older than this is a crashed request. It is longer than the slowest a reply can be (a model call can take 30 s, with retries). */
+export const PENDING_STALE_SECONDS = 150;
 export const MAX_TURN_CHARS = 1200;
 
 type Tx = typeof sql;
@@ -99,6 +102,7 @@ export interface SessionRow {
 export interface TurnRow {
   id: string; sequence: number; speaker: 'learner' | 'partner'; text: string; created_at: Date; elapsed_ms: string | number; client_message_id: string | null;
   input_mode: string; disputed: boolean; origin: string; generation: { subtopic_index?: number; subtopic_id?: string; move?: Move } | null;
+  timing: { delay_ms: number; speak_ms: number | null } | null;
 }
 
 const PROFILE_KEYS = ['degree', 'year', 'job_interest'] as const;
@@ -123,14 +127,15 @@ export async function loadSession(actor: Actor, id: string, access: 'owner' | 'r
     if (actor.roles.includes('operator')) return { s, viewer: 'operator' };
     if (actor.roles.includes('manager') && actor.managed_team_ids.length) {
       const [m] = await conn`SELECT 1 FROM rp.team_membership WHERE user_id = ${s.learner_id} AND tenant_id = ${actor.tenant_id} AND role = 'member' AND team_id = ANY(${actor.managed_team_ids}) AND (valid_to IS NULL OR valid_to > now())`;
-      if (m) return { s, viewer: 'manager' };
+      // A manager reads a conversation once it is finished, never while the learner is still talking.
+      if (m && s.state !== 'active') return { s, viewer: 'manager' };
     }
   }
   throw notFound('Conversation');
 }
 
 export async function turnsOf(sessionId: string, conn: Tx = sql) {
-  return conn<TurnRow[]>`SELECT id, sequence, speaker, text, created_at, elapsed_ms, client_message_id, input_mode, disputed, origin, generation FROM rp.conv_turn WHERE session_id = ${sessionId} ORDER BY sequence`;
+  return conn<TurnRow[]>`SELECT id, sequence, speaker, text, created_at, elapsed_ms, client_message_id, input_mode, disputed, origin, generation, timing FROM rp.conv_turn WHERE session_id = ${sessionId} ORDER BY sequence`;
 }
 
 const publicTurn = (t: TurnRow) => ({ turn_id: t.id, sequence: t.sequence, speaker: t.speaker, text: t.text, created_at: t.created_at, elapsed_ms: Number(t.elapsed_ms), input_mode: t.input_mode, disputed: t.disputed });
@@ -151,7 +156,7 @@ function view(s: SessionRow, b: TopicBundle, turns: TurnRow[], viewer: Viewer) {
     partner_name: b.persona.name,
     conversation_over: lastPartner?.generation?.move === 'goodbye',
     transcript: turns.map(publicTurn),
-    metrics: s.metrics,
+    metrics: s.metrics ? { ...s.metrics, subtopics_covered: undefined, subtopics_covered_count: s.metrics.subtopics_covered.length } : null,
   };
 }
 
@@ -169,6 +174,7 @@ export async function latestRubric(tenantId: string): Promise<{ id: string; vers
 
 export async function startSession(actor: Actor, input: { topic_id: string; profile?: unknown }) {
   requireRole(actor, 'learner');
+  await assertNotPaused(actor.tenant_id);
   await rateLimit(actor, 'start');
   const [tv] = await sql<{ id: string; version: string; bundle: TopicBundle; bundle_hash: string }[]>`
     SELECT id, version, bundle, bundle_hash FROM rp.conv_topic_version
@@ -182,6 +188,7 @@ export async function startSession(actor: Actor, input: { topic_id: string; prof
     await markAbandoned(open.id);
   }
 
+  await assertPracticeLeft(actor);   // practice accounts only: a resumed conversation above is never blocked
   const b = tv.bundle;
   const rubric = await latestRubric(actor.tenant_id);   // the rubric in force now stays with this conversation
   try {
@@ -229,7 +236,17 @@ export async function listMySessions(actor: Actor) {
   return rows.map((r) => ({ session_id: r.id, topic_id: r.topic_id, topic_title: r.title, state: r.state, started_at: r.started_at, elapsed_ms: Number(r.elapsed_ms), learner_turn_count: r.learner_turn_count }));
 }
 
-export interface TurnInput { client_message_id: string; text: string; input_mode?: 'voice' | 'text'; speech_provider?: string }
+export interface TurnInput { client_message_id: string; text: string; input_mode?: 'voice' | 'text'; speech_provider?: string; timing?: { delay_ms?: unknown; speak_ms?: unknown } }
+
+const MAX_TIMING_MS = 10 * 60_000;
+/** The browser's timing of a spoken answer. Anything out of range or not a whole number is dropped, never trusted or fixed. */
+export function cleanTiming(t: unknown): { delay_ms: number; speak_ms: number | null } | null {
+  if (!t || typeof t !== 'object') return null;
+  const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_TIMING_MS;
+  const { delay_ms, speak_ms } = t as Record<string, unknown>;
+  if (!ok(delay_ms)) return null;
+  return { delay_ms: Math.round(delay_ms), speak_ms: ok(speak_ms) ? Math.round(speak_ms) : null };
+}
 
 export async function submitTurn(actor: Actor, sessionId: string, input: TurnInput) {
   requireRole(actor, 'learner');
@@ -240,7 +257,9 @@ export async function submitTurn(actor: Actor, sessionId: string, input: TurnInp
   if (text.length > MAX_TURN_CHARS) throw new ApiError(400, 'MESSAGE_TOO_LONG', `Please keep one answer under ${MAX_TURN_CHARS} characters.`);
   const mode = input.input_mode === 'voice' ? 'voice' : 'text';
   const recogniser = mode === 'voice' && typeof input.speech_provider === 'string' && /^[a-z0-9_.:-]{1,40}$/i.test(input.speech_provider) ? input.speech_provider : null;
+  const timing = mode === 'voice' ? cleanTiming(input.timing) : null;   // typed answers have no speaking time
   await rateLimit(actor, 'turn');
+  await assertNotPaused(actor.tenant_id);
 
   const { s } = await loadSession(actor, sessionId);
 
@@ -248,57 +267,69 @@ export async function submitTurn(actor: Actor, sessionId: string, input: TurnInp
   const [dup] = await sql<TurnRow[]>`SELECT * FROM rp.conv_turn WHERE session_id = ${s.id} AND client_message_id = ${cid}`;
   if (dup) {
     const [reply] = await sql<TurnRow[]>`SELECT * FROM rp.conv_turn WHERE session_id = ${s.id} AND sequence = ${dup.sequence + 1}`;
-    return { duplicate: true, learner_turn: publicTurn(dup), partner_turn: reply ? publicTurn(reply) : null, conversation_over: reply?.generation?.move === 'goodbye' };
+    if (reply) return { duplicate: true, learner_turn: publicTurn(dup), partner_turn: publicTurn(reply), conversation_over: reply.generation?.move === 'goodbye' };
+    // The line was saved but its reply never was (the request died in between). Make the reply now, once.
+    if (s.state !== 'active') return { duplicate: true, learner_turn: publicTurn(dup), partner_turn: null, conversation_over: false };
+  } else {
+    if (s.state !== 'active') throw conflict('SESSION_NOT_ACTIVE', 'This conversation has ended.');
+    if (Date.now() - new Date(s.last_activity_at).getTime() > IDLE_EXPIRY_MS) { await markAbandoned(s.id); throw conflict('SESSION_EXPIRED', 'This conversation timed out after a long pause. Start a new one when you are ready.'); }
+    if (Date.now() - new Date(s.started_at).getTime() > HARD_STOP_MS) throw conflict('TIME_UP', 'The conversation time is over. Finish to see your results.');
   }
 
-  if (s.state !== 'active') throw conflict('SESSION_NOT_ACTIVE', 'This conversation has ended.');
-  if (Date.now() - new Date(s.last_activity_at).getTime() > IDLE_EXPIRY_MS) { await markAbandoned(s.id); throw conflict('SESSION_EXPIRED', 'This conversation timed out after a long pause. Start a new one when you are ready.'); }
-  if (Date.now() - new Date(s.started_at).getTime() > HARD_STOP_MS) throw conflict('TIME_UP', 'The conversation time is over. Finish to see your results.');
-
-  // One reply in flight per conversation. A claim older than a minute is stale (a crashed request) and can be taken over.
-  const [claimed] = await sql<{ id: string }[]>`
-    UPDATE rp.conv_session SET pending_since = now(), last_activity_at = now()
-     WHERE id = ${s.id} AND state = 'active' AND (pending_since IS NULL OR pending_since < now() - make_interval(secs => ${PENDING_STALE_SECONDS})) RETURNING id`;
+  // One reply in flight per conversation. The claim is stamped (to the millisecond) so only its owner can release it,
+  // and a claim older than PENDING_STALE_SECONDS is a crashed request that can be taken over.
+  const [claimed] = await sql<{ pending_since: Date }[]>`
+    UPDATE rp.conv_session SET pending_since = date_trunc('milliseconds', clock_timestamp()), last_activity_at = now()
+     WHERE id = ${s.id} AND state = 'active' AND (pending_since IS NULL OR pending_since < now() - make_interval(secs => ${PENDING_STALE_SECONDS})) RETURNING pending_since`;
   if (!claimed) throw new ApiError(409, 'REPLY_PENDING', 'Your partner is still replying. One moment.', true);
 
   const started = Date.now();
   try {
     const b = await bundleOf(s);
     let learnerRow: TurnRow;
-    try {
-      [learnerRow] = await sql<TurnRow[]>`
-        INSERT INTO rp.conv_turn (tenant_id, session_id, sequence, speaker, text, elapsed_ms, client_message_id, input_mode, speech_provider, origin)
-        VALUES (${s.tenant_id}, ${s.id}, (SELECT COALESCE(MAX(sequence), -1) + 1 FROM rp.conv_turn WHERE session_id = ${s.id}), 'learner', ${text},
-                (EXTRACT(EPOCH FROM (clock_timestamp() - ${s.started_at})) * 1000)::bigint, ${cid}, ${mode}, ${recogniser}, 'live')
-        RETURNING id, sequence, speaker, text, created_at, elapsed_ms, client_message_id, input_mode, disputed, origin, generation`;
-    } catch (e) {
-      if ((e as { code?: string }).code === '23505') throw new ApiError(409, 'REPLY_PENDING', 'That message is already being handled.', true);
-      throw e;
+    if (dup) learnerRow = dup;
+    else {
+      try {
+        [learnerRow] = await sql<TurnRow[]>`
+          INSERT INTO rp.conv_turn (tenant_id, session_id, sequence, speaker, text, elapsed_ms, client_message_id, input_mode, speech_provider, origin, timing)
+          VALUES (${s.tenant_id}, ${s.id}, (SELECT COALESCE(MAX(sequence), -1) + 1 FROM rp.conv_turn WHERE session_id = ${s.id}), 'learner', ${text},
+                  (EXTRACT(EPOCH FROM (clock_timestamp() - ${s.started_at})) * 1000)::bigint, ${cid}, ${mode}, ${recogniser}, 'live', ${timing ? sql.json(timing as never) : null})
+          RETURNING id, sequence, speaker, text, created_at, elapsed_ms, client_message_id, input_mode, disputed, origin, generation, timing`;
+      } catch (e) {
+        if ((e as { code?: string }).code === '23505') throw new ApiError(409, 'REPLY_PENDING', 'That message is already being handled.', true);
+        throw e;
+      }
     }
 
     const turns = await turnsOf(s.id);
     const direction = direct({
       bundle: b,
       elapsed_ms: Number(learnerRow.elapsed_ms),
-      learner_turns: turns.filter((t) => t.speaker === 'learner').map(learnerTurnInfo),
+      learner_turns: turns.filter((t) => t.speaker === 'learner' && t.sequence <= learnerRow.sequence).map(learnerTurnInfo),
       partner_turns: turns.filter((t) => t.speaker === 'partner' && t.generation?.subtopic_index !== undefined).map((t) => ({ subtopic_index: t.generation!.subtopic_index!, move: (t.generation!.move ?? 'ask_subtopic') as Move })),
     });
+    // The tenant's daily call budget (the practice coach honours the same one). When it is used up the learner still gets a reply:
+    // the pack's own question, with no model call.
+    let skipModel: string | undefined;
+    try { await spendProviderBudget(s.tenant_id); } catch (e) { if (e instanceof ApiError && e.code === 'BUDGET_EXHAUSTED') skipModel = 'daily budget used'; else throw e; }
     const result = await partnerReply({
-      bundle: b, direction, profile: s.profile,
-      history: turns.map((t) => ({ speaker: t.speaker, text: t.text })),
+      bundle: b, direction, profile: s.profile, skipModel,
+      history: turns.filter((t) => t.sequence <= learnerRow.sequence).map((t) => ({ speaker: t.speaker, text: t.text })),
       correlation: { tenant_id: s.tenant_id, session_id: s.id },
     });
+    if (skipModel) await metric('conv_budget_exhausted', 1, { move: direction.move }, s.tenant_id);
     const [partnerRow] = await sql<TurnRow[]>`
       INSERT INTO rp.conv_turn (tenant_id, session_id, sequence, speaker, text, elapsed_ms, input_mode, origin, generation)
       VALUES (${s.tenant_id}, ${s.id}, ${learnerRow.sequence + 1}, 'partner', ${result.text}, (EXTRACT(EPOCH FROM (clock_timestamp() - ${s.started_at})) * 1000)::bigint,
               'system', ${result.origin}, ${sql.json(result.generation as never)})
-      RETURNING id, sequence, speaker, text, created_at, elapsed_ms, client_message_id, input_mode, disputed, origin, generation`;
-    await sql`UPDATE rp.conv_session SET learner_turn_count = learner_turn_count + 1, last_activity_at = now() WHERE id = ${s.id}`;
+      RETURNING id, sequence, speaker, text, created_at, elapsed_ms, client_message_id, input_mode, disputed, origin, generation, timing`;
+    await sql`UPDATE rp.conv_session SET learner_turn_count = learner_turn_count + ${dup ? 0 : 1}, last_activity_at = now() WHERE id = ${s.id}`;
     await metric('conv_turn_ms', Date.now() - started, { origin: result.origin, move: direction.move, mode }, s.tenant_id);
     if (result.origin === 'fallback') await metric('conv_partner_fallback', 1, { move: direction.move }, s.tenant_id);
-    return { duplicate: false, learner_turn: publicTurn(learnerRow), partner_turn: publicTurn(partnerRow), conversation_over: direction.conversation_over, remaining_ms: Math.max(0, TARGET_END_MS - Number(partnerRow.elapsed_ms)) };
+    return { duplicate: !!dup, learner_turn: publicTurn(learnerRow), partner_turn: publicTurn(partnerRow), conversation_over: direction.conversation_over, remaining_ms: Math.max(0, TARGET_END_MS - Number(partnerRow.elapsed_ms)) };
   } finally {
-    await sql`UPDATE rp.conv_session SET pending_since = NULL WHERE id = ${s.id}`;
+    // Release only our own claim: a later request may have taken over a stale one.
+    await sql`UPDATE rp.conv_session SET pending_since = NULL WHERE id = ${s.id} AND pending_since = ${claimed.pending_since}`;
   }
 }
 

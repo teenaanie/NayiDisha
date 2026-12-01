@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { conversationCost, getReport, getSession, operatorTrace } from '@/modules/conversation';
+import { conversationCost, getReport, getSession, gradesFor, operatorTrace } from '@/modules/conversation';
 import { fmtDateTime } from '@/lib/clock';
 import { Pill } from '../../../ui';
 import { ReportView } from '../../../converse/s/[id]/report/report-view';
@@ -10,14 +10,15 @@ import { ConversationsNav } from '../nav';
 import { dollars, int, rupees } from '../format';
 import { RetryButton } from './retry-button';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 300;   // "Retry the assessment" runs the assessment after the response, and a real model can take a while
 
 export default async function ConversationDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const actor = await opsActor();
   let data;
-  try { data = await Promise.all([getSession(actor, id), getReport(actor, id), operatorTrace(actor, id), conversationCost(actor, id)]); }
+  try { data = await Promise.all([getSession(actor, id), getReport(actor, id), operatorTrace(actor, id), conversationCost(actor, id), gradesFor(actor, id)]); }
   catch { return <main className="page"><div className="page-head"><h1>Conversation not found</h1><p><Link href="/ops/conversations">Back to conversations</Link></p></div></main>; }
-  const [s, r, trace, cost] = data;
+  const [s, r, trace, cost, grades] = data;
   const evalFailed = s.state === 'evaluation_failed';
   return <main className="page">
     <div className="page-head"><div className="nd-section-kicker">Conversation coach</div><h1>{s.learner_name ?? 'Learner'} · {s.topic_title}</h1>
@@ -32,6 +33,14 @@ export default async function ConversationDetail({ params }: { params: Promise<{
 
     <section className="card mb"><div className="card-head"><h2>The conversation</h2><span className="small muted">How each partner reply was made is shown beside it.</span></div><div className="card-body tight">
       <TranscriptView turns={JSON.parse(JSON.stringify(s.transcript))} partnerName={s.partner_name} learnerName={s.learner_name} trace={trace.turns.map((t) => ({ sequence: t.sequence, origin: t.origin, move: t.move, phase: t.phase, model: t.model, latency_ms: t.latency_ms }))} />
+    </div></section>
+
+    <section className="card mb" aria-label="Teachers' grades"><div className="card-head"><h2>Teachers&apos; grades</h2><Link className="btn btn-sm" href={`/converse/grade/${id}`}>Grade blind</Link></div><div className="card-body tight">
+      {grades.length === 0 ? <p className="muted" style={{ padding: 16 }}>No teacher has graded this conversation yet.</p> : <div className="tblwrap"><table>
+        <thead><tr><th>Teacher</th><th className="num">Result</th>{r.report?.dimensions?.map((d) => <th key={d.id} className="num">{d.name}</th>)}<th>Note</th></tr></thead>
+        <tbody>{r.report?.result && <tr><td><strong>The AI</strong></td><td className="num">{r.report.result.percent}%</td>{r.report.dimensions!.map((d) => <td key={d.id} className="num">{d.score}</td>)}<td className="small muted">{r.report.result.band_label}</td></tr>}
+          {grades.map((g, i) => <tr key={i}><td>{g.grader}</td><td className="num">{g.percent}%</td>{r.report?.dimensions?.map((d) => <td key={d.id} className="num">{g.scores[d.id]}</td>)}<td className="small">{g.note ?? '—'} <span className="muted">{g.band_label}</span></td></tr>)}</tbody>
+      </table></div>}
     </div></section>
 
     <section className="card mb"><div className="card-head"><h2>How it was assessed</h2><span className="small muted">prompts {trace.prompt_version} · engine {trace.engine_version}</span></div><div className="card-body tight">

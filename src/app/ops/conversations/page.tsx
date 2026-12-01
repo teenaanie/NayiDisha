@@ -1,10 +1,11 @@
 import Link from 'next/link';
-import { listConversations, listTopics, teamSummary, visibleTeams } from '@/modules/conversation';
+import { aiMode, listConversations, listTopics, pauseState, teamSummary, visibleTeams } from '@/modules/conversation';
 import { fmtDateTime } from '@/lib/clock';
 import { Pill } from '../../ui';
 import { fmtMinutes } from '../../converse/shared';
 import { opsActor } from './auth';
 import { ConversationsNav } from './nav';
+import { PauseControl } from './pause-control';
 export const dynamic = 'force-dynamic';
 
 const STATE: Record<string, { label: string; tone: 'ok' | 'warn' | 'bad' | 'info' | 'mute' }> = {
@@ -21,7 +22,8 @@ export default async function Conversations({ searchParams }: { searchParams: Pr
   const teamId = q.team && teams.some((t) => t.id === q.team) ? q.team : null;
   const days = ['7', '30', '90'].includes(q.days ?? '') ? Number(q.days) : 30;
   const pageNo = Math.max(1, Number(q.page) || 1);
-  const [summary, list, topics] = await Promise.all([
+  const [pause, summary, list, topics] = await Promise.all([
+    pauseState(actor.tenant_id),
     teamSummary(actor, teamId, days),
     listConversations(actor, { team_id: teamId ?? undefined, state: q.state, topic_id: q.topic, q: q.q, from: q.from, to: q.to, limit: PAGE, offset: (pageNo - 1) * PAGE }),
     listTopics(actor),
@@ -30,9 +32,12 @@ export default async function Conversations({ searchParams }: { searchParams: Pr
   return <main className="page">
     <div className="page-head"><div className="nd-section-kicker">Conversation coach</div><h1>Conversations</h1><p>Every learner&apos;s conversation practice in the tenant: open one to read the transcript, the report, how each reply was made, and what it cost.</p></div>
     <ConversationsNav current="overview" />
+    {aiMode().mock && <div className="note warn mb" role="status"><strong>The AI here is the offline mock.</strong> Partner replies are scripted from the topic pack and scores come from simple rules on the speaking measurements. That is right for testing and wrong for learners. Set <code>RP_PROVIDER=openai_compatible</code> with the model settings before real use.</div>}
+    <PauseControl paused={pause.paused} note={pause.note} />
     <nav className="btnrow mb" aria-label="Team"><Link className={'btn btn-sm' + (!teamId ? ' btn-primary' : '')} href={href({ team: undefined, page: undefined })}>All teams</Link>
       {teams.map((t) => <Link key={t.id} className={'btn btn-sm' + (t.id === teamId ? ' btn-primary' : '')} href={href({ team: t.id, page: undefined })}>{t.name}</Link>)}
       <span className="small muted"> · </span>{[7, 30, 90].map((d) => <Link key={d} className={'btn btn-sm' + (d === days ? ' btn-primary' : '')} href={href({ days: String(d) })}>{d} days</Link>)}</nav>
+    {summary.rubric_versions.length > 1 && <div className="note warn mb small" role="status">These averages mix results scored under {summary.rubric_versions.length} rubric versions ({summary.rubric_versions.join(', ')}), so they are not strictly comparable.</div>}
     <div className="cv-tiles mb">
       <div className="card stat"><div className="k">Conversations</div><div className="v">{summary.started}</div><div className="d">{summary.learners_active} learners · last {days} days</div></div>
       <div className="card stat"><div className="k">Reports ready</div><div className="v">{summary.reported}</div><div className="d">{summary.too_short} too short · {summary.waiting_or_failed} waiting or failed</div></div>

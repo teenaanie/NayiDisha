@@ -3,6 +3,7 @@ import { setVoiceConsent } from '@/modules/roleplay/service/voice';
 import { ApiError, logError, metric, type Actor } from '@/modules/roleplay/service/context';
 import * as conv from '@/modules/conversation';
 import * as voice from '@/modules/conversation/voice';
+import { practiceActor } from '@/modules/conversation/public-auth';
 
 /**
  * Conversation coach HTTP API for the learner screens. One router so every route
@@ -21,7 +22,7 @@ const routes: [string, RegExp, Handler][] = [
   ['GET', /^sessions$/, async (a) => ({ body: { items: await conv.listMySessions(a) } })],
   ['POST', /^sessions$/, async (a, _m, _r, body) => { const r = await conv.startSession(a, { topic_id: String(body?.topic_id ?? ''), profile: body?.profile }); return { status: r.resumed ? 200 : 201, body: r }; }],
   ['GET', /^sessions\/([^/]+)$/, async (a, m) => ({ body: await conv.getSession(a, m[1]) })],
-  ['POST', /^sessions\/([^/]+)\/turns$/, async (a, m, _r, body) => ({ body: await conv.submitTurn(a, m[1], { client_message_id: body?.client_message_id, text: body?.text, input_mode: body?.input_mode, speech_provider: body?.speech_provider }) })],
+  ['POST', /^sessions\/([^/]+)\/turns$/, async (a, m, _r, body) => ({ body: await conv.submitTurn(a, m[1], { client_message_id: body?.client_message_id, text: body?.text, input_mode: body?.input_mode, speech_provider: body?.speech_provider, timing: body?.timing }) })],
   ['POST', /^sessions\/([^/]+)\/turns\/([^/]+)\/flag$/, async (a, m) => ({ body: await conv.flagTurn(a, m[1], m[2]) })],
   ['POST', /^sessions\/([^/]+)\/finish$/, async (a, m) => ({ body: await conv.finishSession(a, m[1]) })],
   ['GET', /^sessions\/([^/]+)\/report$/, async (a, m) => {
@@ -47,7 +48,7 @@ async function handle(method: string, req: Request, { params }: Params) {
   const started = Date.now();
   const requestId = crypto.randomUUID();
   try {
-    const actor = await requestActor();
+    const actor = (await requestActor()) ?? (await practiceActor());
     if (!actor) throw new ApiError(401, 'UNAUTHENTICATED', 'Sign in to use conversation practice.');
     actor.request_id = requestId;
     const route = routes.find(([m, re]) => m === method && re.test(path));

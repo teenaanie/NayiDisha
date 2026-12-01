@@ -24,6 +24,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: E2E_DATABASE_URL,
       RP_PROVIDER: 'mock',
+      MAIL_PROVIDER: 'outbox',   // sign-in emails go to a table the tests read, never to a real inbox
       RP_LOG_METRICS: '0',
       DEMO_SESSION_SECRET: E2E_SECRET,
       DEMO_PASSWORD: E2E_SECRET,

@@ -23,10 +23,42 @@ export interface Report {
   vocabulary: { used: string[]; to_try: { term: string; example: string }[] };
   next_goal?: string;
   metrics: Record<string, number>;
+  /** Fillers, repeats, pauses and pace: measured in code, never written by the model. Absent on reports made before this existed. */
+  habits?: Habit[];
   notes: string[];
 }
+export interface Habit { title: string; detail: string; tip: string; good?: boolean }
 
-const PUBLIC_METRICS = ['learner_turns', 'learner_words', 'words_per_turn', 'longest_turn_words', 'talk_share', 'unique_words', 'questions_asked', 'linkers_used', 'turns_over_15_words', 'subtopics_covered_count'];
+const PUBLIC_METRICS = ['learner_turns', 'learner_words', 'words_per_turn', 'longest_turn_words', 'talk_share', 'unique_words', 'questions_asked', 'linkers_used', 'turns_over_15_words', 'subtopics_covered_count',
+  'filler_per_100_words', 'repeated_words', 'timed_turns', 'avg_delay_s', 'long_pauses', 'words_per_minute'];
+
+const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
+/** What the learner can work on beyond grammar and vocabulary. Every number is measured in code from the saved turns. */
+export function speakingHabits(m: SpeakingMetrics): { habits: Habit[]; notes: string[] } {
+  const habits: Habit[] = [];
+  const notes: string[] = [];
+  const fillers = m.hesitation_sounds + m.filler_phrases;
+  if (m.learner_words >= 40) {
+    if (fillers >= 3 && m.filler_per_100_words >= 2) {
+      const top = m.filler_detail.slice(0, 3).map((f) => `"${f.term}" (${f.count} times)`);
+      habits.push({ title: 'Filler words', detail: `About ${m.filler_per_100_words} in every 100 words were fillers${top.length ? `, mostly ${list(top)}` : ''}.`, tip: 'When you need a moment to think, stay quiet for a second instead. A short pause sounds calm and sure.' });
+    } else habits.push({ title: 'Filler words', detail: 'You used very few filler words.', tip: 'Keep it up.', good: true });
+  }
+  if (m.repeated_words >= 2) habits.push({ title: 'Repeating a word', detail: `You said the same word twice in a row ${m.repeated_words} times${m.repeat_examples.length ? `, for example "${m.repeat_examples[0]}"` : ''}.`, tip: 'Say it once, then go on. Repeating a word is a habit you can notice and drop.' });
+  if (m.opener_repeats >= 3 && m.top_opener) habits.push({ title: 'Starting every answer the same way', detail: `${m.opener_repeats} of your answers began with "${m.top_opener}".`, tip: 'Start with the answer itself. For example, say what you think, then give your reason.' });
+  if (m.timed_turns >= 3) {
+    if (m.avg_delay_s >= 4) habits.push({ title: 'Time before you answer', detail: `On average you waited ${m.avg_delay_s} seconds before your first word${m.long_pauses ? `, and ${m.long_pauses} answer${m.long_pauses === 1 ? '' : 's'} started after more than 5 seconds` : ''}.`, tip: 'It is fine to think. To buy time, start with a short phrase such as "Let me think" or "That is a good question".' });
+    else habits.push({ title: 'Time before you answer', detail: `On average you started speaking ${m.avg_delay_s} seconds after your partner finished.`, tip: 'A quick start like this keeps the conversation flowing.', good: true });
+    if (m.words_per_minute > 0) {
+      const slow = m.words_per_minute < 90, fast = m.words_per_minute > 170;
+      habits.push({ title: 'Pace', detail: `You spoke at about ${m.words_per_minute} words a minute. Natural conversation is roughly 110 to 160.`,
+        tip: slow ? 'Try to keep going once you start a sentence. A steady rhythm matters more than speed.' : fast ? 'Slow down a little and pause between ideas so the listener can follow.' : 'This is a comfortable pace.', good: !slow && !fast });
+    }
+  } else notes.push('Pauses and pace were not measured, because there were too few spoken answers with timing. They are measured when you speak into the microphone.');
+  if (m.learner_words >= 40) notes.push('Speech recognition often leaves out "um" and "uh", so your real number of filler sounds may be higher than shown.');
+  return { habits, notes };
+}
 
 function common(rubric: Rubric, bundle: TopicBundle, metrics: SpeakingMetrics, durationMs: number) {
   const notes = [
@@ -35,7 +67,10 @@ function common(rubric: Rubric, bundle: TopicBundle, metrics: SpeakingMetrics, d
   ];
   if (metrics.disputed_turns > 0) notes.push(`${metrics.disputed_turns === 1 ? 'One line' : `${metrics.disputed_turns} lines`} you marked as "not what I said" ${metrics.disputed_turns === 1 ? 'was' : 'were'} left out of the grammar and vocabulary findings.`);
   if (metrics.non_english_turns > 0) notes.push('Some answers were not in English. They counted as speaking time but could not be assessed.');
+  const h = speakingHabits(metrics);
+  notes.push(...h.notes);
   return {
+    habits: h.habits,
     topic_title: bundle.topic.title,
     rubric: { id: rubric.rubric.id, version: rubric.rubric.version, title: rubric.rubric.title },
     duration_ms: durationMs,

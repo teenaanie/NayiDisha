@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { requestActor } from '@/modules/roleplay/service/auth';
 import type { Actor } from '@/modules/roleplay/service/context';
+import { practiceActor } from '@/modules/conversation/public-auth';
 
 export async function withActor(): Promise<Actor | null> {
-  try { return await requestActor(); } catch { return null; }
+  try { return (await requestActor()) ?? (await practiceActor()); } catch { return null; }
 }
 
 export function WhoAmI({ actor }: { actor: Actor }) {
@@ -12,7 +13,7 @@ export function WhoAmI({ actor }: { actor: Actor }) {
 
 export function SignInFirst() {
   return <main className="page"><div className="page-head"><h1>Conversation practice</h1><p>Sign in to practise speaking English with an AI partner.</p></div>
-    <div className="btnrow"><Link className="btn btn-primary" href="/sign-in">Sign in</Link><Link className="btn" href="/demo">Demo administrator</Link></div></main>;
+    <div className="btnrow"><Link className="btn btn-primary" href="/practice">Sign in with your email</Link><Link className="btn" href="/sign-in">Candidate sign-in</Link></div></main>;
 }
 
 export function NotALearner({ actor }: { actor: Actor }) {

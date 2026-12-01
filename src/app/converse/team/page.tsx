@@ -23,7 +23,7 @@ export default async function Team({ searchParams }: { searchParams: Promise<Q> 
   const days = ['7', '30', '90'].includes(q.days ?? '') ? Number(q.days) : 30;
   const pageNo = Math.max(1, Number(q.page) || 1);
   const [summary, list, topics] = await Promise.all([
-    teamSummary(actor, teamId ?? (actor.roles.includes('operator') ? null : teams[0]?.id ?? null), days),
+    teamSummary(actor, teamId, days),
     listConversations(actor, { team_id: teamId ?? undefined, state: q.state, topic_id: q.topic, q: q.q, from: q.from, to: q.to, limit: PAGE, offset: (pageNo - 1) * PAGE }),
     listTopics(actor),
   ]);
@@ -39,6 +39,7 @@ export default async function Team({ searchParams }: { searchParams: Promise<Q> 
     </nav>
     <div className="btnrow mb" role="group" aria-label="Period">{[7, 30, 90].map((d) => <Link key={d} className={'btn btn-sm' + (d === days ? ' btn-primary' : '')} href={href({ days: String(d) })}>Last {d} days</Link>)}</div>
 
+    {summary.rubric_versions.length > 1 && <div className="note warn mb small" role="status">These averages mix results scored under {summary.rubric_versions.length} rubric versions ({summary.rubric_versions.join(', ')}), so they are not strictly comparable.</div>}
     <div className="cv-tiles mb">
       <div className="card stat"><div className="k">Conversations</div><div className="v">{summary.started}</div><div className="d">{summary.learners_active} of {summary.members} learners took part</div></div>
       <div className="card stat"><div className="k">Reports ready</div><div className="v">{summary.reported}</div><div className="d">{summary.too_short} too short to score · {summary.abandoned} ended early</div></div>

@@ -14,6 +14,7 @@ import { sarvamConfigured, sarvamSpeechToText, sarvamTextToSpeech, SARVAM_STT_MO
 import { ApiError, forbidden, logError, metric, notFound, type Actor } from '../roleplay/service/context';
 import { rateLimit } from '../roleplay/service/guards';
 import { hasVoiceConsent, MAX_AUDIO_BYTES } from '../roleplay/service/voice';
+import { assertNotPaused } from './controls';
 import { loadSession } from './service';
 
 export const LANGUAGE = 'en-IN';
@@ -40,6 +41,7 @@ async function activeOwn(actor: Actor, sessionId: string) {
 
 export async function transcribe(actor: Actor, sessionId: string, audio: Blob) {
   const s = await activeOwn(actor, sessionId);
+  await assertNotPaused(actor.tenant_id);
   if (!sarvamConfigured()) throw new ApiError(503, 'VOICE_UNAVAILABLE', 'Server speech recognition is not configured; the browser recogniser is used instead.');
   if (!(await hasVoiceConsent(actor))) throw forbidden('Allow voice before using the microphone.');
   if (!audio.size) throw new ApiError(400, 'NO_AUDIO', 'No recording was received.');
@@ -61,7 +63,9 @@ export async function transcribe(actor: Actor, sessionId: string, audio: Blob) {
 /** Read one of the partner's committed lines aloud. Only the partner's own words can be spoken. */
 export async function speak(actor: Actor, sessionId: string, turnId: string) {
   const { s } = await loadSession(actor, sessionId);
+  await assertNotPaused(actor.tenant_id);
   if (!sarvamConfigured()) throw new ApiError(503, 'VOICE_UNAVAILABLE', 'Server speech is not configured; the browser voice is used instead.');
+  await rateLimit(actor, 'turn');   // read-aloud costs money per call
   if (!/^[0-9a-f-]{36}$/i.test(turnId)) throw notFound('Turn');
   const [t] = await sql<{ text: string }[]>`SELECT text FROM rp.conv_turn WHERE id = ${turnId} AND session_id = ${s.id} AND speaker = 'partner'`;
   if (!t) throw notFound('Turn');

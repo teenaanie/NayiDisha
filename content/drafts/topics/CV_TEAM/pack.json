@@ -1,0 +1,119 @@
+{
+  "topic": {
+    "id": "CV_TEAM",
+    "version": "1.0.0",
+    "title": "Working in a team",
+    "category": "Interview skills",
+    "level_min": "B1",
+    "level_max": "B2",
+    "summary": "Talk about a team you were part of: your role, a disagreement, and what makes a team work well.",
+    "learner_brief": "Maya will ask about a team you have been part of at college, at work or in a club. Say what your role was, what happened, and what you learned about working with others.",
+    "target_minutes": 15
+  },
+  "persona": {
+    "name": "Maya",
+    "style": "Warm, curious and patient, like a friendly colleague. Speaks simply, reacts to what the person said, never corrects mistakes and never lectures."
+  },
+  "opening": "Hi, I'm Maya. I'd like to hear about working with other people. Can you tell me about a team you were part of?",
+  "closing": "Before we finish, what is one thing you have learned about working with others?",
+  "subtopics": [
+    {
+      "id": "team_exp",
+      "title": "A team you were part of",
+      "ask": "Can you tell me about a team you were part of?",
+      "follow_ups": [
+        "How many people were in the team?",
+        "What was the team trying to do?"
+      ]
+    },
+    {
+      "id": "your_role",
+      "title": "Your role",
+      "ask": "What role did you usually take in the team?",
+      "follow_ups": [
+        "Why did that role suit you?",
+        "Did your role ever change?"
+      ]
+    },
+    {
+      "id": "disagreement",
+      "title": "A disagreement",
+      "ask": "Was there ever a disagreement in the team, and what happened?",
+      "follow_ups": [
+        "How did you feel at that moment?",
+        "How was it solved in the end?"
+      ],
+      "talking_points": [
+        "A good answer says what the disagreement was, what you did, and how it ended."
+      ]
+    },
+    {
+      "id": "feedback",
+      "title": "Feedback",
+      "ask": "How do you feel about getting feedback from others?",
+      "follow_ups": [
+        "Can you give an example of feedback that helped you?",
+        "How do you give feedback to a teammate?"
+      ]
+    },
+    {
+      "id": "helping",
+      "title": "Helping others",
+      "ask": "Have you ever helped a teammate who was struggling?",
+      "follow_ups": [
+        "What did you do to help?",
+        "What did you learn from it?"
+      ]
+    },
+    {
+      "id": "ideal_team",
+      "title": "A good team",
+      "ask": "What makes a team work well, in your opinion?",
+      "follow_ups": [
+        "Which of those things is hardest to do?",
+        "What would you do to make a new team work well?"
+      ]
+    }
+  ],
+  "vocabulary": [
+    {
+      "term": "collaborate",
+      "example": "We learned to collaborate on the final report."
+    },
+    {
+      "term": "contribute",
+      "example": "I contributed the design and the testing."
+    },
+    {
+      "term": "deadline",
+      "example": "We worked late to meet the deadline."
+    },
+    {
+      "term": "I suggested",
+      "example": "I suggested that we divide the work equally."
+    },
+    {
+      "term": "we agreed to",
+      "example": "We agreed to meet every morning."
+    },
+    {
+      "term": "constructive feedback",
+      "example": "I value constructive feedback from my seniors."
+    },
+    {
+      "term": "take ownership",
+      "example": "I took ownership of the final presentation."
+    },
+    {
+      "term": "support each other",
+      "example": "Good teams support each other under pressure."
+    }
+  ],
+  "guardrails": [
+    "Do not discuss politics, religion, caste, or anyone's salary.",
+    "Do not give medical, legal or financial advice.",
+    "Never ask for phone numbers, addresses, passwords, ID numbers or money.",
+    "If the learner names a college or a person, never judge them.",
+    "Never take sides in a story about a named person, and never ask the learner to blame anyone."
+  ]
+}

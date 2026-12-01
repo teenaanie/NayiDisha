@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { requireRole } from '@/lib/auth';
 import { requestActor } from '@/modules/roleplay/service/auth';
 import { ApiError } from '@/modules/roleplay/service/context';
-import { createRubricDraft, createTopicDraft, discardDraft, getVersionJson, publishRubric, publishTopic, retryEvaluation, sendBack, submitRubric, submitTopic } from '@/modules/conversation';
+import { createRubricDraft, createTopicDraft, discardDraft, getVersionJson, publishRubric, publishTopic, erasePracticePerson, grantPractice, retryEvaluation, saveGrade, setPracticeLimit, setPracticeSettings, setPracticeStatus, sendBack, setPaused, submitRubric, submitTopic } from '@/modules/conversation';
 
 /** Operations act as their practice-coach user, which carries the author, reviewer and operator roles. */
 async function actor() {
@@ -38,4 +38,27 @@ export async function viewAction(kind: 'topic' | 'rubric', id: string): Promise<
 }
 export async function retryAssessmentAction(sessionId: string): Promise<Result> {
   try { await retryEvaluation(await actor(), sessionId); revalidatePath(`/ops/conversations/${sessionId}`); return { ok: true }; } catch (e) { return fail(e); }
+}
+export async function setPausedAction(paused: boolean, note: string): Promise<Result> {
+  try { await setPaused(await actor(), paused, note); revalidatePath('/ops/conversations'); revalidatePath('/converse'); return { ok: true }; } catch (e) { return fail(e); }
+}
+export async function saveGradeAction(sessionId: string, scores: Record<string, number>, note: string): Promise<Result & { percent?: number; band?: string }> {
+  try { const r = await saveGrade(await actor(), sessionId, { scores, note }); revalidatePath('/ops/conversations/calibration'); return { ok: true, percent: r.percent, band: r.band_label }; } catch (e) { return fail(e); }
+}
+
+const peopleDone = (): Result => { revalidatePath('/ops/conversations/people'); return { ok: true }; };
+export async function grantPracticeAction(userId: string, extra: number): Promise<Result> {
+  try { await grantPractice(await actor(), userId, extra); return peopleDone(); } catch (e) { return fail(e); }
+}
+export async function setPracticeLimitAction(userId: string, limit: number | null): Promise<Result> {
+  try { await setPracticeLimit(await actor(), userId, limit); return peopleDone(); } catch (e) { return fail(e); }
+}
+export async function setPracticeStatusAction(userId: string, status: 'active' | 'disabled'): Promise<Result> {
+  try { await setPracticeStatus(await actor(), userId, status); return peopleDone(); } catch (e) { return fail(e); }
+}
+export async function setPracticeSettingsAction(input: { default_limit?: number; signups_per_day?: number; open?: boolean }): Promise<Result> {
+  try { await setPracticeSettings(await actor(), input); return peopleDone(); } catch (e) { return fail(e); }
+}
+export async function erasePersonAction(userId: string): Promise<Result> {
+  try { await erasePracticePerson(await actor(), userId); return peopleDone(); } catch (e) { return fail(e); }
 }

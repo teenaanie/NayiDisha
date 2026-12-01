@@ -29,7 +29,7 @@ export function ContentAdmin({ kind, title, rows, canAuthor, canReview }: { kind
           {r.status === 'draft' && canAuthor && <button className="btn btn-sm" disabled={pending} onClick={() => run(() => submitAction(kind, r.id))}>Submit for review</button>}
           {r.status === 'in_review' && canReview && <><button className="btn btn-sm btn-primary" disabled={pending} onClick={() => run(() => publishAction(kind, r.id, note), () => setNote(''))}>Publish</button>
             <button className="btn btn-sm" disabled={pending} onClick={() => run(() => sendBackAction(kind, r.id, note), () => setNote(''))}>Send back</button></>}
-          {(r.status === 'draft' || r.status === 'in_review') && canAuthor && <button className="btn btn-sm" disabled={pending} onClick={() => run(() => discardAction(kind, r.id))}>Discard</button>}
+          {(r.status === 'draft' || r.status === 'in_review') && canAuthor && <button className="btn btn-sm" disabled={pending} onClick={() => { if (window.confirm(`Discard ${r.title} ${r.version}? The draft is deleted and cannot be brought back. Published versions are never affected.`)) run(() => discardAction(kind, r.id)); }}>Discard</button>}
         </div></td></tr>)}</tbody>
     </table></div>
     <div className="card-body">

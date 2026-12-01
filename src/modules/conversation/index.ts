@@ -10,3 +10,6 @@ export { ASSESS_PROMPT_VERSION } from './evaluator';
 export * from './oversight';
 export * from './cost';
 export * from './content';
+export * from './controls';
+export * from './public';
+export * from './grading';

@@ -36,3 +36,6 @@
 .cv-fieldset legend { padding: 0 6px; }
 .cv-tiles { display:grid; gap:12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
 .cv-tiles > .card { margin: 0; }
+.cv-timer-small { font-size: .9rem; margin-left: auto; }
+/* On a phone the conversation comes first, with the timer in its header; the notes and Finish button follow. */
+@media (max-width: 859px) { .cv-chatcard { order: -1; } .cv-chat { max-height: 46vh; } }

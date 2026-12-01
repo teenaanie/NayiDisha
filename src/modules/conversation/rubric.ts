@@ -162,10 +162,25 @@ export function scoreSession(rubric: Rubric, modelScores: Record<string, number>
     const score = hit ? Math.min(model, hit.max_score) : model;
     return { id: d.id, name: d.name, model_score: model, score, max: SCALE_MAX, weight: d.weight, capped_by: hit && score < model ? { cap_id: hit.id, reason: hit.reason, max_score: hit.max_score } : null };
   });
+  return { dimensions, ...compose(rubric, dimensions) };
+}
+
+/** Weighted percent and band from final dimension scores. Integer arithmetic, rounded half up. */
+function compose(rubric: Rubric, dimensions: Pick<DimensionScore, 'score' | 'weight'>[]): { percent: number; band: { label: string; description: string } } {
   const totalWeight = dimensions.reduce((a, d) => a + d.weight, 0);
   const num = 100 * dimensions.reduce((a, d) => a + d.weight * (d.score - SCALE_MIN), 0);
   const den = (SCALE_MAX - SCALE_MIN) * totalWeight;
   const percent = Math.floor((2 * num + den) / (2 * den));
   const band = rubric.bands.find((b) => percent >= b.min_percent && percent <= b.max_percent)!;
-  return { dimensions, percent, band: { label: band.label, description: band.description } };
+  return { percent, band: { label: band.label, description: band.description } };
+}
+
+/** A person's scores, composed the same way but with no metric caps (a measurement does not cap human judgement). */
+export function scoreHuman(rubric: Rubric, scores: Record<string, number>): { percent: number; band: { label: string; description: string } } {
+  const dims = rubric.dimensions.map((d) => {
+    const v = scores[d.id];
+    if (!Number.isInteger(v) || v < SCALE_MIN || v > SCALE_MAX) throw new Error(`Missing or invalid score for ${d.id}.`);
+    return { score: v, weight: d.weight };
+  });
+  return compose(rubric, dims);
 }

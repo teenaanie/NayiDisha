@@ -8,6 +8,7 @@
 import { sql } from '@/lib/db';
 import { costUsd, USD_INR } from '../ai-usage/prices';
 import { requireRole, type Actor } from '../roleplay/service/context';
+import { csvCell } from './csv';
 import { loadSession } from './service';
 
 export type Granularity = 'week' | 'month';
@@ -144,7 +145,6 @@ export async function conversationCost(actor: Actor, sessionId: string): Promise
   return { lines, live_cost_usd: live, other_cost_usd: other, unpriced_calls: unpriced, minutes, live_cost_per_minute_usd: minutes >= 1 && live > 0 ? live / minutes : null, usd_inr: USD_INR };
 }
 
-const q = (v: string | number | null) => { const t = v === null ? '' : String(v); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
 
 /** The summary as a spreadsheet: one row per period, rupees and dollars, live spend and the rest apart. */
 export function costCsv(summary: CostSummary): string {
@@ -153,6 +153,6 @@ export function costCsv(summary: CostSummary): string {
   const r2 = (n: number) => Math.round(n * 10000) / 10000;
   const lines = summary.periods.map((p) => [p.start, p.end, summary.granularity, p.conversations, p.total.calls, p.total.failed, p.total.input_tokens, p.total.cached_tokens, p.total.output_tokens, p.total.characters, r2(p.total.audio_seconds),
     r2(p.total.cost_usd), r2(p.total.cost_usd * summary.usd_inr), r2(p.live.cost_usd), r2(p.live.cost_usd * summary.usd_inr), p.live_cost_per_conversation_usd === null ? '' : r2(p.live_cost_per_conversation_usd * summary.usd_inr),
-    r2(p.by_purpose.test), r2(p.by_purpose.eval), r2(p.by_purpose.rescore), p.total.unpriced_calls, p.partner_replies, p.fallback_replies].map(q).join(','));
+    r2(p.by_purpose.test), r2(p.by_purpose.eval), r2(p.by_purpose.rescore), p.total.unpriced_calls, p.partner_replies, p.fallback_replies].map(csvCell).join(','));
   return [head.join(','), ...lines].join('\r\n') + '\r\n';
 }

@@ -8,6 +8,7 @@ interface Report {
   strengths: { text: string; quote: string }[]; improvements: { dimension: string; issue: string; quote: string; better: string }[];
   grammar_patterns: { pattern: string; explanation: string; examples: string[] }[];
   vocabulary: { used: string[]; to_try: { term: string; example: string }[] };
+  habits?: { title: string; detail: string; tip: string; good?: boolean }[];
   next_goal?: string; metrics: Record<string, number>; notes: string[];
 }
 interface History { session_id: string; date: string; topic_title: string; percent: number; band_label: string }
@@ -45,6 +46,10 @@ export function ReportView({ report: r, history }: { report: Report; history: Hi
 
     {r.grammar_patterns.length > 0 && <section className="card cv-section" aria-label="Patterns to watch"><div className="card-head"><h2>Patterns to watch</h2></div><div className="card-body">
       {r.grammar_patterns.map((p, i) => <div key={i} className="mb"><strong>{p.pattern}</strong><p className="small">{p.explanation}</p>{p.examples.map((e, j) => <blockquote key={j} className="cv-quote">&ldquo;{e}&rdquo;</blockquote>)}</div>)}
+    </div></section>}
+
+    {r.habits && r.habits.length > 0 && <section className="card cv-section" aria-label="How you speak"><div className="card-head"><h2>How you speak</h2></div><div className="card-body">
+      {r.habits.map((h) => <div key={h.title} className="mb"><p><strong>{h.title}</strong> {h.good ? <Pill tone="ok">going well</Pill> : <Pill tone="info">to try</Pill>}</p><p className="small">{h.detail}</p><p className="small muted">{h.tip}</p></div>)}
     </div></section>}
 
     <section className="card cv-section" aria-label="Words and phrases"><div className="card-head"><h2>Words and phrases</h2></div><div className="card-body">

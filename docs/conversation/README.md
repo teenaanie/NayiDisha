@@ -1,5 +1,7 @@
 # Conversation coach
 
+**Documents:** [OWNER_GUIDE.md](OWNER_GUIDE.md) (test it once; go live step by step) · [PILOT_READINESS.md](PILOT_READINESS.md) (audit, blockers, pilot plan) · [AI_COACH_PARITY.md](AI_COACH_PARITY.md) (against the AI Coach's best practices) · [RUNBOOK.md](RUNBOOK.md) (day-to-day operation).
+
 A learner has a spoken, 15-minute English conversation with an AI partner on a curated topic, then gets a rubric-based report. Audience: job seekers of every kind, including final-year students of regional colleges (engineering, BCA and others), levels A2 to C1.
 
 It is a separate module (`src/modules/conversation/`) that reuses the practice coach's platform: tenants and roles (`rp.membership`, `rp.team_membership`), the provider interface, audit, metrics, rate limits, retention and the usage meter. It does **not** use the scenario or disclosure engine, because there are no hidden facts to guard.
@@ -71,6 +73,20 @@ Code: `oversight.ts` (lists, team summary, trace), `cost.ts`, `content.ts`, `src
 
 **Cost.** Weeks run Monday to Sunday and months are calendar months, in India time. Live spend is what a conversation cost; tests, evaluation runs and retried assessments are shown apart. Cost per conversation is live cost over distinct live conversations (a conversation that runs past midnight counts in both days' weeks only if it crosses a week boundary). A model with no price is counted and named, never guessed. The page shows nothing until a real model records usage: the offline mock records none.
 
+## Pilot toolset (built after phase 4)
+The pilot-readiness audit, blockers and plan are in [PILOT_READINESS.md](PILOT_READINESS.md). The tools it relies on:
+
+| Tool | What it does | Where |
+|---|---|---|
+| Pause switch | Stops new conversations and turns at once with a calm message; work is kept; finished conversations wait to be assessed and resume without failing. Audited. | `/ops/conversations`, `controls.ts` |
+| Offline-mock warning | Operations pages say plainly when the AI is the mock (no `RP_PROVIDER` set) | `/ops/conversations`, `aiMode()` |
+| Blind grading | A teacher scores a conversation 1 to 5 per skill without seeing the AI's result or the learner's name. It lives at `/converse/grade` so a teacher with only the reviewer role can use it and cannot reach any page that shows the AI's scores | `/converse/grade`, `grading.ts` |
+| Calibration report | AI against teachers: band agreement, error per skill, teacher agreement, a verdict against the targets, CSV | `/ops/conversations/calibration` |
+| Learner erasure | An erasure request now also removes the learner's practice-coach and conversation data and anonymises their account | `eraseLearner` in `retention.ts`, called from `lifecycle` |
+| Draft topic packs | Five more packs, validated but **not published**: a person must review them first | `content/drafts/` |
+| Daily call budget | The tenant's daily provider call budget (as in the practice coach) also limits conversation calls: over budget, replies use the pack's question and assessments wait | `spendProviderBudget` |
+| Load test | N learners at once against the local database with the mock | `npm run cv:load` |
+
 ## Cost tracking
 The conversation coach uses the app's shared AI usage meter (`app.ai_usage`, one row per paid call, priced when read from `src/modules/ai-usage/prices.ts`). Owner decisions (30 Nov 2026): extend the shared table rather than make a separate one; show rupees first, dollars beside; operations only see cost; the budget guard is undecided (see below).
 
@@ -106,3 +122,38 @@ Environment: the partner and the evaluator use `RP_PROVIDER` and `RP_LLM_*` like
 | AI provider credit runs out | Owner | Top up in the provider console; the partner falls back to the pack's own questions meanwhile |
 | Learner data request | Operations | Run the retention purge or erase the learner's conversations |
 | Rubric and level bands need sign-off | Owner | After the pilot, compare with human grading before levels are shown |
+
+## Speaking habits: fillers, repeats, pauses and pace (migration 028, prompt `conv_assess_v2`)
+
+The report has a "How you speak" section, worked out in code from the saved turns (the model does not write it):
+
+| What | How it is found | Limits |
+|---|---|---|
+| Filler phrases ("you know", "I mean", "basically", "kind of"...) | Whole-phrase match in the learner's own lines; items used twice or more are listed | "like" is not counted: as a verb it is correct and a transcript cannot tell the two apart |
+| "um", "uh", "er", "hmm" | Counted if the speech recogniser kept them | Most recognisers drop them, so the count can be low. The report says so |
+| The same word twice in a row ("sure sure") | Immediate repeats, apart from real English ("had had", "that that") | |
+| Starting answers the same way | 3 or more answers that begin with the same stock word ("sure", "okay", "yeah"...) | |
+| Wait before answering, long pauses (over 5 s), words a minute | The browser times each spoken answer (`delay_ms`, `speak_ms`) and sends it with the answer. No audio is stored | Only spoken answers. A typed answer, or a device that gives no timing, shows "not measured", never a zero. Words a minute is only taken from answers of at least 2 s and 5 words. The learner's own device clock: it coaches, it never caps or changes a score |
+
+The assessor is told these numbers are evidence for Fluency (many fillers or a long average wait argue against a high score) and not to repeat them. A line the learner marked "not what I said" is left out of the filler and repeat counts.
+
+Next step, not built: Sarvam `verbatim` mode with word timestamps would keep real "um"/"uh" and stretched sounds and find pauses inside an answer. It needs `saaras:v4`, works only for learners on the Sarvam path, and should be tried on about ten real recordings first.
+
+
+## Practice accounts: sign in by emailed code (migration 029)
+
+A separate door for people outside the candidate journey: `/practice`. They enter an email, get a 6-digit code, and reach **only** the conversation coach (their own conversations and reports). There is no password.
+
+| Rule | Detail |
+|---|---|
+| Code | 6 digits by email; valid 10 minutes; works once; locked after 5 wrong tries; stored only as a keyed hash; a new code replaces the old |
+| Limits on asking | One code per address per 30 seconds, 5 per address per hour, 20 per network address per hour; a daily cap on new accounts (default 200); operations can close new sign-ups |
+| No guessing who has an account | The reply is the same for a known and an unknown address; a switched-off account is sent nothing |
+| What the account is | A learner with no team and no other role; its own signed cookie (`rp_pub`), read only by the conversation coach pages and `/api/converse`. The rest of the app does not know it |
+| How many conversations | Default 3 (tenant setting). Operations can add, set an exact number (0 to 100) or return to the default, per person. Counted: every conversation except an abandoned one with fewer than 4 answers, so a false start is free but an unfinished one counts. A conversation already begun can always be resumed |
+| Who it applies to | Practice accounts only. Candidates from the journey are not limited |
+| Operations screen | `/ops/conversations/people`: each person's email, joined, last conversation, conversations used, limit, AI calls, cost (live spend, rupees); defaults; open/close sign-ups; +1/+3/+5, set, switch off, erase. Every change is audited |
+| Email | `MAIL_PROVIDER=resend` with `RESEND_API_KEY` and `MAIL_FROM`. `outbox` is an offline test sender (refused in production). With neither, the page says email sign-in is not available |
+| Erasure | Operations can erase a person: conversations, consent, email and codes; the address can then sign up afresh |
+
+Not built: sign-in with a link instead of a code, per-person notes, and automatic emails when a person runs out.

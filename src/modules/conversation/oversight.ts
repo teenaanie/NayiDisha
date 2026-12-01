@@ -57,7 +57,8 @@ function query(actor: Actor, scope: Scope, f: ListFilters, limit: number, offset
   return sql<Raw[]>`
     SELECT s.id, s.learner_id, u.display_name AS learner_name,
            (SELECT array_agg(t.name ORDER BY t.name) FROM rp.team_membership tm JOIN rp.team t ON t.id = tm.team_id AND t.tenant_id = tm.tenant_id
-             WHERE tm.tenant_id = s.tenant_id AND tm.user_id = s.learner_id AND tm.role = 'member' AND (tm.valid_to IS NULL OR tm.valid_to > now())) AS teams,
+             WHERE tm.tenant_id = s.tenant_id AND tm.user_id = s.learner_id AND tm.role = 'member' AND (tm.valid_to IS NULL OR tm.valid_to > now())
+               AND (${ids}::uuid[] IS NULL OR tm.team_id = ANY(${ids}::uuid[]))) AS teams,   -- a manager sees only the names of teams they manage
            s.topic_id, v.bundle->'topic'->>'title' AS topic_title, s.state, s.started_at, s.elapsed_ms, s.learner_turn_count,
            e.status AS ev_status, e.report,
            (SELECT count(*)::int FROM rp.conv_turn t WHERE t.session_id = s.id AND t.disputed) AS flagged,
@@ -108,6 +109,8 @@ export interface TeamSummary {
   average_percent: number | null; band_counts: { label: string; count: number }[];
   dimension_averages: { id: string; name: string; average: number; count: number }[];
   flagged_lines: number;
+  /** The rubric versions the scored conversations were assessed under. More than one means the averages mix versions. */
+  rubric_versions: string[];
 }
 
 /** Counts and averages for one team (or, for operations, everyone) over the last N days. */
@@ -116,7 +119,7 @@ export async function teamSummary(actor: Actor, teamId: string | null, days = 30
   const window = Math.min(Math.max(Math.floor(days), 1), 365);
   const team = teamId && UUID.test(teamId) ? (await visibleTeams(actor)).find((t) => t.id === teamId) ?? null : null;
   if (teamId && !team) throw notFound('Team');
-  const empty: TeamSummary = { team, window_days: window, members: 0, learners_active: 0, started: 0, reported: 0, too_short: 0, abandoned: 0, waiting_or_failed: 0, average_percent: null, band_counts: [], dimension_averages: [], flagged_lines: 0 };
+  const empty: TeamSummary = { team, window_days: window, members: 0, learners_active: 0, started: 0, reported: 0, too_short: 0, abandoned: 0, waiting_or_failed: 0, average_percent: null, band_counts: [], dimension_averages: [], flagged_lines: 0, rubric_versions: [] };
   if (scope.kind === 'team' && !scope.team_ids.length) return empty;
 
   const rows = await query(actor, scope, { team_id: team?.id }, 5000, 0);
@@ -142,6 +145,7 @@ export async function teamSummary(actor: Actor, teamId: string | null, days = 30
     band_counts: [...bands.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count),
     dimension_averages: [...dims.entries()].map(([id, x]) => ({ id, name: x.name, average: Math.round((x.sum / x.n) * 10) / 10, count: x.n })),
     flagged_lines: inWindow.reduce((a, r) => a + r.flagged, 0),
+    rubric_versions: [...new Set(ready.map((r) => `${(r.report as unknown as { rubric: { id: string; version: string } }).rubric.id}@${(r.report as unknown as { rubric: { id: string; version: string } }).rubric.version}`))].sort(),
   };
 }
 
