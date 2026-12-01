@@ -17,6 +17,8 @@ test('the learner screens fit a phone: nothing scrolls sideways, buttons are big
   });
   await page.goto('/converse');
   expect(await noSideways(page), 'home').toBe(true);
+  await page.getByLabel('Choose a topic').selectOption({ label: 'Tell me about yourself' });
+  expect(await noSideways(page), 'home with a topic chosen').toBe(true);
   const start = page.getByRole('link', { name: 'Start Tell me about yourself' });
   await expect(start).toBeVisible();
   expect((await start.boundingBox())!.height, 'tap target height').toBeGreaterThanOrEqual(36);

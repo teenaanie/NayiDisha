@@ -83,7 +83,7 @@ The pilot-readiness audit, blockers and plan are in [PILOT_READINESS.md](PILOT_R
 | Blind grading | A teacher scores a conversation 1 to 5 per skill without seeing the AI's result or the learner's name. It lives at `/converse/grade` so a teacher with only the reviewer role can use it and cannot reach any page that shows the AI's scores | `/converse/grade`, `grading.ts` |
 | Calibration report | AI against teachers: band agreement, error per skill, teacher agreement, a verdict against the targets, CSV | `/ops/conversations/calibration` |
 | Learner erasure | An erasure request now also removes the learner's practice-coach and conversation data and anonymises their account | `eraseLearner` in `retention.ts`, called from `lifecycle` |
-| Draft topic packs | Five more packs, validated but **not published**: a person must review them first | `content/drafts/` |
+| Later topic packs | Team, learning, technology, home town, job: published with the first three (8 in all) | `content/topics/` |
 | Daily call budget | The tenant's daily provider call budget (as in the practice coach) also limits conversation calls: over budget, replies use the pack's question and assessments wait | `spendProviderBudget` |
 | Load test | N learners at once against the local database with the mock | `npm run cv:load` |
 
