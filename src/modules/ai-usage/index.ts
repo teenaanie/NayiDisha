@@ -25,7 +25,7 @@ export interface UsageEvent {
   sessionId?: string | null;
   /** What the call did inside its feature, e.g. 'partner', 'evaluate'. */
   job?: string;
-  /** Prompt id and digest, e.g. 'converse_v1@1567c41d37c4'. */
+  /** Prompt id and digest, e.g. 'converse_v2@1a2b3c4d5e6f'. */
   promptVersion?: string;
   /** live (default), test, eval or rescore: labelled, never hidden. */
   purpose?: UsagePurpose;

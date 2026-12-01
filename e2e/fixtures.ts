@@ -29,3 +29,33 @@ export const test = base.extend<{ admin: Page }>({
   },
 });
 export { expect };
+
+/** A learner (through the API the screens use) has a finished, scored conversation. Returns its id. */
+export async function finishedConversation(browser: import('@playwright/test').Browser, learnerSubject: string, topicId: string, answers: string[]) {
+  const base = `http://127.0.0.1:${E2E_PORT}`;
+  const ctx = await browser.newContext();
+  await ctx.addCookies([identityCookie('ADMIN-001', 'ADMIN'), actAsCookie(learnerSubject)]);
+  const post = async (path: string, data?: unknown) => { const r = await ctx.request.post(`${base}/api/converse/${path}`, { data }); expect(r.ok(), `${path} ${r.status()}`).toBeTruthy(); return r.json(); };
+  const id: string = (await post('sessions', { topic_id: topicId })).session.session_id;
+  for (const [i, text] of answers.entries()) await post(`sessions/${id}/turns`, { client_message_id: `pilot-${i}-${Date.now()}`, text, input_mode: 'text' });
+  await post(`sessions/${id}/finish`);
+  await expect.poll(async () => (await (await ctx.request.get(`${base}/api/converse/sessions/${id}/report`)).json()).report_status, { timeout: 90_000 }).toBe('ready');
+  await ctx.close();
+  return id;
+}
+
+/**
+ * Allow voice on the pre-brief, if it is still asked for. A click that lands before the page has finished loading does
+ * nothing, so the click is repeated until the choice shows as saved (the microphone test appears).
+ */
+export async function allowVoice(page: Page) {
+  const allow = page.getByRole('button', { name: 'Allow voice' });
+  const ready = page.getByRole('button', { name: 'Test my microphone' });
+  // Wait until the pre-brief has loaded and shows one state or the other, rather than asking about a page still being navigated to.
+  await expect(allow.or(ready)).toBeVisible();
+  if (!(await allow.isVisible())) return;
+  await expect(async () => {
+    await allow.click({ timeout: 3000 });
+    await expect(ready).toBeVisible({ timeout: 4000 });
+  }).toPass({ timeout: 40_000 });
+}

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { listMySessions, listTopics } from '@/modules/conversation';
+import { listMySessions, listTopics, pauseState, PAUSED_MESSAGE } from '@/modules/conversation';
 import { fmtDateTime } from '@/lib/clock';
 import { Pill } from '../ui';
 import { fmtMinutes, NotALearner, SignInFirst, WhoAmI, withActor } from './shared';
@@ -14,14 +14,16 @@ export default async function ConverseHome() {
   const actor = await withActor();
   if (!actor) return <SignInFirst />;
   if (!actor.roles.includes('learner')) return <NotALearner actor={actor} />;
-  const [topics, sessions] = await Promise.all([listTopics(actor), listMySessions(actor)]);
+  const [topics, sessions, pause] = await Promise.all([listTopics(actor), listMySessions(actor), pauseState(actor.tenant_id)]);
   const byCategory = new Map<string, typeof topics>();
   for (const t of topics) byCategory.set(t.category, [...(byCategory.get(t.category) ?? []), t]);
   return <main className="page">
     <div className="page-head"><div className="nd-section-kicker">Speak English with confidence</div><h1>Conversation practice</h1>
       <p>Have a real conversation of about 15 minutes with an AI partner on a topic you choose. Afterwards you get a report: what went well, what to work on, and words to try next time.</p></div>
     <WhoAmI actor={actor} />
+    {pause.paused && <div className="note warn mb" role="status"><strong>Conversation practice is paused.</strong> {PAUSED_MESSAGE}{pause.note ? <> {pause.note}</> : null}</div>}
     {(actor.roles.includes('manager') || actor.roles.includes('operator')) && <p className="small"><Link href="/converse/team">See your team&apos;s conversations →</Link></p>}
+    {(actor.roles.includes('reviewer') || actor.roles.includes('operator')) && <p className="small"><Link href="/converse/grade">Conversations to grade →</Link></p>}
     {topics.length === 0 && <p className="muted">No topics are published yet.</p>}
     {[...byCategory.entries()].map(([category, list]) => <section className="cv-section" key={category} aria-label={category}>
       <h2>{category}</h2>

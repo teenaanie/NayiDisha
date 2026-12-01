@@ -12,7 +12,9 @@
 import { sql } from '@/lib/db';
 import { canonicalJson, sha256 } from '../roleplay/config/compile';
 import { ApiError, audit, conflict, metric, notFound, requireRole, type Actor } from '../roleplay/service/context';
+import { spendProviderBudget } from '../roleplay/service/guards';
 import { enqueue, PermanentJobError, type Job } from '../roleplay/service/jobs';
+import { assertNotPaused } from './controls';
 import { evaluate, EvaluationRejected, ASSESS_PROMPT_VERSION, type EvalTurn } from './evaluator';
 import { computeMetrics } from './metrics';
 import { buildReport, insufficientReport, type Report } from './report';
@@ -83,6 +85,9 @@ export async function processEvaluate(job: Job) {
   const [s] = await sql<SessionRow[]>`SELECT * FROM rp.conv_session WHERE id = ${sessionId} AND tenant_id = ${job.tenant_id}`;
   if (!s) throw new PermanentJobError('The conversation no longer exists.');
   if (s.state === 'abandoned' || s.state === 'active') throw new PermanentJobError(`The conversation is ${s.state}; nothing to assess.`);
+  // Paused: the conversation waits, untouched. The job is retried every minute or so, and the try it just
+  // used is given back, so a long pause never turns waiting conversations into failed ones.
+  try { await assertNotPaused(job.tenant_id); await spendProviderBudget(job.tenant_id); } catch (e) { await sql`UPDATE rp.job SET max_attempts = max_attempts + 1 WHERE id = ${job.id}`; throw e; }   // the same holds when the day's call budget is used up
 
   const [done] = await sql<{ id: string }[]>`SELECT id FROM rp.conv_evaluation WHERE session_id = ${sessionId} AND attempt = ${attempt} AND status IN ('succeeded','insufficient')`;
   if (done) return;   // a re-delivered job changes nothing
@@ -112,7 +117,7 @@ export async function processEvaluate(job: Job) {
 
   if (metrics.learner_turns < rules.min_learner_turns || metrics.learner_words < rules.min_learner_words) {
     const report = insufficientReport(rubric, bundle, metrics, durationMs);
-    await sql`UPDATE rp.conv_evaluation SET status = 'insufficient', report = ${sql.json(report as never)}, completed_at = now() WHERE session_id = ${s.id} AND attempt = ${attempt}`;
+    await sql`UPDATE rp.conv_evaluation SET status = 'insufficient', report = ${sql.json(report as never)}, completed_at = now() WHERE session_id = ${s.id} AND attempt = ${attempt} AND status = 'running'`;
     await finalState(s.id, 'reported');
     await metric('conv_report_insufficient', 1, { topic: s.topic_id }, s.tenant_id);
     return;
@@ -128,7 +133,7 @@ export async function processEvaluate(job: Job) {
     await sql`
       UPDATE rp.conv_evaluation SET status = 'succeeded', provider = ${res.provider}, model = ${res.model}, attempts_log = ${sql.json(res.attempts as never)},
              candidate = ${sql.json(res.candidate as never)}, score = ${sql.json(score as never)}, report = ${sql.json(report as never)}, completed_at = now()
-       WHERE session_id = ${s.id} AND attempt = ${attempt}`;
+       WHERE session_id = ${s.id} AND attempt = ${attempt} AND status = 'running'`;   // the first run to finish wins; a duplicate run (after a lost lease) changes nothing
     await finalState(s.id, 'reported');
     await metric('conv_evaluation_ms', Date.now() - started, { provider: res.provider, attempts: res.attempts.length }, s.tenant_id);
     await metric('conv_report_percent', score.percent, { topic: s.topic_id }, s.tenant_id);
@@ -143,9 +148,12 @@ export async function evaluationExhausted(job: Job, error: unknown) {
   const sessionId = String(job.payload.session_id);
   const attempt = Number(job.payload.attempt ?? 1);
   const msg = error instanceof Error ? error.message.slice(0, 500) : 'failed';
-  await sql`
+  // Never undo a report that did finish: a duplicate run that gave up later must not turn it into a failure.
+  const [kept] = await sql<{ status: string }[]>`
     INSERT INTO rp.conv_evaluation (tenant_id, session_id, attempt, status, error, completed_at) VALUES (${job.tenant_id}, ${sessionId}, ${attempt}, 'failed', ${msg}, now())
-    ON CONFLICT (session_id, attempt) DO UPDATE SET status = 'failed', error = ${msg}, completed_at = now()`;
+    ON CONFLICT (session_id, attempt) DO UPDATE SET status = 'failed', error = ${msg}, completed_at = now() WHERE rp.conv_evaluation.status NOT IN ('succeeded', 'insufficient')
+    RETURNING status`;
+  if (!kept) return;
   await finalState(sessionId, 'evaluation_failed');
   await metric('conv_evaluation_failed', 1, {}, job.tenant_id);
 }

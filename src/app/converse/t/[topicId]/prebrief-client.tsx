@@ -13,7 +13,7 @@ function canListen(caps: Caps) {
   return !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
 }
 
-export function PrebriefClient({ topic, caps }: { topic: Topic; caps: Caps }) {
+export function PrebriefClient({ topic, caps, paused = false }: { topic: Topic; caps: Caps; paused?: boolean }) {
   const router = useRouter();
   const [consent, setConsent] = useState(caps.consent);
   const [declined, setDeclined] = useState(false);
@@ -21,6 +21,7 @@ export function PrebriefClient({ topic, caps }: { topic: Topic; caps: Caps }) {
   const [year, setYear] = useState('');
   const [interest, setInterest] = useState('');
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);   // the voice choice is being saved: starting now could outrun it and fall back to typing
   const [error, setError] = useState('');
   const [supported, setSupported] = useState(true);
   const [mic, setMic] = useState<'idle' | 'testing' | 'ok' | 'quiet' | 'blocked'>('idle');
@@ -57,9 +58,10 @@ export function PrebriefClient({ topic, caps }: { topic: Topic; caps: Caps }) {
     } catch (e) { setError(e instanceof ApiFailure ? e.message : 'Could not start. Please try again.'); setBusy(false); }
   };
   const allow = async (granted: boolean) => {
-    setError('');
+    setError(''); setSaving(true);
     try { await call('PUT', 'voice/consent', { granted }); setConsent(granted); setDeclined(!granted); }
     catch (e) { setError(e instanceof ApiFailure ? e.message : 'Could not save your choice.'); }
+    finally { setSaving(false); }
   };
 
   return <div className="grid g2">
@@ -93,7 +95,7 @@ export function PrebriefClient({ topic, caps }: { topic: Topic; caps: Caps }) {
       </div>}
       <ul className="small muted"><li>Find a quiet place. Wearing earphones helps Maya&apos;s voice stay out of your microphone.</li><li>Speak in full sentences. A pause of about two seconds sends your answer.</li></ul>
       {error && <p role="alert" className="note warn">{error}</p>}
-      <div className="btnrow mt"><button className="btn btn-primary" disabled={busy} onClick={start}>{busy ? 'Starting…' : 'Start the conversation'}</button></div>
+      <div className="btnrow mt"><button className="btn btn-primary" disabled={busy || paused || saving} onClick={start}>{busy ? 'Starting…' : 'Start the conversation'}</button></div>
     </div></section>
   </div>;
 }

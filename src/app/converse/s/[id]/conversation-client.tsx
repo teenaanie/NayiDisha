@@ -159,7 +159,7 @@ export function ConversationClient({ initial, caps }: { initial: Session; caps: 
       {mounted && voice.supported && <label className="small"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Start listening by itself after {partner} speaks</label>}
     </div></section>
 
-    <section className="card"><div className="card-head"><h2>{partner}</h2><span className="small muted">AI partner</span></div><div className="card-body">
+    <section className="card cv-chatcard"><div className="card-head"><h2>{partner}</h2><span className="small muted">AI partner</span><span className="cv-timer cv-timer-small" aria-hidden="true">{clock(left)} left</span></div><div className="card-body">
       <div className="cv-chat" role="log" aria-live="polite" aria-label="Conversation transcript">
         {s.transcript.map((t) => <div key={t.turn_id} className={`cv-msg ${t.speaker === 'partner' ? 'cv-partner' : 'cv-you'}${t.disputed ? ' cv-disputed' : ''}`}>
           {t.text}

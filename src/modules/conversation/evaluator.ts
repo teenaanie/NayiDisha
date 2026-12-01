@@ -16,9 +16,25 @@ import type { TopicBundle } from './contracts';
 import type { SpeakingMetrics } from './metrics';
 import { wordCount } from './metrics';
 import { ASSESS_PROMPT, ASSESS_PROMPT_ID } from './prompt-assess-v1';
+import { redactForProvider } from './redact';
 import { SCALE_MAX, SCALE_MIN, type Rubric } from './rubric';
 
 export const ASSESS_PROMPT_VERSION = `${ASSESS_PROMPT_ID}@${createHash('sha256').update(ASSESS_PROMPT).digest('hex').slice(0, 12)}`;
+
+const QUOTE = { type: 'object', properties: { turn_ref: { type: 'string' }, quote: { type: 'string' } }, required: ['turn_ref', 'quote'], additionalProperties: false };
+/** The shape the assessor must return. The server validates every part again; this only helps a live model get it right the first time. */
+export const ASSESS_SCHEMA = {
+  type: 'object',
+  properties: {
+    dimensions: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, score: { type: 'integer', minimum: 1, maximum: 5 }, rationale: { type: 'string' } }, required: ['id', 'score', 'rationale'], additionalProperties: false } },
+    strengths: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, turn_ref: { type: 'string' }, quote: { type: 'string' } }, required: ['text', 'turn_ref', 'quote'], additionalProperties: false } },
+    improvements: { type: 'array', items: { type: 'object', properties: { dimension_id: { type: 'string' }, issue: { type: 'string' }, turn_ref: { type: 'string' }, quote: { type: 'string' }, better: { type: 'string' } }, required: ['dimension_id', 'issue', 'turn_ref', 'quote', 'better'], additionalProperties: false } },
+    grammar_patterns: { type: 'array', items: { type: 'object', properties: { pattern: { type: 'string' }, explanation: { type: 'string' }, examples: { type: 'array', items: QUOTE } }, required: ['pattern', 'explanation', 'examples'], additionalProperties: false } },
+    next_goal: { type: 'string' },
+  },
+  required: ['dimensions', 'strengths', 'improvements', 'grammar_patterns', 'next_goal'],
+  additionalProperties: false,
+};
 
 export interface EvalTurn { ref: string; speaker: 'learner' | 'partner'; text: string; disputed: boolean }
 
@@ -32,6 +48,14 @@ export interface Candidate {
 
 /** Lower case, letters and digits only, single spaces: tolerant of punctuation the recogniser adds or drops. */
 export const normalise = (s: string) => s.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** True when the quote's words appear in the text as a run of whole words ("go to scho" is not in "go to school"). */
+export function containsWords(text: string, quote: string): boolean {
+  const h = normalise(text).split(' '), n = normalise(quote).split(' ');
+  if (!n.length || n.length > h.length) return false;
+  for (let i = 0; i + n.length <= h.length; i++) if (n.every((w, j) => h[i + j] === w)) return true;
+  return false;
+}
 
 export interface Validation { ok: boolean; candidate?: Candidate; errors: string[]; dropped: string[] }
 
@@ -52,7 +76,7 @@ export function validateCandidate(raw: unknown, rubric: Rubric, turns: EvalTurn[
     if (typeof quote !== 'string') return 'quote is missing';
     const n = wordCount(quote);
     if (n < 3 || n > maxWords) return `quote "${quote.slice(0, 40)}" must be 3 to ${maxWords} words`;
-    if (!learner.get(ref)!.includes(normalise(quote))) return `quote "${quote.slice(0, 60)}" is not in ${ref} word for word`;
+    if (!containsWords(learner.get(ref)!, quote)) return `quote "${quote.slice(0, 60)}" is not in ${ref} word for word`;
     return null;
   };
 
@@ -61,7 +85,7 @@ export function validateCandidate(raw: unknown, rubric: Rubric, turns: EvalTurn[
   const dimensions: Candidate['dimensions'] = [];
   if (!Array.isArray(raw.dimensions)) errors.push('dimensions must be a list.');
   else for (const d of raw.dimensions) {
-    if (!isObj(d) || typeof d.id !== 'string' || !dimIds.includes(d.id)) { errors.push(`A dimension has an unknown id (${isObj(d) ? String(d.id) : 'not an object'}).`); continue; }
+    if (!isObj(d) || typeof d.id !== 'string' || !dimIds.includes(d.id)) { errors.push(`A dimension has an unknown id (${isObj(d) ? String(d.id).slice(0, 30) : 'not an object'}).`); continue; }
     if (seen.has(d.id)) { errors.push(`Dimension ${d.id} appears twice.`); continue; }
     seen.add(d.id);
     if (!Number.isInteger(d.score) || (d.score as number) < SCALE_MIN || (d.score as number) > SCALE_MAX) { errors.push(`Dimension ${d.id} needs a whole-number score from ${SCALE_MIN} to ${SCALE_MAX}.`); continue; }
@@ -133,13 +157,13 @@ export async function evaluate(input: EvaluateInput): Promise<EvaluateResult> {
       data: {
         topic_json: { title: bundle.topic.title, summary: bundle.topic.summary },
         rubric_json: { dimensions: rubric.dimensions.map((d) => ({ id: d.id, name: d.name, measures: d.measures, anchors: d.anchors })), scale: { min: SCALE_MIN, max: SCALE_MAX } },
-        transcript_json: turns.map((t) => ({ ref: t.ref, speaker: t.speaker, text: t.text, ...(t.disputed ? { unreliable: true } : {}) })),
+        transcript_json: turns.map((t) => ({ ref: t.ref, speaker: t.speaker, text: redactForProvider(t.text), ...(t.disputed ? { unreliable: true } : {}) })),
         metrics_json: metrics,
         vocabulary_json: bundle.vocabulary.map((v) => v.term),
         rules_json: { min_pattern_examples: rubric.evidence_rules.min_pattern_examples, max_quote_words: rubric.evidence_rules.max_quote_words, max_strengths: rubric.report.max_strengths, max_improvements: rubric.report.max_improvements },
         rejected_reasons_json: rejected,
       },
-      temperature: 0.2, maxTokens: 3500, correlation: { ...input.correlation, job: 'evaluate', prompt_version: ASSESS_PROMPT_VERSION, purpose: input.purpose },
+      schema: ASSESS_SCHEMA, temperature: 0.2, maxTokens: 3500, correlation: { ...input.correlation, job: 'evaluate', prompt_version: ASSESS_PROMPT_VERSION, purpose: input.purpose },
     });
     let parsed: unknown = null;
     try { parsed = JSON.parse(res.text); } catch { /* validated below */ }

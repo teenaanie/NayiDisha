@@ -1,5 +1,7 @@
 # Conversation coach
 
+**Documents:** [OWNER_GUIDE.md](OWNER_GUIDE.md) (test it once; go live step by step) · [PILOT_READINESS.md](PILOT_READINESS.md) (audit, blockers, pilot plan) · [AI_COACH_PARITY.md](AI_COACH_PARITY.md) (against the AI Coach's best practices) · [RUNBOOK.md](RUNBOOK.md) (day-to-day operation).
+
 A learner has a spoken, 15-minute English conversation with an AI partner on a curated topic, then gets a rubric-based report. Audience: job seekers of every kind, including final-year students of regional colleges (engineering, BCA and others), levels A2 to C1.
 
 It is a separate module (`src/modules/conversation/`) that reuses the practice coach's platform: tenants and roles (`rp.membership`, `rp.team_membership`), the provider interface, audit, metrics, rate limits, retention and the usage meter. It does **not** use the scenario or disclosure engine, because there are no hidden facts to guard.
@@ -70,6 +72,20 @@ Code: `oversight.ts` (lists, team summary, trace), `cost.ts`, `content.ts`, `src
 **Who sees what.** Individual transcripts, scores and reports are readable by the learner, their team's manager and operations (the owner's decision), so there is no small-group hiding. A manager sees only the teams they manage: a team filter can narrow what a role allows, never widen it. Anyone else gets 403 on lists and 404 on a single conversation. The technical trace, the cost and the assessment retry are operations only. Learners are told all of this before they start.
 
 **Cost.** Weeks run Monday to Sunday and months are calendar months, in India time. Live spend is what a conversation cost; tests, evaluation runs and retried assessments are shown apart. Cost per conversation is live cost over distinct live conversations (a conversation that runs past midnight counts in both days' weeks only if it crosses a week boundary). A model with no price is counted and named, never guessed. The page shows nothing until a real model records usage: the offline mock records none.
+
+## Pilot toolset (built after phase 4)
+The pilot-readiness audit, blockers and plan are in [PILOT_READINESS.md](PILOT_READINESS.md). The tools it relies on:
+
+| Tool | What it does | Where |
+|---|---|---|
+| Pause switch | Stops new conversations and turns at once with a calm message; work is kept; finished conversations wait to be assessed and resume without failing. Audited. | `/ops/conversations`, `controls.ts` |
+| Offline-mock warning | Operations pages say plainly when the AI is the mock (no `RP_PROVIDER` set) | `/ops/conversations`, `aiMode()` |
+| Blind grading | A teacher scores a conversation 1 to 5 per skill without seeing the AI's result or the learner's name. It lives at `/converse/grade` so a teacher with only the reviewer role can use it and cannot reach any page that shows the AI's scores | `/converse/grade`, `grading.ts` |
+| Calibration report | AI against teachers: band agreement, error per skill, teacher agreement, a verdict against the targets, CSV | `/ops/conversations/calibration` |
+| Learner erasure | An erasure request now also removes the learner's practice-coach and conversation data and anonymises their account | `eraseLearner` in `retention.ts`, called from `lifecycle` |
+| Draft topic packs | Five more packs, validated but **not published**: a person must review them first | `content/drafts/` |
+| Daily call budget | The tenant's daily provider call budget (as in the practice coach) also limits conversation calls: over budget, replies use the pack's question and assessments wait | `spendProviderBudget` |
+| Load test | N learners at once against the local database with the mock | `npm run cv:load` |
 
 ## Cost tracking
 The conversation coach uses the app's shared AI usage meter (`app.ai_usage`, one row per paid call, priced when read from `src/modules/ai-usage/prices.ts`). Owner decisions (30 Nov 2026): extend the shared table rather than make a separate one; show rupees first, dollars beside; operations only see cost; the budget guard is undecided (see below).

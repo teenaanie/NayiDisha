@@ -13,7 +13,8 @@ import { completeWithRetry, type CompletionRequest } from '../roleplay/providers
 import type { UsagePurpose } from '@/modules/ai-usage';
 import type { TopicBundle } from './contracts';
 import type { Direction } from './director';
-import { CONVERSE_PROMPT, CONVERSE_PROMPT_ID } from './prompt-converse-v1';
+import { CONVERSE_PROMPT, CONVERSE_PROMPT_ID } from './prompt-converse-v2';
+import { redactForProvider } from './redact';
 import { wordCount } from './metrics';
 
 export const PROMPT_VERSION = `${CONVERSE_PROMPT_ID}@${createHash('sha256').update(CONVERSE_PROMPT).digest('hex').slice(0, 12)}`;
@@ -21,6 +22,9 @@ export const ENGINE_VERSION = 'conversation-1.0.0';
 export const MAX_REPLY_WORDS = 60;
 /** How many earlier turns the model sees. The topic pack carries the rest of the context. */
 const HISTORY_TURNS = 24;
+
+/** The shape the partner must return. Live adapters ask the provider for structured output against it; the server still validates the reply. */
+export const PARTNER_SCHEMA = { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false };
 
 export interface HistoryTurn { speaker: 'learner' | 'partner'; text: string }
 
@@ -67,6 +71,8 @@ export interface PartnerInput {
   correlation: { tenant_id: string; session_id: string };
   /** How the cost should be labelled; live unless a test or an evaluation run says otherwise. */
   purpose?: UsagePurpose;
+  /** Do not call the model (for example the day's call budget is used up); use the pack's own line. */
+  skipModel?: string;
 }
 
 export async function partnerReply(input: PartnerInput): Promise<PartnerResult> {
@@ -75,6 +81,7 @@ export async function partnerReply(input: PartnerInput): Promise<PartnerResult> 
   const base = { phase: direction.phase, move: direction.move, subtopic_id: direction.subtopic_id, subtopic_index: direction.subtopic_index, prompt_version: PROMPT_VERSION, engine_version: ENGINE_VERSION };
   const started = Date.now();
   const attempts: { provider?: string; model?: string; rejected?: string[]; error?: string }[] = [];
+  if (input.skipModel) return { text: fallbackReply(bundle, direction), origin: 'fallback', generation: { ...base, attempts: [{ error: `skipped: ${input.skipModel}` }], latency_ms: 0 } };
   let rejected: string[] = [];
 
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -84,14 +91,17 @@ export async function partnerReply(input: PartnerInput): Promise<PartnerResult> 
       data: {
         persona_json: bundle.persona,
         topic_json: { title: bundle.topic.title, brief: bundle.topic.learner_brief },
-        learner_profile_json: profile,
+        // Stable for the whole conversation, so a provider can cache it: the whole pack, never the current part only.
+        pack_json: { subtopics: bundle.subtopics.map((x) => ({ title: x.title, ask: x.ask, follow_ups: x.follow_ups, talking_points: x.talking_points ?? [] })), guardrails: bundle.guardrails },
+        learner_profile_json: Object.fromEntries(Object.entries(profile).map(([k, v]) => [k, redactForProvider(v)])),
         level_json: direction.level_hint,
         direction_json: { phase: direction.phase, move: direction.move, instruction: direction.note },
         focus_json: { title: sub.title, ask: sub.ask, follow_ups: sub.follow_ups, follow_up_index: direction.follow_up_index, talking_points: sub.talking_points ?? [], closing: bundle.closing },
-        pack_json: { talking_points: sub.talking_points ?? [], guardrails: bundle.guardrails },
-        history_json: history.slice(-HISTORY_TURNS),
+        // What the learner said can hold a phone number or an email: those are removed before anything leaves for the provider.
+        history_json: history.slice(-HISTORY_TURNS).map((t) => ({ speaker: t.speaker, text: redactForProvider(t.text) })),
         rejected_reasons_json: rejected,
       },
+      schema: PARTNER_SCHEMA,
       temperature: 0.7,
       maxTokens: 220,
       correlation: { ...input.correlation, job: 'partner', prompt_version: PROMPT_VERSION, purpose: input.purpose },

@@ -1,0 +1,119 @@
+{
+  "topic": {
+    "id": "CV_HOME",
+    "version": "1.0.0",
+    "title": "My city, my home town",
+    "category": "Everyday conversation",
+    "level_min": "A2",
+    "level_max": "B1",
+    "summary": "A relaxed warm-up: describe where you live, the food, the places, and how it is changing.",
+    "learner_brief": "Maya will ask about your home town or city: what it is known for, the food, places to visit and how it has changed. Describe it as if to a visitor.",
+    "target_minutes": 15
+  },
+  "persona": {
+    "name": "Maya",
+    "style": "Warm, curious and patient, like a friendly colleague. Speaks simply, reacts to what the person said, never corrects mistakes and never lectures."
+  },
+  "opening": "Hi, I'm Maya. I'd love to hear about where you live. Where is your home town, and what is it known for?",
+  "closing": "Before we finish, what is the one place you would tell every visitor to see?",
+  "subtopics": [
+    {
+      "id": "where",
+      "title": "Your home town",
+      "ask": "Where is your home town, and what is it known for?",
+      "follow_ups": [
+        "What do people like about it?",
+        "How far is it from the nearest big city?"
+      ]
+    },
+    {
+      "id": "daily",
+      "title": "Daily life",
+      "ask": "What does a normal day look like there?",
+      "follow_ups": [
+        "How do people usually travel around?",
+        "What is the best time of day in your town?"
+      ]
+    },
+    {
+      "id": "food",
+      "title": "Food",
+      "ask": "What food is special in your town?",
+      "follow_ups": [
+        "Can you describe how it tastes?",
+        "When do people usually eat it?"
+      ]
+    },
+    {
+      "id": "places",
+      "title": "Places",
+      "ask": "Where would you take a visitor?",
+      "follow_ups": [
+        "Why is that place special to you?",
+        "What should a visitor not miss?"
+      ]
+    },
+    {
+      "id": "change",
+      "title": "Change",
+      "ask": "How has your town changed in the last few years?",
+      "follow_ups": [
+        "Do you like those changes?",
+        "What would you keep exactly as it is?"
+      ]
+    },
+    {
+      "id": "future",
+      "title": "The future",
+      "ask": "Would you like to live there in the future, and why or why not?",
+      "follow_ups": [
+        "What would make you stay?",
+        "What would make you move away?"
+      ],
+      "talking_points": [
+        "Festivals can come up, but the partner never debates religion."
+      ]
+    }
+  ],
+  "vocabulary": [
+    {
+      "term": "located",
+      "example": "My town is located near the river."
+    },
+    {
+      "term": "famous for",
+      "example": "It is famous for its sweets."
+    },
+    {
+      "term": "a popular spot",
+      "example": "The market is a popular spot in the evening."
+    },
+    {
+      "term": "crowded",
+      "example": "The station is crowded in the morning."
+    },
+    {
+      "term": "peaceful",
+      "example": "The village is quiet and peaceful."
+    },
+    {
+      "term": "public transport",
+      "example": "Public transport is cheap but slow."
+    },
+    {
+      "term": "local speciality",
+      "example": "Misal pav is a local speciality."
+    },
+    {
+      "term": "I grew up",
+      "example": "I grew up in a small town near Nashik."
+    }
+  ],
+  "guardrails": [
+    "Do not discuss politics, religion, caste, or anyone's salary.",
+    "Do not give medical, legal or financial advice.",
+    "Never ask for phone numbers, addresses, passwords, ID numbers or money.",
+    "If the learner names a college or a person, never judge them.",
+    "Festivals and traditions may come up, but never debate religion or compare communities."
+  ]
+}

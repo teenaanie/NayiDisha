@@ -167,7 +167,8 @@ export function providerFor(task: Task): ModelProvider {
     const base = process.env.RP_LLM_BASE_URL;
     const key = process.env.RP_LLM_API_KEY || (process.env.RP_LLM_API_KEY_FROM ? process.env[process.env.RP_LLM_API_KEY_FROM] : undefined);
     // Separate models per task are optional; on quota-limited tiers they also spread usage across buckets.
-    const model = (task === 'evaluate' || task === 'coach' || task === 'assess_conv') ? (process.env.RP_LLM_MODEL_EVALUATOR ?? process.env.RP_LLM_MODEL)
+    const model = task === 'assess_conv' ? (process.env.RP_LLM_MODEL_ASSESS_CONV ?? process.env.RP_LLM_MODEL_EVALUATOR ?? process.env.RP_LLM_MODEL)
+      : (task === 'evaluate' || task === 'coach') ? (process.env.RP_LLM_MODEL_EVALUATOR ?? process.env.RP_LLM_MODEL)
       : task === 'classify' ? (process.env.RP_LLM_MODEL_CLASSIFIER ?? process.env.RP_LLM_MODEL)
       : task === 'train' ? (process.env.RP_LLM_MODEL_TRAINER ?? process.env.RP_LLM_MODEL)
       : task === 'simulate' ? (process.env.RP_LLM_MODEL_SIMULATOR ?? process.env.RP_LLM_MODEL)

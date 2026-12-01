@@ -6,6 +6,7 @@ import { nextId, randomToken } from '@/lib/ids';
 import { messagingProvider } from '@/modules/adapters/messaging';
 import { dispatchJobAlerts } from '@/modules/alerts';
 import { mapWithConcurrency } from '@/lib/concurrency';
+import { eraseLearner } from '@/modules/roleplay/service/retention';
 
 /**
  * Job lifecycle (JOB-01/04/05) and endorsement lifecycle (END-02/03/04/09).
@@ -391,6 +392,8 @@ export async function resolveDataRequest(id:string,status:'ACTIONED'|'REFUSED',c
   await tx`DELETE FROM app.simulation_turn WHERE session_id IN (SELECT id FROM app.simulation_session WHERE candidate_id=${request.candidate_id})`;
   await tx`DELETE FROM app.simulation_evaluation WHERE session_id IN (SELECT id FROM app.simulation_session WHERE candidate_id=${request.candidate_id})`;
   await tx`DELETE FROM app.simulation_session WHERE candidate_id=${request.candidate_id}`;
+  // Practice-coach and conversation-coach transcripts and reports are personal data too: remove them, and anonymise the practice account this candidate signs in as.
+  await eraseLearner(tx as never,'nd:candidate:'+request.candidate_id);
   // Resume files are removed from storage after the transaction commits.
   resumes=await tx`DELETE FROM app.candidate_resume WHERE candidate_id=${request.candidate_id} RETURNING object_key,storage`;
   await tx`UPDATE app.whatsapp_invite SET phone=${'erased-'+request.candidate_id} WHERE candidate_id=${request.candidate_id}`;

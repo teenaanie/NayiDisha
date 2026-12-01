@@ -32,13 +32,24 @@ export async function enqueue(conn: Tx, tenantId: string, kind: JobKind, key: st
 
 const LEASE_SECONDS = Number(process.env.RP_JOB_LEASE_SECONDS ?? 120);
 
+/**
+ * The kinds this process can actually run. Each serverless route bundles only the modules it imports, so
+ * the handler for a kind may exist in one route and not another. A process that claimed a job it cannot run
+ * would fail it for good ("No handler"), so it must only claim kinds it has a handler for.
+ */
+export function runnableKinds(wanted: JobKind[] | undefined, registered: JobKind[]): JobKind[] {
+  return wanted ? wanted.filter((k) => registered.includes(k)) : registered;
+}
+
 async function claim(kinds?: JobKind[]): Promise<Job | null> {
+  const runnable = runnableKinds(kinds, [...handlers.keys()]);
+  if (!runnable.length) return null;
   const [job] = await sql<Job[]>`
     UPDATE rp.job SET status = 'running', attempts = attempts + 1, lease_until = now() + make_interval(secs => ${LEASE_SECONDS}), updated_at = now()
      WHERE id = (
        SELECT id FROM rp.job
         WHERE ((status = 'queued' AND run_after <= now()) OR (status = 'running' AND lease_until < now()))
-          AND (${kinds ?? null}::text[] IS NULL OR kind = ANY(${kinds ?? null}::text[]))
+          AND kind = ANY(${runnable}::text[])
         ORDER BY run_after, created_at
         FOR UPDATE SKIP LOCKED LIMIT 1)
      RETURNING id, tenant_id, kind, payload, attempts, max_attempts`;
