@@ -3,6 +3,7 @@ import { setVoiceConsent } from '@/modules/roleplay/service/voice';
 import { ApiError, logError, metric, type Actor } from '@/modules/roleplay/service/context';
 import * as conv from '@/modules/conversation';
 import * as voice from '@/modules/conversation/voice';
+import { practiceActor } from '@/modules/conversation/public-auth';
 
 /**
  * Conversation coach HTTP API for the learner screens. One router so every route
@@ -47,7 +48,7 @@ async function handle(method: string, req: Request, { params }: Params) {
   const started = Date.now();
   const requestId = crypto.randomUUID();
   try {
-    const actor = await requestActor();
+    const actor = (await requestActor()) ?? (await practiceActor());
     if (!actor) throw new ApiError(401, 'UNAUTHENTICATED', 'Sign in to use conversation practice.');
     actor.request_id = requestId;
     const route = routes.find(([m, re]) => m === method && re.test(path));

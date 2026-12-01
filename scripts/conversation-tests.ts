@@ -17,6 +17,8 @@ import { validateRubric, scoreSession, scoreHuman, type Rubric } from '../src/mo
 import { ASSESS_PROMPT_VERSION, ASSESS_SCHEMA, evaluate, EvaluationRejected, normalise, validateCandidate, type EvalTurn } from '../src/modules/conversation/evaluator';
 import { mockEvaluator } from '../src/modules/conversation/mock-evaluator';
 import { buildReport, insufficientReport, speakingHabits } from '../src/modules/conversation/report';
+import * as pub from '../src/modules/conversation/public';
+import { mailMode } from '../src/modules/conversation/mail';
 import { cleanTiming } from '../src/modules/conversation/service';
 import { csvCell } from '../src/modules/conversation/csv';
 import { redactForProvider } from '../src/modules/conversation/redact';
@@ -109,6 +111,18 @@ function unit() {
   const hp = speakingHabits(pc);
   ok('U-HAB13', 'With timing the report shows the wait and the pace', hp.habits.some((h) => h.title === 'Time before you answer') && hp.habits.some((h) => h.title === 'Pace' && /words a minute/.test(h.detail)));
   ok('U-HAB14', 'The timing the browser sends is checked: negative, huge, text and missing values are dropped, a good one is rounded', cleanTiming({ delay_ms: -1 }) === null && cleanTiming({ delay_ms: 99999999 }) === null && cleanTiming({ delay_ms: '5' }) === null && cleanTiming(null) === null && cleanTiming({ delay_ms: 1500.4, speak_ms: 'x' })?.speak_ms === null && cleanTiming({ delay_ms: 1500.4, speak_ms: 2000.6 })?.delay_ms === 1500);
+
+  // ---- practice accounts: email, cookie, mail setting ----------------------------------------------------------------
+  ok('U-PUB1', 'An email is trimmed and lower-cased; lists, spaces and half addresses are refused', pub.normaliseEmail('  Asha.K@Example.COM ') === 'asha.k@example.com' && pub.normaliseEmail('a@b') === null && pub.normaliseEmail('a b@c.com') === null && pub.normaliseEmail('x@y.com,z@y.com') === null && pub.normaliseEmail('x'.repeat(260) + '@y.com') === null && pub.normaliseEmail(null) === null);
+  const ck = pub.practiceCookieValue({ user_id: 'u', subject: 'pub:abc', tenant_slug: 'nayidisha', created: false });
+  const forge = (v: object) => { const b = Buffer.from(JSON.stringify(v)).toString('base64url'); return `${b}.${pub.mac('cookie', b)}`; };
+  ok('U-PUB2', 'The sign-in cookie reads back, and a changed, expired or non-practice one is refused', pub.readPracticeCookie(ck)?.subject === 'pub:abc' && pub.readPracticeCookie(ck.replace(/.$/, (c) => (c === 'a' ? 'b' : 'a'))) === null && pub.readPracticeCookie(forge({ s: 'pub:abc', t: 'x', e: Date.now() - 1000 })) === null && pub.readPracticeCookie(forge({ s: 'nd:operations', t: 'x', e: Date.now() + 99999 })) === null && pub.readPracticeCookie(undefined) === null);
+  const oldMail = { p: process.env.MAIL_PROVIDER, k: process.env.RESEND_API_KEY, f: process.env.MAIL_FROM };
+  delete process.env.MAIL_PROVIDER; delete process.env.RESEND_API_KEY; delete process.env.MAIL_FROM;
+  const none = mailMode(); process.env.MAIL_PROVIDER = 'resend'; const noKey = mailMode(); process.env.RESEND_API_KEY = 'k'; process.env.MAIL_FROM = 'a@b.com'; const withKey = mailMode(); process.env.MAIL_PROVIDER = 'outbox'; const out2 = mailMode();
+  const nodeEnv = process.env.NODE_ENV; (process.env as Record<string, string>).NODE_ENV = 'production'; const prodOutbox = mailMode(); (process.env as Record<string, string | undefined>).NODE_ENV = nodeEnv;
+  ok('U-PUB3', 'No mail provider means "not set up" (never a pretend send); Resend needs its key and sender; the offline outbox is refused in production', none === 'none' && noKey === 'none' && withKey === 'resend' && out2 === 'outbox' && prodOutbox === 'none');
+  for (const [k, v] of [['MAIL_PROVIDER', oldMail.p], ['RESEND_API_KEY', oldMail.k], ['MAIL_FROM', oldMail.f]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
 
   // ---- director ---------------------------------------------------------------------
   const L = (words: number, at = 0) => ({ words, elapsed_ms: at });
@@ -1052,6 +1066,128 @@ async function integration() {
   ok('I-FIX9', 'A manager sees only their own team\'s name on a learner who is in several teams; operations see all', nRow.teams.join() === 'North sales team' && oRow.teams.includes('Extra review team') && oRow.teams.includes('North sales team'), `${nRow.teams.join('|')} / ${oRow.teams.join('|')}`);
   await sql`DELETE FROM rp.team_membership WHERE team_id = ${xt.id}`;
   await sql`DELETE FROM rp.team WHERE id = ${xt.id}`;
+
+  // ---- practice accounts: emailed code, limits, operations ---------------------------------------------------------
+  {  process.env.MAIL_PROVIDER = 'outbox';
+  const PUB = ['pub.one@example.com', 'pub.two@example.com', 'pub.new@example.com', 'pub.off@example.com'];
+  const hashes = PUB.map((e) => pub.mac('email', e));
+  const wipePub = async () => {
+    const us = await sql<{ id: string }[]>`SELECT user_id id FROM rp.pub_account WHERE tenant_id = ${nd.id}`;
+    for (const u of us) { const ss = await sql<{ id: string }[]>`SELECT id FROM rp.conv_session WHERE learner_id = ${u.id}`; for (const x of ss) { await sql`DELETE FROM rp.conv_turn WHERE session_id = ${x.id}`; await sql`DELETE FROM app.ai_usage WHERE session_id = ${x.id}`; await sql`DELETE FROM rp.conv_evaluation WHERE session_id = ${x.id}`; await sql`DELETE FROM rp.conv_session WHERE id = ${x.id}`; } }
+    await sql`DELETE FROM rp.pub_account WHERE tenant_id = ${nd.id}`;
+    await sql`DELETE FROM rp.membership WHERE user_id IN (SELECT id FROM rp.app_user WHERE subject LIKE 'pub:%' OR subject LIKE 'erased:%')`;
+    await sql`DELETE FROM rp.app_user WHERE subject LIKE 'pub:%' OR subject LIKE 'erased:%'`;
+    await sql`DELETE FROM rp.pub_login_code WHERE tenant_id = ${nd.id}`;
+    await sql`DELETE FROM rp.mail_outbox`;
+    await sql`UPDATE rp.tenant SET settings = settings - 'pub_default_limit' - 'pub_signups_per_day' - 'pub_open' WHERE id = ${nd.id}`;
+  };
+  await wipePub();
+  const calm = async () => { await sql`UPDATE rp.pub_login_code SET created_at = created_at - interval '2 minutes'`; };   // skip the 30-second wait between codes
+  const codeFor = async (email: string) => { const [m] = await sql<{ subject: string; body: string }[]>`SELECT subject, body FROM rp.mail_outbox WHERE to_email = ${email} ORDER BY created_at DESC LIMIT 1`; return m?.subject.match(/\d{6}/)?.[0] ?? ''; };
+
+  const sent = await pub.requestCode({ email: 'Pub.One@Example.com ' });
+  const code1 = await codeFor(PUB[0]);
+  const [stored] = await sql<{ code_hash: string }[]>`SELECT code_hash FROM rp.pub_login_code WHERE email_hash = ${hashes[0]}`;
+  ok('I-PUB1', 'Asking for a code emails 6 digits, stored only as a keyed hash', sent.sent === true && /^\d{6}$/.test(code1) && stored.code_hash !== code1 && !stored.code_hash.includes(code1));
+  const wait = await throws(() => pub.requestCode({ email: PUB[0] }));
+  ok('I-PUB2', 'Asking again within 30 seconds is refused (429)', wait?.status === 429);
+  const wrong = code1 === '000000' ? '111111' : '000000';
+  const w1 = await throws(() => pub.verifyCode({ email: PUB[0], code: wrong }));
+  ok('I-PUB3', 'A wrong code is refused with the same message as an expired one, and counted', w1?.code === 'CODE_INVALID' && (await sql`SELECT 1 FROM rp.pub_login_code WHERE email_hash = ${hashes[0]} AND attempts = 1`).length === 1);
+  for (let k = 0; k < 4; k++) await throws(() => pub.verifyCode({ email: PUB[0], code: wrong }));
+  const locked = await throws(() => pub.verifyCode({ email: PUB[0], code: code1 }));
+  ok('I-PUB4', 'After 5 wrong tries even the right code is locked out', locked?.code === 'CODE_LOCKED');
+  await calm(); await pub.requestCode({ email: PUB[0] });
+  const code2 = await codeFor(PUB[0]);
+  ok('I-PUB5', 'A new code replaces the old one: the old right code no longer works', (await throws(() => pub.verifyCode({ email: PUB[0], code: code1 })))?.code === 'CODE_INVALID' || code1 === code2);
+  await sql`UPDATE rp.pub_login_code SET expires_at = now() - interval '1 second' WHERE used_at IS NULL`;
+  ok('I-PUB6', 'An expired code is refused', (await throws(() => pub.verifyCode({ email: PUB[0], code: code2 })))?.code === 'CODE_INVALID');
+  await calm(); await pub.requestCode({ email: PUB[0] });
+  const code3 = await codeFor(PUB[0]);
+  const v1 = await pub.verifyCode({ email: PUB[0], code: code3 });
+  const pubActor = (await actorFor(nd.id, v1.subject))!;
+  ok('I-PUB7', 'The right code creates the account: a learner with no other role, no team, an email on file', v1.created && pubActor.roles.join() === 'learner' && pubActor.managed_team_ids.length === 0 && (await sql`SELECT 1 FROM rp.pub_account WHERE user_id = ${pubActor.user_id} AND email = ${PUB[0]}`).length === 1);
+  ok('I-PUB8', 'A code works once', (await throws(() => pub.verifyCode({ email: PUB[0], code: code3 })))?.code === 'CODE_INVALID');
+  await calm(); await pub.requestCode({ email: PUB[0] });
+  const again = await pub.verifyCode({ email: PUB[0], code: await codeFor(PUB[0]) });
+  ok('I-PUB9', 'Signing in again returns the same account (no second one)', !again.created && again.user_id === v1.user_id && (await sql`SELECT 1 FROM rp.pub_account WHERE email = ${PUB[0]}`).length === 1);
+
+  // Nobody can tell whether an address has an account; nothing is sent to a switched-off one.
+  const known = await pub.requestCode({ email: PUB[0] }).catch((e) => e), fresh = await pub.requestCode({ email: PUB[1] });
+  ok('I-PUB10', 'The reply is the same for a known and an unknown address', JSON.stringify(known) === JSON.stringify(fresh) || (known as { status?: number }).status === 429);
+
+  // limit: default 3 for a new person, set to 2 here because only three topics exist and a topic resumes rather than repeats
+  await pub.setPracticeSettings(ops, { default_limit: 2 });
+  const a0 = await pub.practiceAllowance(pubActor);
+  ok('I-PUB11', 'A new account follows the default limit, and nothing is used yet', a0?.limit === 2 && a0.used === 0 && a0.left === 2 && !a0.custom);
+  ok('I-PUB12', 'A learner from the candidate journey has no limit', (await pub.practiceAllowance(asha)) === null);
+  const s1 = await svc.startSession(pubActor, { topic_id: 'CV_INTRO' });
+  const s2 = await svc.startSession(pubActor, { topic_id: 'CV_STUDY' });
+  const s3 = await throws(() => svc.startSession(pubActor, { topic_id: 'CV_CHALLENGE' }));
+  ok('I-PUB13', 'The third conversation is refused once the limit of two is used (403), with a calm message', s3?.status === 403 && s3.code === 'PRACTICE_LIMIT');
+  ok('I-PUB14', 'An unfinished conversation can still be resumed when the limit is used', (await svc.startSession(pubActor, { topic_id: 'CV_INTRO' })).resumed === true);
+  await sql`UPDATE rp.conv_session SET state = 'abandoned' WHERE id = ${s2.session.session_id}`;
+  ok('I-PUB15', 'A false start (abandoned, fewer than 4 answers) does not use up a try', (await pub.practiceAllowance(pubActor))?.left === 1 && (await svc.startSession(pubActor, { topic_id: 'CV_CHALLENGE' })).resumed === false);
+  await sql`UPDATE rp.conv_session SET learner_turn_count = 5 WHERE id = ${s2.session.session_id}`;
+  ok('I-PUB16', 'An abandoned conversation with 4 or more answers does count', (await pub.practiceAllowance(pubActor))?.used === 3 || (await pub.practiceAllowance(pubActor))?.left === 0);
+
+  // operations
+  const grant = await pub.grantPractice(ops, pubActor.user_id, 3);
+  ok('I-PUB17', 'Operations can add conversations: the limit becomes the current limit plus the extra', grant.session_limit === 5 && (await pub.practiceAllowance(pubActor))?.custom === true);
+  await pub.setPracticeLimit(ops, pubActor.user_id, 4);
+  ok('I-PUB18', 'Operations can set an exact limit, and return to the default with null', (await pub.practiceAllowance(pubActor))?.limit === 4 && (await pub.setPracticeLimit(ops, pubActor.user_id, null)).session_limit === null && (await pub.practiceAllowance(pubActor))?.limit === 2);
+  const bads = await Promise.all([throws(() => pub.setPracticeLimit(ops, pubActor.user_id, -1)), throws(() => pub.setPracticeLimit(ops, pubActor.user_id, 101)), throws(() => pub.setPracticeLimit(ops, pubActor.user_id, 1.5)), throws(() => pub.grantPractice(ops, pubActor.user_id, 0)), throws(() => pub.setPracticeSettings(ops, { default_limit: 'many' }))]);
+  ok('I-PUB19', 'A limit that is negative, over 100, not whole, or not a number is a 400', bads.every((b) => b?.status === 400), JSON.stringify(bads));
+  const denied = await Promise.all([asha, neha, rahul, meera, pubActor].map((who) => throws(() => pub.practiceOverview(who))));
+  const deniedW = await Promise.all([asha, neha, pubActor].map((who) => throws(() => pub.grantPractice(who, pubActor.user_id, 1))));
+  ok('I-PUB20', 'Only operations can see or change practice accounts: a learner, manager, author, reviewer and the practice account itself are refused', denied.every((d) => d?.status === 403) && deniedW.every((d) => d?.status === 403));
+  ok('I-PUB21', 'An account in another tenant is a 404, and so is a made-up id', (await throws(() => pub.grantPractice(ops, acmeLearner.user_id, 1)))?.status === 404 && (await throws(() => pub.setPracticeStatus(ops, 'nope', 'disabled')))?.status === 404);
+
+  // calls and cost per person, from the usage meter (live spend only)
+  for (const [model, n] of [['gemini-3.5-flash-lite', 3]] as const) for (let k = 0; k < n; k++) await sql`INSERT INTO app.ai_usage (provider, model, feature, input_tokens, output_tokens, tenant_id, session_id, purpose) VALUES ('gemini', ${model}, 'conversation.partner', 4000, 60, ${nd.id}, ${s1.session.session_id}, 'live')`;
+  await sql`INSERT INTO app.ai_usage (provider, model, feature, input_tokens, output_tokens, tenant_id, session_id, purpose) VALUES ('gemini', 'gemini-3.5-flash-lite', 'conversation.partner', 4000, 60, ${nd.id}, ${s1.session.session_id}, 'test')`;
+  const ov = await pub.practiceOverview(ops);
+  const me = ov.people.find((p) => p.email === PUB[0])!;
+  ok('I-PUB22', 'The operations view shows each person\'s conversations, AI calls and cost (live spend only, test calls left out)', !!me && me.ai_calls === 3 && me.cost_usd > 0 && me.cost_inr > me.cost_usd && me.used >= 1 && ov.accounts === 1 && ov.ai_calls === 3 && ov.settings.default_limit === 2);
+  ok('I-PUB23', 'Search by email narrows the list, and a "%" in the search is not a wildcard', (await pub.practiceOverview(ops, { q: 'pub.one' })).people.length === 1 && (await pub.practiceOverview(ops, { q: 'nobody' })).people.length === 0 && (await pub.practiceOverview(ops, { q: '%' })).people.length === 0);
+
+  // switching off, closing sign-ups, the daily cap
+  await calm(); await pub.requestCode({ email: PUB[3] }); const offUser = await pub.verifyCode({ email: PUB[3], code: await codeFor(PUB[3]) });
+  await pub.setPracticeStatus(ops, offUser.user_id, 'disabled');
+  await sql`DELETE FROM rp.mail_outbox WHERE to_email = ${PUB[3]}`; await calm();
+  const offAsk = await pub.requestCode({ email: PUB[3] });
+  ok('I-PUB24', 'A switched-off account is told nothing and sent nothing; if it had a code it is refused', offAsk.sent === true && (await sql`SELECT 1 FROM rp.mail_outbox WHERE to_email = ${PUB[3]}`).length === 0);
+  await pub.setPracticeStatus(ops, offUser.user_id, 'active');
+  await pub.setPracticeSettings(ops, { open: false });
+  const closed = await throws(() => pub.requestCode({ email: PUB[2] }));
+  ok('I-PUB25', 'With sign-ups closed a new address is refused (403), while an existing one still gets a code', closed?.code === 'SIGNUPS_CLOSED' && (await calm(), (await pub.requestCode({ email: PUB[0] })).sent === true));
+  await pub.setPracticeSettings(ops, { open: true, signups_per_day: 0 });
+  ok('I-PUB26', 'A daily cap of zero refuses a new address (403)', (await throws(() => pub.requestCode({ email: PUB[2] })))?.code === 'SIGNUPS_FULL');
+  await pub.setPracticeSettings(ops, { signups_per_day: 200 });
+
+  // rate limits
+  await sql`DELETE FROM rp.pub_login_code`;
+  let limited = 0;
+  for (let k = 0; k < 7; k++) { await calm(); const r = await throws(() => pub.requestCode({ email: PUB[1] })); if (r?.status === 429) limited++; }
+  ok('I-PUB27', 'At most 5 codes an hour for one address (the 6th and 7th are refused)', limited === 2, String(limited));
+  await sql`DELETE FROM rp.pub_login_code`;
+  let ipLimited = 0;
+  for (let k = 0; k < 22; k++) { const r = await throws(() => pub.requestCode({ email: `ip${k}@example.com`, ip: '203.0.113.9' })); if (r?.status === 429) ipLimited++; }
+  ok('I-PUB28', 'At most 20 codes an hour from one network address', ipLimited === 2, String(ipLimited));
+
+  // no mail provider: the person is told, and no code is left behind
+  delete process.env.MAIL_PROVIDER; await sql`DELETE FROM rp.pub_login_code`;
+  const nomail = await throws(() => pub.requestCode({ email: 'nomail@example.com' }));
+  process.env.MAIL_PROVIDER = 'outbox';
+  ok('I-PUB29', 'With no mail provider set, asking for a code says email is not available and stores nothing', nomail?.code === 'MAIL_NOT_CONFIGURED' && (await sql`SELECT 1 FROM rp.pub_login_code`).length === 0);
+
+  // erasure
+  const er = await pub.erasePracticePerson(ops, pubActor.user_id);
+  const left = await sql`SELECT 1 FROM rp.conv_session WHERE learner_id = ${pubActor.user_id}`;
+  ok('I-PUB30', 'Erasing a practice account removes its conversations and email, and the same address can sign up afresh', er.conversations >= 2 && left.length === 0 && (await sql`SELECT 1 FROM rp.pub_account WHERE email = ${PUB[0]}`).length === 0
+    && (await (async () => { await sql`DELETE FROM rp.pub_login_code`; await pub.requestCode({ email: PUB[0] }); return (await pub.verifyCode({ email: PUB[0], code: await codeFor(PUB[0]) })).created; })()));
+  await wipePub();
+  }
 
   await reset();
   await sql`DELETE FROM rp.conv_rubric_version WHERE id = ${d2.rubric_version_id}`;

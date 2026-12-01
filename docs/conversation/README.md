@@ -138,3 +138,22 @@ The report has a "How you speak" section, worked out in code from the saved turn
 The assessor is told these numbers are evidence for Fluency (many fillers or a long average wait argue against a high score) and not to repeat them. A line the learner marked "not what I said" is left out of the filler and repeat counts.
 
 Next step, not built: Sarvam `verbatim` mode with word timestamps would keep real "um"/"uh" and stretched sounds and find pauses inside an answer. It needs `saaras:v4`, works only for learners on the Sarvam path, and should be tried on about ten real recordings first.
+
+
+## Practice accounts: sign in by emailed code (migration 029)
+
+A separate door for people outside the candidate journey: `/practice`. They enter an email, get a 6-digit code, and reach **only** the conversation coach (their own conversations and reports). There is no password.
+
+| Rule | Detail |
+|---|---|
+| Code | 6 digits by email; valid 10 minutes; works once; locked after 5 wrong tries; stored only as a keyed hash; a new code replaces the old |
+| Limits on asking | One code per address per 30 seconds, 5 per address per hour, 20 per network address per hour; a daily cap on new accounts (default 200); operations can close new sign-ups |
+| No guessing who has an account | The reply is the same for a known and an unknown address; a switched-off account is sent nothing |
+| What the account is | A learner with no team and no other role; its own signed cookie (`rp_pub`), read only by the conversation coach pages and `/api/converse`. The rest of the app does not know it |
+| How many conversations | Default 3 (tenant setting). Operations can add, set an exact number (0 to 100) or return to the default, per person. Counted: every conversation except an abandoned one with fewer than 4 answers, so a false start is free but an unfinished one counts. A conversation already begun can always be resumed |
+| Who it applies to | Practice accounts only. Candidates from the journey are not limited |
+| Operations screen | `/ops/conversations/people`: each person's email, joined, last conversation, conversations used, limit, AI calls, cost (live spend, rupees); defaults; open/close sign-ups; +1/+3/+5, set, switch off, erase. Every change is audited |
+| Email | `MAIL_PROVIDER=resend` with `RESEND_API_KEY` and `MAIL_FROM`. `outbox` is an offline test sender (refused in production). With neither, the page says email sign-in is not available |
+| Erasure | Operations can erase a person: conversations, consent, email and codes; the address can then sign up afresh |
+
+Not built: sign-in with a link instead of a code, per-person notes, and automatic emails when a person runs out.

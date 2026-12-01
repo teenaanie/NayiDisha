@@ -48,3 +48,13 @@ Nothing here can be done for you without your accounts, approval or people. In p
 9. **Approve the rollout, step by step** (blocker B4). When you say go, I will: merge the PRs in order (57, 58, 59, 60, 61 and the new one), apply migrations 024 to 027 to the production database, wait for the deploy to be READY, run the seed, and test one conversation. I will not do any of it without your word for each step.
 10. **Answer the open decisions** (D1 to D10 in `PILOT_READINESS.md`): in particular the budget guard, whether production should refuse to run on the mock AI, and the pilot cohort and dates.
 11. **Smaller things:** upgrade `next` (a critical advisory, in its own PR); confirm which region the database is in and align Vercel; try one backup restore; write down who owns each account (Supabase, Vercel, Google, Sarvam, the OTP provider).
+
+
+## Part 3. Practice accounts (email sign-in at `/practice`)
+
+To let people sign in with an email code, you need to do three things (nothing here has been done in production):
+1. Create an account with an email service. Resend is what the code supports. Verify a sending address (for example `practice@your-domain`), which usually means adding two records at your domain provider. Create an API key.
+2. In Vercel, add `MAIL_PROVIDER=resend`, `RESEND_API_KEY`, `MAIL_FROM`, and a long random `PRACTICE_SECRET`.
+3. Approve migration `029` (it only adds three tables) to run against production, after the code is deployed.
+
+Then, as operations, open **Conversations → Practice accounts** to set the default number of conversations (3), the daily cap on new sign-ups (200), and to add conversations for a person, switch someone off, or erase them. To test on your Mac: run the app with `MAIL_PROVIDER=outbox`, ask for a code at `/practice`, and read it from the `rp.mail_outbox` table (the email is not sent anywhere).

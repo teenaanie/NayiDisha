@@ -15,6 +15,7 @@ import { validateTopicBundle, type TopicBundle } from './contracts';
 import { direct, learnerTurnInfo, HARD_STOP_MS, TARGET_END_MS, type Move } from './director';
 import { computeMetrics, type SpeakingMetrics } from './metrics';
 import { assertNotPaused } from './controls';
+import { assertPracticeLeft } from './public';
 import { ENGINE_VERSION, PROMPT_VERSION, partnerReply } from './partner';
 
 export const IDLE_EXPIRY_MS = 10 * 60_000;
@@ -187,6 +188,7 @@ export async function startSession(actor: Actor, input: { topic_id: string; prof
     await markAbandoned(open.id);
   }
 
+  await assertPracticeLeft(actor);   // practice accounts only: a resumed conversation above is never blocked
   const b = tv.bundle;
   const rubric = await latestRubric(actor.tenant_id);   // the rubric in force now stays with this conversation
   try {
