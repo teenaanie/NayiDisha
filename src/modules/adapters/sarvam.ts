@@ -11,9 +11,10 @@
  * model rename is a config change, not a deploy.
  */
 
-import { recordUsage, openaiTokens, wavSeconds } from '@/modules/ai-usage';
+import { recordUsage, openaiTokens, wavSeconds, type UsageTags } from '@/modules/ai-usage';
 
-const BASE = process.env.SARVAM_API_URL || 'https://api.sarvam.ai';
+/** Read each time so a test can point the adapter at a local stand-in server. */
+const base = () => process.env.SARVAM_API_URL || 'https://api.sarvam.ai';
 
 export type SarvamLanguage = 'en' | 'hi' | 'mr' | 'ta' | 'te' | 'kn' | 'bn' | 'gu' | 'ml' | 'pa' | 'od';
 export const SARVAM_LANGUAGES: readonly SarvamLanguage[] = ['en', 'hi', 'mr', 'ta', 'te', 'kn', 'bn', 'gu', 'ml', 'pa', 'od'];
@@ -54,7 +55,7 @@ export const stripThinking = (s: string) => s.replace(/<think>[\s\S]*?<\/think>/
 export async function sarvamChat(messages: ChatMessage[], opts: { temperature?: number; maxTokens?: number; feature?: string } = {}): Promise<string> {
   const started = Date.now();
   const meter = { provider: 'sarvam' as const, model: SARVAM_CHAT_MODEL, feature: opts.feature ?? 'practice.chat' };
-  const res = await fetch(`${BASE}/v1/chat/completions`, {
+  const res = await fetch(`${base()}/v1/chat/completions`, {
     method: 'POST',
     headers: { ...headers(), 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -80,7 +81,7 @@ export async function sarvamTranslate(text: string, from: SarvamLanguage, to: Sa
   const started = Date.now();
   const input = text.slice(0, 1000);
   const model = process.env.SARVAM_TRANSLATE_MODEL || 'mayura:v1';
-  const res = await fetch(`${BASE}/translate`, {
+  const res = await fetch(`${base()}/translate`, {
     method: 'POST',
     headers: { ...headers(), 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -97,27 +98,27 @@ export async function sarvamTranslate(text: string, from: SarvamLanguage, to: Sa
   return String(body?.translated_text ?? '');
 }
 
-export async function sarvamSpeechToText(audio: Blob, language: SarvamLanguage, feature = 'voice.transcribe'): Promise<{ transcript: string; language: string | null }> {
+export async function sarvamSpeechToText(audio: Blob, language: SarvamLanguage, feature = 'voice.transcribe', tags: UsageTags = {}): Promise<{ transcript: string; language: string | null }> {
   const started = Date.now();
   const form = new FormData();
   form.append('file', audio, /wav/.test(audio.type) ? 'answer.wav' : /mp4|m4a/.test(audio.type) ? 'answer.m4a' : /ogg/.test(audio.type) ? 'answer.ogg' : 'answer.webm');
   form.append('model', SARVAM_STT_MODEL);
   if (SARVAM_STT_MODEL === 'saaras:v3') form.append('mode', 'transcribe');
   form.append('language_code', bcp47(language));
-  const res = await fetch(`${BASE}/speech-to-text`, {
+  const res = await fetch(`${base()}/speech-to-text`, {
     method: 'POST', headers: headers(), body: form, signal: AbortSignal.timeout(20000),
   });
-  recordUsage({ provider: 'sarvam', model: SARVAM_STT_MODEL, feature, audioSeconds: res.ok ? await wavSeconds(audio) : 0, ok: res.ok, latencyMs: Date.now() - started });
+  recordUsage({ provider: 'sarvam', model: SARVAM_STT_MODEL, feature, audioSeconds: res.ok ? await wavSeconds(audio) : 0, ok: res.ok, latencyMs: Date.now() - started, ...tags });
   if (!res.ok) throw await failure('speech-to-text', res);
   const body = await res.json();
   return { transcript: String(body?.transcript ?? ''), language: body?.language_code ?? null };
 }
 
 /** Returns a base64 WAV. */
-export async function sarvamTextToSpeech(text: string, language: SarvamLanguage, feature = 'voice.read_aloud'): Promise<string> {
+export async function sarvamTextToSpeech(text: string, language: SarvamLanguage, feature = 'voice.read_aloud', tags: UsageTags = {}): Promise<string> {
   const started = Date.now();
   const input = text.slice(0, TTS_MAX_CHARS);
-  const res = await fetch(`${BASE}/text-to-speech`, {
+  const res = await fetch(`${base()}/text-to-speech`, {
     method: 'POST',
     headers: { ...headers(), 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -128,7 +129,7 @@ export async function sarvamTextToSpeech(text: string, language: SarvamLanguage,
     }),
     signal: AbortSignal.timeout(20000),
   });
-  recordUsage({ provider: 'sarvam', model: TTS_MODEL, feature, characters: res.ok ? input.length : 0, ok: res.ok, latencyMs: Date.now() - started });
+  recordUsage({ provider: 'sarvam', model: TTS_MODEL, feature, characters: res.ok ? input.length : 0, ok: res.ok, latencyMs: Date.now() - started, ...tags });
   if (!res.ok) throw await failure('text-to-speech', res);
   const body = await res.json();
   const audio = body?.audios?.[0];

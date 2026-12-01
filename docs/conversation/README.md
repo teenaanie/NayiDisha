@@ -36,7 +36,25 @@ How a conversation becomes a report: finish queues one job. The job freezes the 
 
 **Evaluation set.** The 12 cases are synthetic, written and graded by the author of phase 2, not by human assessors. Treat them as a baseline for teachers to correct in the pilot. On the offline mock evaluator (which only reads the measurements) the band agrees on 7 of 12 cases; the mock is a pipeline test, not a judge. Run `npm run cv:eval` with a real model (`RP_PROVIDER=openai_compatible`, costs money) before switching models, prompts or the rubric, and compare with the previous run. The band cut-offs (35, 60, 85) are placeholders until they are calibrated against human grading.
 
-Not built yet: learner UI and voice (phase 3); manager and ops screens, topic and rubric admin, cost view (phase 4).
+Not built yet: manager and ops screens, topic and rubric admin, cost view (phase 4).
+
+## Phase 3 (built): learner screens and voice
+| Screen | Where |
+|---|---|
+| Topic picker and "my conversations" | `/converse` (`src/app/converse/page.tsx`) |
+| Pre-brief: what will happen, that text cannot be edited and who can read it, voice consent, optional profile, microphone check | `/converse/t/[topicId]` |
+| The conversation: hands-free loop, live captions, flag a line, timer, finish | `/converse/s/[id]` (`conversation-client.tsx`) |
+| Report: result and level, skills, what went well, what to work on, patterns, words to try, goal, numbers, earlier results | `/converse/s/[id]/report` |
+| HTTP API for these screens | `src/app/api/converse/[...path]/route.ts` |
+| Server speech (Sarvam) and voice notice | `src/modules/conversation/voice.ts` |
+
+**How a spoken turn works.** Maya speaks (browser voice, or Sarvam when `SARVAM_API_KEY` is set) and the microphone opens by itself when she has finished. The words recognised appear as a live caption. About two seconds of silence ends the answer, which is sent exactly as heard. Nothing the learner says can be edited: there is no text box in voice mode, and the stored line cannot be changed. A wrong line is flagged with "that is not what I said": it stays visible to operations but is left out of vocabulary and grammar findings. A learner who prefers or needs to can switch to typing at any time; typing is also the fallback when there is no microphone, no consent, or no speech support (Chrome, Edge and Safari have it). Audio is never stored.
+
+**Limits to know.**
+- The silence rule needs the recogniser to show words as they come. With Sarvam on a phone there is no live preview, so the answer is ended by tapping the stop button.
+- Starting a conversation needs one tap ("Start talking"), because browsers do not play sound or open the microphone on a page until the user has acted on it.
+- The conversation page reuses the practice coach's voice hook (`src/app/roleplay/s/[id]/voice.tsx`) with a different API base; its `say()` now resolves when the speech has finished.
+- The browser tests use a fake speech recogniser and a fake microphone (`e2e/converse.spec.ts`). Real speech recognition has not been tried.
 
 ## Cost tracking
 The conversation coach uses the app's shared AI usage meter (`app.ai_usage`, one row per paid call, priced when read from `src/modules/ai-usage/prices.ts`). Owner decisions (30 Nov 2026): extend the shared table rather than make a separate one; show rupees first, dollars beside; operations only see cost; the budget guard is undecided (see below).

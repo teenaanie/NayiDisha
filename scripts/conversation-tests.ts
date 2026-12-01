@@ -386,6 +386,8 @@ async function integration() {
 
   // =========================== phase 2: rubric, evaluator, report ===========================
   await reset();
+  // A run that stopped half way can leave its throw-away rubric version behind; remove it so the suite can be repeated.
+  await sql`DELETE FROM rp.conv_rubric_version WHERE tenant_id = ${nd.id} AND rubric_id = 'CONV_COMM' AND version <> '1.0.0'`;
   const { drain } = await import('../src/modules/roleplay/service/jobs');
   const assess = await import('../src/modules/conversation/assess');
   const rubricSeed = loadRubrics()[0];
@@ -503,9 +505,63 @@ async function integration() {
   ok('I-RET2', 'Retention deletes the evaluation and report with the conversation', (await sql`SELECT 1 FROM rp.conv_evaluation WHERE session_id = ${sidA}`).length === 0 && (await sql`SELECT 1 FROM rp.conv_session WHERE id = ${sidA}`).length === 0);
 
 
+
+  // =========================== voice: server speech (Sarvam stand-in), consent, notices ===========================
+  const http = await import('node:http');
+  const voiceSvc = await import('../src/modules/conversation/voice');
+  const { setVoiceConsent } = await import('../src/modules/roleplay/service/voice');
+  await reset();
+  await sql`DELETE FROM app.ai_usage WHERE model LIKE 'saaras%' OR model LIKE 'bulbul%'`;
+  await sql`DELETE FROM rp.voice_consent WHERE tenant_id = ${nd.id}`;
+  const savedKey = process.env.SARVAM_API_KEY, savedUrl = process.env.SARVAM_API_URL, savedMeter = process.env.AI_METER;
+  const port2 = (srv: { address(): unknown }) => (srv.address() as { port: number }).port;
+  const wavBytes = () => { const b = Buffer.alloc(44 + 3200); b.write('RIFF', 0); b.writeUInt32LE(36 + 3200, 4); b.write('WAVE', 8); b.writeUInt32LE(32000, 28); return b; };
+  const sarvam = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(req.url?.includes('speech-to-text') ? JSON.stringify({ transcript: 'I like building small programs', language_code: 'en-IN' }) : JSON.stringify({ audios: ['UklGRg=='] }));
+    });
+  });
+  await new Promise<void>((r) => sarvam.listen(0, '127.0.0.1', r));
+  const sidV = await talk(asha, 'CV_CHALLENGE', ['Hello there everyone today']);
+  const partnerTurn = (await svc.getSession(asha, sidV)).transcript.find((t) => t.speaker === 'partner')!;
+  const learnerTurn = (await svc.getSession(asha, sidV)).transcript.find((t) => t.speaker === 'learner')!;
+  try {
+    delete process.env.SARVAM_API_KEY;
+    const caps0 = await voiceSvc.voiceCaps(asha);
+    ok('I-VOI1', 'Without a Sarvam key the browser recogniser and voice are used, and the notice says the text cannot be edited and who can read it', caps0.recognition === 'browser' && caps0.speech === 'browser' && caps0.consent === false && /cannot edit it/.test(caps0.notice) && /manager/.test(caps0.notice) && /AI partner/.test(caps0.notice) && /not what I said/.test(caps0.notice), caps0.notice.slice(0, 80));
+    ok('I-VOI2', 'Server transcription and speech say 503 when Sarvam is not configured', (await throws(() => voiceSvc.transcribe(asha, sidV, new Blob([wavBytes()], { type: 'audio/wav' }))))?.status === 503 && (await throws(() => voiceSvc.speak(asha, sidV, partnerTurn.turn_id)))?.status === 503);
+
+    Object.assign(process.env, { SARVAM_API_KEY: 'test-key', SARVAM_API_URL: `http://127.0.0.1:${port2(sarvam)}`, AI_METER: '1' });
+    const caps1 = await voiceSvc.voiceCaps(asha);
+    ok('I-VOI3', 'With a key the server recogniser is offered and the notice names Sarvam and says nothing is stored', caps1.recognition === 'server' && caps1.server_provider === 'sarvam' && /Sarvam/.test(caps1.notice) && /not stored/.test(caps1.notice));
+    const audio = new Blob([wavBytes()], { type: 'audio/wav' });
+    ok('I-VOI4', 'Transcription needs voice consent first (403)', (await throws(() => voiceSvc.transcribe(asha, sidV, audio)))?.status === 403);
+    await setVoiceConsent(asha, true);
+    ok('I-VOI5', 'The consent is read back', (await voiceSvc.voiceCaps(asha)).consent === true);
+    await clearRate();
+    const heard = await voiceSvc.transcribe(asha, sidV, audio);
+    ok('I-VOI6', 'A recording is turned into text and nothing but the text comes back', heard.transcript === 'I like building small programs' && /^sarvam:saaras/.test(heard.asr_provider) && !('audio' in heard));
+    ok('I-VOI7', 'Empty and oversized recordings are refused, and another learner cannot use this conversation', (await throws(() => voiceSvc.transcribe(asha, sidV, new Blob([]))))?.status === 400 && (await throws(() => voiceSvc.transcribe(asha, sidV, new Blob([Buffer.alloc(3 * 1024 * 1024 + 1)]))))?.status === 422 && (await throws(() => voiceSvc.transcribe(vikram, sidV, audio)))?.status === 404);
+    const spoken = await voiceSvc.speak(asha, sidV, partnerTurn.turn_id);
+    ok('I-VOI8', 'The partner\'s line can be read aloud', spoken.audio_base64.length > 0 && spoken.format === 'wav');
+    ok('I-VOI9', 'Only the partner\'s own words can be spoken, not the learner\'s, and a bad id is a 404', (await throws(() => voiceSvc.speak(asha, sidV, learnerTurn.turn_id)))?.status === 404 && (await throws(() => voiceSvc.speak(asha, sidV, 'nope')))?.status === 404);
+    await new Promise((r) => setTimeout(r, 400));
+    const sp = await sql<{ feature: string; job: string | null; session_id: string | null; tenant_id: string | null; audio_seconds: number | null; characters: number; ok: boolean }[]>`
+      SELECT feature, job, session_id, tenant_id, audio_seconds::float AS audio_seconds, characters, ok FROM app.ai_usage WHERE feature IN ('conversation.stt','conversation.tts') AND session_id = ${sidV} ORDER BY id`;
+    ok('I-VOI10', 'Speech calls are metered as conversation.stt and conversation.tts, tagged with the conversation', sp.length === 2 && sp[0].feature === 'conversation.stt' && sp[0].job === 'stt' && sp[0].tenant_id === nd.id && (sp[0].audio_seconds ?? 0) > 0 && sp[1].feature === 'conversation.tts' && sp[1].job === 'tts' && sp[1].characters === partnerTurn.text.length, JSON.stringify(sp));
+    await svc.finishSession(asha, sidV);
+    ok('I-VOI11', 'After the conversation has ended, no more recordings are accepted (409)', (await throws(() => voiceSvc.transcribe(asha, sidV, audio)))?.status === 409);
+  } finally {
+    sarvam.close();
+    for (const [k, v] of Object.entries({ SARVAM_API_KEY: savedKey, SARVAM_API_URL: savedUrl, AI_METER: savedMeter })) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    await sql`DELETE FROM app.ai_usage WHERE model LIKE 'saaras%' OR model LIKE 'bulbul%'`;
+    await sql`DELETE FROM rp.voice_consent WHERE tenant_id = ${nd.id}`;
+  }
+
   // =========================== cost tagging: which conversation, job, prompt and purpose ===========================
   const { writeUsage } = await import('../src/modules/ai-usage');
-  const http = await import('node:http');
   const usageRows = (model: string) => sql<{ feature: string; job: string | null; prompt_version: string | null; purpose: string; tenant_id: string | null; session_id: string | null; input_tokens: number; cached_tokens: number; output_tokens: number; ok: boolean }[]>`
     SELECT feature, job, prompt_version, purpose, tenant_id, session_id, input_tokens, cached_tokens, output_tokens, ok FROM app.ai_usage WHERE model = ${model} ORDER BY id`;
   const until = async (model: string, n: number) => { for (let i = 0; i < 40; i++) { if ((await usageRows(model)).length >= n) return; await new Promise((r) => setTimeout(r, 75)); } };

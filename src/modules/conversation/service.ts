@@ -232,7 +232,7 @@ export async function submitTurn(actor: Actor, sessionId: string, input: TurnInp
   if (!text) throw new ApiError(400, 'EMPTY_MESSAGE', 'There is nothing to send yet.');
   if (text.length > MAX_TURN_CHARS) throw new ApiError(400, 'MESSAGE_TOO_LONG', `Please keep one answer under ${MAX_TURN_CHARS} characters.`);
   const mode = input.input_mode === 'voice' ? 'voice' : 'text';
-  const recogniser = mode === 'voice' && typeof input.speech_provider === 'string' && /^[a-z0-9_.-]{1,30}$/i.test(input.speech_provider) ? input.speech_provider : null;
+  const recogniser = mode === 'voice' && typeof input.speech_provider === 'string' && /^[a-z0-9_.:-]{1,40}$/i.test(input.speech_provider) ? input.speech_provider : null;
   await rateLimit(actor, 'turn');
 
   const { s } = await loadSession(actor, sessionId);

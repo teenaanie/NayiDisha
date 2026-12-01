@@ -5,8 +5,8 @@ import postgres from 'postgres';
 import { E2E_DATABASE_URL } from './env';
 
 /**
- * A fresh local database for the browser tests: drop, create, migrate, seed the job portal and
- * the practice coach. Refuses anything but a database on this machine (never the live Supabase).
+ * A fresh local database for the browser tests: drop, create, migrate, seed the job portal, the
+ * practice coach and the conversation coach. Refuses anything but a database on this machine (never the live Supabase).
  */
 /**
  * When nothing listens on the local port, start the tests' own Postgres in .e2e/pgdata (git-ignored),
@@ -33,7 +33,7 @@ async function main() {
   await admin.unsafe(`CREATE DATABASE ${name}`);
   await admin.end();
   const env = { ...process.env, DATABASE_URL: E2E_DATABASE_URL };
-  for (const cmd of ['npm run -s db:migrate', 'npm run -s db:seed', 'npm run -s rp:seed']) execSync(cmd, { env, stdio: ['ignore', 'ignore', 'inherit'] });
+  for (const cmd of ['npm run -s db:migrate', 'npm run -s db:seed', 'npm run -s rp:seed', 'npm run -s cv:seed']) execSync(cmd, { env, stdio: ['ignore', 'ignore', 'inherit'] });
   console.log(`E2E database ready: ${name}`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

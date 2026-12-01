@@ -14,7 +14,7 @@ export const test = base.extend<{ admin: Page }>({
     await context.addCookies([identityCookie('ADMIN-001', 'ADMIN')]);
     await page.addInitScript(() => {
       (window as unknown as { __spoken: string[] }).__spoken = [];
-      if ('speechSynthesis' in window) window.speechSynthesis.speak = (u: SpeechSynthesisUtterance) => { (window as unknown as { __spoken: string[] }).__spoken.push(u.text); };
+      if ('speechSynthesis' in window) window.speechSynthesis.speak = (u: SpeechSynthesisUtterance) => { (window as unknown as { __spoken: string[] }).__spoken.push(u.text); setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), 30); };
     });
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));

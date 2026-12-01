@@ -61,7 +61,8 @@ async function toWav16kMono(blob: Blob): Promise<Blob | null> {
   return new Blob([out.buffer], { type: 'audio/wav' });
 }
 
-export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: string, meta: VoiceMeta | null) => void) {
+/** `base` is the API the session lives under: /v1 for the practice coach, /api/converse for the conversation coach. */
+export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: string, meta: VoiceMeta | null) => void, base = 'v1') {
   const [consent, setConsent] = useState(caps.consent);
   const [listening, setListening] = useState(false);
   const [working, setWorking] = useState(false);
@@ -82,7 +83,7 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
 
   const grant = async (granted: boolean) => {
     setError('');
-    try { await api('PUT', 'voice/consent', { granted }); setConsent(granted); }
+    try { await api('PUT', 'voice/consent', { granted }, { base }); setConsent(granted); }
     catch (e) { setError(e instanceof ApiFailure ? e.message : 'Could not save your choice.'); }
   };
 
@@ -150,7 +151,7 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
         if (!wav) return '';   // silence
         const f = new FormData(); f.append('audio', wav, wav === blob ? 'answer.webm' : 'answer.wav');
         try {
-          const res = await fetch(`/v1/sessions/${sessionId}/transcribe`, { method: 'POST', body: f });
+          const res = await fetch(`/${base}/sessions/${sessionId}/transcribe`, { method: 'POST', body: f });
           const data = await res.json();
           if (res.ok && data.asr_provider) providerName = String(data.asr_provider);
           return res.ok ? String(data.transcript ?? '').trim() : null;
@@ -236,21 +237,31 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
     return { stop: () => { stopped = true; try { r.stop(); } catch { /* already stopped */ } setPreviewing(false); return `${committed} ${finals}`.trim(); } };
   }
 
-  /** Read a committed customer turn aloud: new replies when "read aloud" is on, or any line on request. */
-  const say = async (turnId: string, text: string, onRequest = false) => {
+  /**
+   * Read a committed customer turn aloud: new replies when "read aloud" is on, or any line on request.
+   * Resolves when the speech has finished (or could not start), so a caller can listen afterwards.
+   */
+  const say = async (turnId: string, text: string, onRequest = false): Promise<void> => {
     if (!readAloud && !onRequest) return;
     if (caps.speech === 'server') {
       try {
-        const r = await api('POST', `sessions/${sessionId}/speech`, { turn_id: turnId });
+        const r = await api('POST', `sessions/${sessionId}/speech`, { turn_id: turnId }, { base });
         audio.current?.pause();
-        audio.current = new Audio(`data:audio/wav;base64,${r.data.audio_base64}`);
-        await audio.current.play();
+        const a = new Audio(`data:audio/wav;base64,${r.data.audio_base64}`);
+        audio.current = a;
+        const ended = new Promise<void>((resolve) => { a.onended = () => resolve(); a.onerror = () => resolve(); setTimeout(resolve, 90_000); });
+        await a.play();
+        await ended;
         return;
       } catch { /* fall back to the browser voice */ }
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      const u = new SpeechSynthesisUtterance(text); u.lang = caps.language; u.rate = 0.98;
-      window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+      await new Promise<void>((resolve) => {
+        const u = new SpeechSynthesisUtterance(text); u.lang = caps.language; u.rate = 0.98;
+        u.onend = () => resolve(); u.onerror = () => resolve();
+        setTimeout(resolve, Math.max(8000, text.length * 120));   // never wait forever on a browser that stays silent
+        window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+      });
     }
   };
 
