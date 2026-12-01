@@ -47,6 +47,11 @@ export const SARVAM_STT_MODEL = process.env.SARVAM_STT_MODEL || 'saaras:v3';
 const TTS_MODEL = process.env.SARVAM_TTS_MODEL || 'bulbul:v3';
 // Speakers are model-specific; the customer is a father, so the defaults are male voices.
 const TTS_SPEAKER = process.env.SARVAM_TTS_SPEAKER || (TTS_MODEL === 'bulbul:v2' ? 'abhilash' : 'aditya');
+/**
+ * A female voice for a named partner (Maya). Only `ishita` is labelled female in Sarvam's bulbul:v3 docs (checked 1 Dec 2026), so it is the
+ * default; set SARVAM_TTS_SPEAKER_PARTNER to any other speaker valid for the model after listening to it. Other models keep their own default.
+ */
+export const partnerSpeaker = () => process.env.SARVAM_TTS_SPEAKER_PARTNER || (TTS_MODEL === 'bulbul:v3' ? 'ishita' : undefined);
 const TTS_MAX_CHARS = TTS_MODEL === 'bulbul:v2' ? 1500 : 2500;
 
 /** Reasoning models may still wrap thinking in <think> tags; only the answer is wanted. */
@@ -115,7 +120,7 @@ export async function sarvamSpeechToText(audio: Blob, language: SarvamLanguage, 
 }
 
 /** Returns a base64 WAV. */
-export async function sarvamTextToSpeech(text: string, language: SarvamLanguage, feature = 'voice.read_aloud', tags: UsageTags = {}): Promise<string> {
+export async function sarvamTextToSpeech(text: string, language: SarvamLanguage, feature = 'voice.read_aloud', tags: UsageTags = {}, speaker?: string): Promise<string> {
   const started = Date.now();
   const input = text.slice(0, TTS_MAX_CHARS);
   const res = await fetch(`${base()}/text-to-speech`, {
@@ -124,7 +129,7 @@ export async function sarvamTextToSpeech(text: string, language: SarvamLanguage,
     body: JSON.stringify({
       text: input,
       language_code: bcp47(language),
-      speaker: TTS_SPEAKER,
+      speaker: speaker ?? TTS_SPEAKER,
       model: TTS_MODEL,
     }),
     signal: AbortSignal.timeout(20000),

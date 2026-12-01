@@ -69,7 +69,11 @@ export function ConversationClient({ initial, caps }: { initial: Session; caps: 
       setDraft(text);
       if (text.trim()) { const t = Date.now(); if (firstWordAt.current === null) firstWordAt.current = t; lastWordAt.current = t; }
     }
-  }, BASE);
+  }, BASE, {
+    // A pause of about two seconds after speaking ends the answer; no button is needed. Maya's voice is a woman's.
+    autoStopMs: SILENCE_MS, noSpeechMs: NO_SPEECH_MS - 2000, femaleVoice: true,
+    onSpeech: () => { const t = Date.now(); if (firstWordAt.current === null) firstWordAt.current = t; lastWordAt.current = t; },
+  });
   const voiceRef = useRef(voice); voiceRef.current = voice;
 
   useEffect(() => { setMounted(true); }, []);
@@ -79,12 +83,12 @@ export function ConversationClient({ initial, caps }: { initial: Session; caps: 
 
   // A pause after speaking sends the answer; a long silence with nothing heard stops the microphone.
   useEffect(() => {
-    if (!voice.listening || !draft.trim()) return;
+    if (caps.recognition !== 'browser' || !voice.listening || !draft.trim()) return;
     const t = setTimeout(() => voiceRef.current.stop(), SILENCE_MS);
     return () => clearTimeout(t);
   }, [draft, voice.listening]);
   useEffect(() => {
-    if (!voice.listening) return;
+    if (caps.recognition !== 'browser' || !voice.listening) return;
     const t = setTimeout(() => { if (!draftRef.current.trim()) { voiceRef.current.stop(); setNotice('I did not hear anything. Tap the microphone when you are ready, or type instead.'); setAuto(false); } }, NO_SPEECH_MS);
     return () => clearTimeout(t);
   }, [voice.listening]);
