@@ -6,7 +6,8 @@ import { BASE, call, ApiFailure, newKey } from '../../client';
 
 type Turn = { turn_id: string; sequence: number; speaker: 'learner' | 'partner'; text: string; created_at: string; elapsed_ms: number; input_mode: string; disputed: boolean };
 type Session = { session_id: string; topic_title: string; partner_name: string; state: string; remaining_ms: number; learner_turn_count: number; conversation_over: boolean; transcript: Turn[] };
-type Pending = { id: string; text: string; inputMode: 'voice' | 'text'; provider?: string };
+type Timing = { delay_ms: number; speak_ms: number | null };
+type Pending = { id: string; text: string; inputMode: 'voice' | 'text'; provider?: string; timing?: Timing };
 
 /** A pause this long after the last words sends the answer. */
 export const SILENCE_MS = 2000;
@@ -47,11 +48,27 @@ export function ConversationClient({ initial, caps }: { initial: Session; caps: 
   const speakRef = useRef(speakOn); speakRef.current = speakOn;
   const sRef = useRef(s); sRef.current = s;
   const draftRef = useRef(draft); draftRef.current = draft;
-  const submitRef = useRef<(text: string, inputMode: 'voice' | 'text', provider?: string, reuse?: Pending) => Promise<void>>(async () => {});
+  const submitRef = useRef<(text: string, inputMode: 'voice' | 'text', provider?: string, reuse?: Pending, timing?: Timing) => Promise<void>>(async () => {});
+  // Timing of a spoken answer, kept on this device and sent with the answer (no audio is stored): when the partner stopped,
+  // when the first words appeared, and when the last words appeared.
+  const handoverAt = useRef<number | null>(null);
+  const firstWordAt = useRef<number | null>(null);
+  const lastWordAt = useRef<number | null>(null);
+  const takeTiming = (): Timing | undefined => {
+    const t = handoverAt.current !== null && firstWordAt.current !== null
+      ? { delay_ms: Math.max(0, firstWordAt.current - handoverAt.current), speak_ms: lastWordAt.current !== null && lastWordAt.current > firstWordAt.current ? lastWordAt.current - firstWordAt.current : null }
+      : undefined;
+    handoverAt.current = null; firstWordAt.current = null; lastWordAt.current = null;
+    return t;
+  };
 
   const voice = useVoice(initial.session_id, caps, (text, meta) => {
     // Words still coming in are shown as a live caption. Once the recogniser has finished, the answer is sent as heard.
-    if (meta) { setDraft(''); void submitRef.current(text, 'voice', meta.asr_provider); } else setDraft(text);
+    if (meta) { setDraft(''); void submitRef.current(text, 'voice', meta.asr_provider, undefined, takeTiming()); }
+    else {
+      setDraft(text);
+      if (text.trim()) { const t = Date.now(); if (firstWordAt.current === null) firstWordAt.current = t; lastWordAt.current = t; }
+    }
   }, BASE);
   const voiceRef = useRef(voice); voiceRef.current = voice;
 
@@ -84,20 +101,22 @@ export function ConversationClient({ initial, caps }: { initial: Session; caps: 
       setSpeaking(true);
       try { await voiceRef.current.say(turn.turn_id, turn.text, true); } finally { setSpeaking(false); }
     }
+    // The clock for "how long before you started" starts when the partner has finished, and restarts with each listening.
+    handoverAt.current = Date.now(); firstWordAt.current = null; lastWordAt.current = null;
     if (autoRef.current && modeRef.current === 'voice' && !overRef.current) await listen();
   };
 
-  const submit = async (text: string, inputMode: 'voice' | 'text', provider?: string, reuse?: Pending) => {
+  const submit = async (text: string, inputMode: 'voice' | 'text', provider?: string, reuse?: Pending, timing?: Timing) => {
     const clean = text.trim();
     if (!clean || busyRef.current) return;
     // The same id is used for a resend, so a retry after a dropped connection cannot create a second turn.
-    const pending: Pending = reuse ?? { id: newKey(), text: clean, inputMode, provider };
+    const pending: Pending = reuse ?? { id: newKey(), text: clean, inputMode, provider, timing };
     busyRef.current = true; setBusy(true); setError(''); setRetry(null); setNotice('');
     const tempId = `local-${pending.id}`;
     setS((x) => (x.transcript.some((t) => t.turn_id === tempId) ? x : { ...x, transcript: [...x.transcript, { turn_id: tempId, sequence: x.transcript.length, speaker: 'learner', text: clean, created_at: new Date().toISOString(), elapsed_ms: 0, input_mode: inputMode, disputed: false }] }));
     let toSpeak: Turn | null = null;
     try {
-      const body = { client_message_id: pending.id, text: clean, input_mode: inputMode, ...(pending.provider ? { speech_provider: pending.provider } : {}) };
+      const body = { client_message_id: pending.id, text: clean, input_mode: inputMode, ...(pending.provider ? { speech_provider: pending.provider } : {}), ...(pending.inputMode === 'voice' && pending.timing ? { timing: pending.timing } : {}) };
       let r;
       try { r = await call('POST', `sessions/${sRef.current.session_id}/turns`, body); }
       catch (e) { if (e instanceof ApiFailure) throw e; r = await call('POST', `sessions/${sRef.current.session_id}/turns`, body); }

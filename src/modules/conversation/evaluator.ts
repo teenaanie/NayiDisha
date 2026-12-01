@@ -15,7 +15,7 @@ import { completeWithRetry } from '../roleplay/providers';
 import type { TopicBundle } from './contracts';
 import type { SpeakingMetrics } from './metrics';
 import { wordCount } from './metrics';
-import { ASSESS_PROMPT, ASSESS_PROMPT_ID } from './prompt-assess-v1';
+import { ASSESS_PROMPT, ASSESS_PROMPT_ID } from './prompt-assess-v2';
 import { redactForProvider } from './redact';
 import { SCALE_MAX, SCALE_MIN, type Rubric } from './rubric';
 

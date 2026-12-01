@@ -9,7 +9,7 @@ Checked on 1 Dec 2026 by reading the AI Coach's own documents (`docs/roleplay/*`
 | Retry with backoff, and a circuit breaker that pauses a failing provider | ✅ | Shared `completeWithRetry` |
 | Model output checked by code, with a safe fallback when it fails | ✅ | Partner reply validator (one question, English only, length, no leaks), one retry, then the pack's own question |
 | Structured output requested from the provider, and still validated on the server | ✅ | Added on 1 Dec: both calls send a JSON schema |
-| Prompts versioned and traced to every result | ✅ | `converse_v2@digest` and `conv_assess_v1@digest` are stored with each conversation and assessment |
+| Prompts versioned and traced to every result | ✅ | `converse_v2@digest` and `conv_assess_v2@digest` are stored with each conversation and assessment |
 | Learner text reaches the model only as quoted data (prompt injection) | ✅ | Tested against an injection string |
 | Private details removed before text goes to a provider (the AI Coach's own production must-do) | ✅ | Added on 1 Dec: phone and ID numbers and emails become `[number]` and `[email]` in what the model sees; stored text is unchanged. It cannot find names, so the pre-brief still tells learners not to share them |
 | Prompt caching (it cut AI Coach turn time) | ✅ in code, ⚠️ unmeasured | Added on 1 Dec: prompt `converse_v2` puts the instructions, persona and whole topic pack first and the changing parts last, so a provider can cache the long beginning. Check the "cached" token column on the cost page after the first real conversation |

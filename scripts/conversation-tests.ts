@@ -8,7 +8,7 @@
  */
 import { check, report, type Check } from './roleplay/harness';
 import { validateTopicBundle, type TopicBundle } from '../src/modules/conversation/contracts';
-import { computeMetrics, isQuestion, looksNonEnglish, wordCount } from '../src/modules/conversation/metrics';
+import { computeMetrics, isQuestion, looksNonEnglish, wordCount, type MetricTurn } from '../src/modules/conversation/metrics';
 import { direct, levelHint, type Direction, type DirectorInput, type Move } from '../src/modules/conversation/director';
 import { fallbackReply, PARTNER_SCHEMA, partnerReply, PROMPT_VERSION, validateReply } from '../src/modules/conversation/partner';
 import { mockPartner } from '../src/modules/conversation/mock-partner';
@@ -16,7 +16,8 @@ import { loadPacks, loadRubrics, seedConversation } from '../src/modules/convers
 import { validateRubric, scoreSession, scoreHuman, type Rubric } from '../src/modules/conversation/rubric';
 import { ASSESS_PROMPT_VERSION, ASSESS_SCHEMA, evaluate, EvaluationRejected, normalise, validateCandidate, type EvalTurn } from '../src/modules/conversation/evaluator';
 import { mockEvaluator } from '../src/modules/conversation/mock-evaluator';
-import { buildReport, insufficientReport } from '../src/modules/conversation/report';
+import { buildReport, insufficientReport, speakingHabits } from '../src/modules/conversation/report';
+import { cleanTiming } from '../src/modules/conversation/service';
 import { csvCell } from '../src/modules/conversation/csv';
 import { redactForProvider } from '../src/modules/conversation/redact';
 import { containsWords } from '../src/modules/conversation/evaluator';
@@ -79,6 +80,35 @@ function unit() {
   ok('U-MET5', 'A disputed turn is left out of vocabulary and linkers but still counts as speaking', !m.topic_terms_used.includes('passionate about') && m.disputed_turns === 1 && m.learner_turns === 4);
   ok('U-MET6', 'Non-English input is detected', looksNonEnglish('मैं पुणे से हूँ और मैं पढ़ता हूँ') && !looksNonEnglish('I am from Pune'));
   ok('U-MET7', 'Empty transcript gives zeros, not NaN', computeMetrics([]).talk_share === 0 && computeMetrics([]).words_per_turn === 0);
+
+  // ---- speaking habits: fillers, repeated words, openers, pace ------------------------------------------------------
+  const LT = (text: string, extra: Partial<MetricTurn> = {}): MetricTurn => ({ speaker: 'learner', text, ...extra });
+  const fm = computeMetrics([LT('Basically I like cricket, you know. Basically it is fun, you know. Actually I play daily and basically I win'), LT('I mean it is kind of hard but I mean I try'), LT('My project is about reading water meters with a phone camera and sending the numbers to a small server')]);
+  ok('U-HAB1', 'Stock phrases are counted whole, most used first, and only items used twice or more are listed', fm.filler_phrases === 9 && fm.filler_detail[0].term === 'basically' && fm.filler_detail[0].count === 3 && fm.filler_detail.some((f) => f.term === 'you know' && f.count === 2) && !fm.filler_detail.some((f) => f.term === 'actually'), JSON.stringify(fm.filler_detail));
+  ok('U-HAB2', 'Hesitation sounds a recogniser kept are counted; none is invented when it kept none', computeMetrics([LT('um I think uh it is good um yes')]).hesitation_sounds === 3 && computeMetrics([LT('I think it is good')]).hesitation_sounds === 0);
+  ok('U-HAB3', '"like" as a verb is never a filler, and real double words are not repeats', computeMetrics([LT('I like cricket and I like tea')]).filler_phrases === 0 && computeMetrics([LT('He had had enough and I know that that is true')]).repeated_words === 0);
+  const rp = computeMetrics([LT('sure sure I can do that'), LT('it is very very big')]);
+  ok('U-HAB4', 'The same word twice in a row is a repeat, with examples', rp.repeated_words === 2 && rp.repeat_examples.includes('sure sure') && rp.repeat_examples.includes('very very'), JSON.stringify(rp.repeat_examples));
+  const op = computeMetrics([LT('Sure I can help'), LT('Sure it was fun'), LT('Okay I think so'), LT('Sure why not')]);
+  ok('U-HAB5', 'Starting answers with the same stock word is found', op.opener_repeats === 3 && op.top_opener === 'sure');
+  ok('U-HAB6', 'A line the learner marked "not what I said" is left out of the filler and repeat counts', computeMetrics([LT('basically basically you know you know', { disputed: true }), LT('I study computer science in Pune')]).filler_phrases === 0 && computeMetrics([LT('basically basically you know', { disputed: true })]).repeated_words === 0);
+  const pc = computeMetrics([
+    LT('I am from a small town near Pune and I study there', { timing: { delay_ms: 1000, speak_ms: 6000 } }),
+    LT('My project is about reading water meters with a phone camera', { timing: { delay_ms: 3000, speak_ms: 6000 } }),
+    LT('It was hard', { timing: { delay_ms: 9000, speak_ms: 900 } }),
+  ]);
+  ok('U-HAB7', 'Pause and pace come from the browser timing: average wait, long pauses, words a minute', pc.timed_turns === 3 && pc.avg_delay_s === 4.3 && pc.long_pauses === 1 && pc.words_per_minute === Math.round(((12 + 11) / 12000) * 60000), JSON.stringify({ a: pc.avg_delay_s, l: pc.long_pauses, w: pc.words_per_minute }));
+  const nt = computeMetrics([LT('I am from Pune'), LT('I study there')]);
+  ok('U-HAB8', 'Without timing, pace is "not measured" (zeros and timed_turns 0), never a made-up number', nt.timed_turns === 0 && nt.avg_delay_s === 0 && nt.long_pauses === 0 && nt.words_per_minute === 0);
+  ok('U-HAB9', 'The metrics for an empty conversation have no NaN in the new fields', Object.values(computeMetrics([])).every((v) => typeof v !== 'number' || Number.isFinite(v)));
+  const hb = speakingHabits(fm);
+  ok('U-HAB10', 'Heavy fillers become a "to try" item that names the words; the report says recognisers can hide "um" and "uh"', hb.habits.some((h) => h.title === 'Filler words' && !h.good && /basically/.test(h.detail)) && hb.notes.some((n) => /um/.test(n)));
+  const hc = speakingHabits(computeMetrics([LT('I study computer science in Pune and I want to become a good software developer in a company that builds useful products for people and I like to learn new tools every month because my teachers say practice makes a person better each week')]));
+  ok('U-HAB11', 'Few fillers is shown as going well', hc.habits.some((h) => h.title === 'Filler words' && h.good === true));
+  ok('U-HAB12', 'Without timing the report says pause and pace were not measured, and gives no pace advice', hb.habits.every((h) => h.title !== 'Pace' && h.title !== 'Time before you answer') && hb.notes.some((n) => /not measured/.test(n)));
+  const hp = speakingHabits(pc);
+  ok('U-HAB13', 'With timing the report shows the wait and the pace', hp.habits.some((h) => h.title === 'Time before you answer') && hp.habits.some((h) => h.title === 'Pace' && /words a minute/.test(h.detail)));
+  ok('U-HAB14', 'The timing the browser sends is checked: negative, huge, text and missing values are dropped, a good one is rounded', cleanTiming({ delay_ms: -1 }) === null && cleanTiming({ delay_ms: 99999999 }) === null && cleanTiming({ delay_ms: '5' }) === null && cleanTiming(null) === null && cleanTiming({ delay_ms: 1500.4, speak_ms: 'x' })?.speak_ms === null && cleanTiming({ delay_ms: 1500.4, speak_ms: 2000.6 })?.delay_ms === 1500);
 
   // ---- director ---------------------------------------------------------------------
   const L = (words: number, at = 0) => ({ words, elapsed_ms: at });
@@ -185,7 +215,7 @@ async function unit2() {
   ok('U-EVA13', 'Findings are cut to the rubric limits', check1((c) => { c.strengths = Array.from({ length: 6 }, () => ({ text: 'You explained clearly.', turn_ref: 'T1', quote: q })); }).candidate!.strengths.length === rubric.report.max_strengths);
   ok('U-EVA14', 'Non-objects and nulls fail without throwing', !validateCandidate(null, rubric, turns).ok && !validateCandidate('x', rubric, turns).ok && !validateCandidate([], rubric, turns).ok);
   ok('U-EVA15', 'normalise ignores case, punctuation and spacing', normalise("  It's  GOOD,  really! ") === "it's good really");
-  ok('U-EVA16', 'The evaluator prompt is versioned (id@digest)', /^conv_assess_v1@[0-9a-f]{12}$/.test(ASSESS_PROMPT_VERSION), ASSESS_PROMPT_VERSION);
+  ok('U-EVA16', 'The evaluator prompt is versioned (id@digest)', /^conv_assess_v2@[0-9a-f]{12}$/.test(ASSESS_PROMPT_VERSION), ASSESS_PROMPT_VERSION);
 
   // ---- the evaluate() call: repair, rejection, injection ---------------------------------------------------
   const fake = (fn: (req: CompletionRequest, n: number) => string): ModelProvider => { let n = 0; return { id: 'fake', model: 'fake-1', live: false, async complete(req) { return { text: fn(req, ++n), provider: 'fake', model: 'fake-1', request_id: null, usage: null, latency_ms: 1 }; } }; };
@@ -379,6 +409,19 @@ async function integration() {
   ok('I-TURN11', 'The learner can flag a line as "not what I said"; the flag cannot be undone', flagged.disputed && unflag !== null);
   ok('I-TURN12', 'Only the owner can flag, and only their own lines', (await throws(() => svc.flagTurn(vikram, sid, t1.learner_turn.turn_id)))?.status === 404 && (await throws(() => svc.flagTurn(asha, sid, t1.partner_turn!.turn_id)))?.status === 404);
 
+  // ---- pace and pauses ------------------------------------------------------------------------------------------------
+  const tm = await svc.submitTurn(asha, sid, { client_message_id: 'timing-1-abcdef', text: LONG, input_mode: 'voice', speech_provider: 'browser', timing: { delay_ms: 2300, speak_ms: 8100 } });
+  const [tmRow] = await sql<{ timing: { delay_ms: number; speak_ms: number } | null }[]>`SELECT timing FROM rp.conv_turn WHERE id = ${tm.learner_turn.turn_id}`;
+  ok('I-HAB1', 'A spoken answer keeps the browser\'s timing', tmRow.timing?.delay_ms === 2300 && tmRow.timing?.speak_ms === 8100, JSON.stringify(tmRow.timing));
+  const tx = await svc.submitTurn(asha, sid, { client_message_id: 'timing-2-abcdef', text: LONG, input_mode: 'text', timing: { delay_ms: 100, speak_ms: 100 } });
+  const [txRow] = await sql<{ timing: unknown }[]>`SELECT timing FROM rp.conv_turn WHERE id = ${tx.learner_turn.turn_id}`;
+  ok('I-HAB2', 'A typed answer has no timing, even if one is sent', txRow.timing === null);
+  const tg = await svc.submitTurn(asha, sid, { client_message_id: 'timing-3-abcdef', text: LONG, input_mode: 'voice', timing: { delay_ms: -5, speak_ms: 1 } as never });
+  const [tgRow] = await sql<{ timing: unknown }[]>`SELECT timing FROM rp.conv_turn WHERE id = ${tg.learner_turn.turn_id}`;
+  ok('I-HAB3', 'Nonsense timing is dropped, and the answer is still saved', tgRow.timing === null && tg.partner_turn !== null);
+  const tUp = await throws(async () => { await sql`UPDATE rp.conv_turn SET timing = ${sql.json({ delay_ms: 1, speak_ms: 1 })} WHERE id = ${tm.learner_turn.turn_id}`; });
+  ok('I-HAB4', 'Committed timing cannot be changed', tUp !== null);
+
   // ---- time -------------------------------------------------------------------------
   await sql`UPDATE rp.conv_session SET started_at = now() - interval '12.5 minutes', last_activity_at = now() WHERE id = ${sid}`;
   const wrap = await say(asha, sid, LONG);
@@ -456,6 +499,7 @@ async function integration() {
   ok('I-ASS3', 'The job produces a ready report and the session is "reported"', rep.report_status === 'ready' && rep.state === 'reported' && r.status === 'ready' && r.dimensions!.length === 6);
   ok('I-ASS4', 'The score is a whole percent, a band, and every dimension is 1 to 5', Number.isInteger(r.result!.percent) && r.result!.percent >= 0 && r.result!.percent <= 100 && r.result!.band_label.length > 0 && r.dimensions!.every((d) => d.score >= 1 && d.score <= 5));
   const learnerText = (await svc.getSession(asha, sidA)).transcript.filter((t) => t.speaker === 'learner').map((t) => normalise(t.text)).join(' | ');
+  ok('I-HAB5', 'The report carries the speaking habits (measured in code) and the new numbers', Array.isArray(r.habits) && typeof r.metrics.filler_per_100_words === 'number' && r.metrics.timed_turns !== undefined);
   ok('I-ASS5', 'Every quote in the report is the learner\'s own words, in the transcript', [...r.strengths.map((x) => x.quote), ...r.improvements.map((x) => x.quote)].every((qq) => learnerText.includes(normalise(qq))) && r.strengths.length >= 1 && r.improvements.length >= 1);
   const json = JSON.stringify(rep);
   ok('I-ASS6', 'The report payload has no turn refs, trace, prompt or provider internals', !/\bT\d+\b|attempts_log|prompt_version|"candidate"|"provider"|"model"/.test(json));

@@ -85,6 +85,10 @@ test('a spoken conversation runs from the topic to a clean report', async ({ adm
   expect(text).toMatch(/\d+%/);
   expect(text, 'says the level is indicative').toMatch(/indicative practice feedback/);
   expect(text, 'says pronunciation is not assessed').toMatch(/Pronunciation is not assessed/);
+  // Speaking habits: measured in code from the spoken answers (fillers, and the wait before each answer, timed in the browser).
+  await expect(page.getByRole('heading', { name: 'How you speak' })).toBeVisible();
+  expect(text, 'shows filler words and the wait before answering').toMatch(/Filler words[\s\S]*Time before you answer/);
+  expect(text, 'says recognisers can hide um and uh').toMatch(/leaves out "um" and "uh"/);
   expect(text, 'mentions the flagged line').toMatch(/not what I said/);
   expect(text, 'no turn numbers').not.toMatch(/\bturns?\s+\d+/i);
   expect(text, 'no turn labels').not.toMatch(/\bT\d+\b/);

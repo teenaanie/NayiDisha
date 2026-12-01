@@ -122,3 +122,19 @@ Environment: the partner and the evaluator use `RP_PROVIDER` and `RP_LLM_*` like
 | AI provider credit runs out | Owner | Top up in the provider console; the partner falls back to the pack's own questions meanwhile |
 | Learner data request | Operations | Run the retention purge or erase the learner's conversations |
 | Rubric and level bands need sign-off | Owner | After the pilot, compare with human grading before levels are shown |
+
+## Speaking habits: fillers, repeats, pauses and pace (migration 028, prompt `conv_assess_v2`)
+
+The report has a "How you speak" section, worked out in code from the saved turns (the model does not write it):
+
+| What | How it is found | Limits |
+|---|---|---|
+| Filler phrases ("you know", "I mean", "basically", "kind of"...) | Whole-phrase match in the learner's own lines; items used twice or more are listed | "like" is not counted: as a verb it is correct and a transcript cannot tell the two apart |
+| "um", "uh", "er", "hmm" | Counted if the speech recogniser kept them | Most recognisers drop them, so the count can be low. The report says so |
+| The same word twice in a row ("sure sure") | Immediate repeats, apart from real English ("had had", "that that") | |
+| Starting answers the same way | 3 or more answers that begin with the same stock word ("sure", "okay", "yeah"...) | |
+| Wait before answering, long pauses (over 5 s), words a minute | The browser times each spoken answer (`delay_ms`, `speak_ms`) and sends it with the answer. No audio is stored | Only spoken answers. A typed answer, or a device that gives no timing, shows "not measured", never a zero. Words a minute is only taken from answers of at least 2 s and 5 words. The learner's own device clock: it coaches, it never caps or changes a score |
+
+The assessor is told these numbers are evidence for Fluency (many fillers or a long average wait argue against a high score) and not to repeat them. A line the learner marked "not what I said" is left out of the filler and repeat counts.
+
+Next step, not built: Sarvam `verbatim` mode with word timestamps would keep real "um"/"uh" and stretched sounds and find pauses inside an answer. It needs `saaras:v4`, works only for learners on the Sarvam path, and should be tried on about ten real recordings first.

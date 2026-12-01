@@ -64,7 +64,7 @@ test('managers and operations can read a learner\'s conversation, and only the r
   for (const h of ['The conversation', 'How it was assessed', 'Cost']) await expect(op.getByRole('heading', { name: h, exact: true })).toBeVisible();
   await expect(op.getByRole('table', { name: 'Transcript' })).toContainText('opening');
   await expect(op.locator('main')).toContainText('mock');
-  await expect(op.locator('main')).toContainText('conv_assess_v1');
+  await expect(op.locator('main')).toContainText('conv_assess_v2');
   await op.goto(`${BASE}/ops/conversations/cost`);
   await expect(op.getByRole('heading', { name: 'Cost', exact: true })).toBeVisible();
   await expect(op.getByRole('heading', { name: 'Weekly summary' })).toBeVisible();

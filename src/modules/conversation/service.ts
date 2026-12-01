@@ -101,6 +101,7 @@ export interface SessionRow {
 export interface TurnRow {
   id: string; sequence: number; speaker: 'learner' | 'partner'; text: string; created_at: Date; elapsed_ms: string | number; client_message_id: string | null;
   input_mode: string; disputed: boolean; origin: string; generation: { subtopic_index?: number; subtopic_id?: string; move?: Move } | null;
+  timing: { delay_ms: number; speak_ms: number | null } | null;
 }
 
 const PROFILE_KEYS = ['degree', 'year', 'job_interest'] as const;
@@ -133,7 +134,7 @@ export async function loadSession(actor: Actor, id: string, access: 'owner' | 'r
 }
 
 export async function turnsOf(sessionId: string, conn: Tx = sql) {
-  return conn<TurnRow[]>`SELECT id, sequence, speaker, text, created_at, elapsed_ms, client_message_id, input_mode, disputed, origin, generation FROM rp.conv_turn WHERE session_id = ${sessionId} ORDER BY sequence`;
+  return conn<TurnRow[]>`SELECT id, sequence, speaker, text, created_at, elapsed_ms, client_message_id, input_mode, disputed, origin, generation, timing FROM rp.conv_turn WHERE session_id = ${sessionId} ORDER BY sequence`;
 }
 
 const publicTurn = (t: TurnRow) => ({ turn_id: t.id, sequence: t.sequence, speaker: t.speaker, text: t.text, created_at: t.created_at, elapsed_ms: Number(t.elapsed_ms), input_mode: t.input_mode, disputed: t.disputed });
@@ -233,7 +234,17 @@ export async function listMySessions(actor: Actor) {
   return rows.map((r) => ({ session_id: r.id, topic_id: r.topic_id, topic_title: r.title, state: r.state, started_at: r.started_at, elapsed_ms: Number(r.elapsed_ms), learner_turn_count: r.learner_turn_count }));
 }
 
-export interface TurnInput { client_message_id: string; text: string; input_mode?: 'voice' | 'text'; speech_provider?: string }
+export interface TurnInput { client_message_id: string; text: string; input_mode?: 'voice' | 'text'; speech_provider?: string; timing?: { delay_ms?: unknown; speak_ms?: unknown } }
+
+const MAX_TIMING_MS = 10 * 60_000;
+/** The browser's timing of a spoken answer. Anything out of range or not a whole number is dropped, never trusted or fixed. */
+export function cleanTiming(t: unknown): { delay_ms: number; speak_ms: number | null } | null {
+  if (!t || typeof t !== 'object') return null;
+  const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_TIMING_MS;
+  const { delay_ms, speak_ms } = t as Record<string, unknown>;
+  if (!ok(delay_ms)) return null;
+  return { delay_ms: Math.round(delay_ms), speak_ms: ok(speak_ms) ? Math.round(speak_ms) : null };
+}
 
 export async function submitTurn(actor: Actor, sessionId: string, input: TurnInput) {
   requireRole(actor, 'learner');
@@ -244,6 +255,7 @@ export async function submitTurn(actor: Actor, sessionId: string, input: TurnInp
   if (text.length > MAX_TURN_CHARS) throw new ApiError(400, 'MESSAGE_TOO_LONG', `Please keep one answer under ${MAX_TURN_CHARS} characters.`);
   const mode = input.input_mode === 'voice' ? 'voice' : 'text';
   const recogniser = mode === 'voice' && typeof input.speech_provider === 'string' && /^[a-z0-9_.:-]{1,40}$/i.test(input.speech_provider) ? input.speech_provider : null;
+  const timing = mode === 'voice' ? cleanTiming(input.timing) : null;   // typed answers have no speaking time
   await rateLimit(actor, 'turn');
   await assertNotPaused(actor.tenant_id);
 
@@ -277,10 +289,10 @@ export async function submitTurn(actor: Actor, sessionId: string, input: TurnInp
     else {
       try {
         [learnerRow] = await sql<TurnRow[]>`
-          INSERT INTO rp.conv_turn (tenant_id, session_id, sequence, speaker, text, elapsed_ms, client_message_id, input_mode, speech_provider, origin)
+          INSERT INTO rp.conv_turn (tenant_id, session_id, sequence, speaker, text, elapsed_ms, client_message_id, input_mode, speech_provider, origin, timing)
           VALUES (${s.tenant_id}, ${s.id}, (SELECT COALESCE(MAX(sequence), -1) + 1 FROM rp.conv_turn WHERE session_id = ${s.id}), 'learner', ${text},
-                  (EXTRACT(EPOCH FROM (clock_timestamp() - ${s.started_at})) * 1000)::bigint, ${cid}, ${mode}, ${recogniser}, 'live')
-          RETURNING id, sequence, speaker, text, created_at, elapsed_ms, client_message_id, input_mode, disputed, origin, generation`;
+                  (EXTRACT(EPOCH FROM (clock_timestamp() - ${s.started_at})) * 1000)::bigint, ${cid}, ${mode}, ${recogniser}, 'live', ${timing ? sql.json(timing as never) : null})
+          RETURNING id, sequence, speaker, text, created_at, elapsed_ms, client_message_id, input_mode, disputed, origin, generation, timing`;
       } catch (e) {
         if ((e as { code?: string }).code === '23505') throw new ApiError(409, 'REPLY_PENDING', 'That message is already being handled.', true);
         throw e;
@@ -308,7 +320,7 @@ export async function submitTurn(actor: Actor, sessionId: string, input: TurnInp
       INSERT INTO rp.conv_turn (tenant_id, session_id, sequence, speaker, text, elapsed_ms, input_mode, origin, generation)
       VALUES (${s.tenant_id}, ${s.id}, ${learnerRow.sequence + 1}, 'partner', ${result.text}, (EXTRACT(EPOCH FROM (clock_timestamp() - ${s.started_at})) * 1000)::bigint,
               'system', ${result.origin}, ${sql.json(result.generation as never)})
-      RETURNING id, sequence, speaker, text, created_at, elapsed_ms, client_message_id, input_mode, disputed, origin, generation`;
+      RETURNING id, sequence, speaker, text, created_at, elapsed_ms, client_message_id, input_mode, disputed, origin, generation, timing`;
     await sql`UPDATE rp.conv_session SET learner_turn_count = learner_turn_count + ${dup ? 0 : 1}, last_activity_at = now() WHERE id = ${s.id}`;
     await metric('conv_turn_ms', Date.now() - started, { origin: result.origin, move: direction.move, mode }, s.tenant_id);
     if (result.origin === 'fallback') await metric('conv_partner_fallback', 1, { move: direction.move }, s.tenant_id);
