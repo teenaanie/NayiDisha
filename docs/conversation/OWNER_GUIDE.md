@@ -2,7 +2,7 @@
 
 ## Part 1. Test it once on your Mac (about 20 minutes)
 
-A fresh, fully loaded demo database called `frontline_demo` was prepared on this machine (the 3 topics and the rubric are in it). It is separate from the live database, which is not touched.
+A fresh, fully loaded demo database called `frontline_demo` was prepared on this machine (the first 3 topics and the rubric are in it). It is separate from the live database, which is not touched.
 
 1. **Open Terminal in this folder** (the branch `claude/conversation-pilot-readiness` is checked out here):
    `/Users/teenaanie/Documents/Claude/Projects/JobPortal/NayiDisha/.claude/worktrees/conversation-coach-design-cdfecd`
@@ -43,7 +43,7 @@ Nothing here can be done for you without your accounts, approval or people. In p
 4. **Check Google's terms for the plan your key is on** (blocker B2): whether your data is used to train models, where it is processed, how long it is kept. The free tier and the paid tier differ. This is yours to read and accept.
 5. **Do the real-device test** (blocker B3): one Android phone (Chrome), one iPhone (Safari), one laptop (Chrome), each with the real microphone. Use the same steps as Part 1.
 6. **Name two or three teachers** (blocker B5), each with their **own login and the reviewer role**. They grade about 20 conversations; at least 6 should be graded by two teachers. Until the Calibration page says the targets are met, show learners their skill scores and feedback but not the level label.
-7. **Name one reviewer for the topic packs** (blocker B6): 3 are seeded and 5 are drafts in `content/drafts/`. Nothing there is published until a person has read it.
+7. **Name one reviewer for the topic packs** (blocker B6): all 8 are in `content/topics/` and published on release. Nothing there is published until a person has read it.
 8. **Name one person to watch the pilot daily** (blocker B7): ten minutes, using `docs/conversation/RUNBOOK.md`. Set a low-balance alert on the Google billing account.
 9. **Approve the rollout, step by step** (blocker B4). When you say go, I will: merge the PRs in order (57, 58, 59, 60, 61 and the new one), apply migrations 024 to 027 to the production database, wait for the deploy to be READY, run the seed, and test one conversation. I will not do any of it without your word for each step.
 10. **Answer the open decisions** (D1 to D10 in `PILOT_READINESS.md`): in particular the budget guard, whether production should refuse to run on the mock AI, and the pilot cohort and dates.

@@ -39,7 +39,7 @@ test('sign in with an emailed code, use the limit, and operations raise it', asy
   await expect(page).toHaveURL(/\/converse$/);
   await expect(page.getByRole('heading', { name: 'Conversation practice' })).toBeVisible();
   await expect(page.getByText('Practice conversations left: 3 of 3')).toBeVisible();
-  await expect(page.getByRole('article')).toHaveCount(3);
+  await expect(page.getByLabel('Choose a topic').locator('option')).toHaveCount(9);
 
   // ---- only the conversation coach: nothing else in the app knows this person ----
   await page.goto(`${BASE}/ops/conversations/people`);
@@ -72,6 +72,8 @@ test('sign in with an emailed code, use the limit, and operations raise it', asy
   expect((await lctx.request.post(`${BASE}/api/converse/sessions`, { data: { topic_id: 'CV_INTRO' } })).status()).toBe(200);
   await page.goto(`${BASE}/converse`);
   await expect(page.getByText('You have used all your practice conversations')).toBeVisible();
+  await page.getByLabel('Choose a topic').selectOption({ label: 'My studies and final-year project' });
+  await expect(page.getByText('No practice conversations left')).toBeVisible();
   await expect(page.getByRole('link', { name: /^Start / })).toHaveCount(0);
 
   // ---- operations add 2; the learner can start again ----

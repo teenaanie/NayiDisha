@@ -39,7 +39,15 @@ test('a spoken conversation runs from the topic to a clean report', async ({ adm
   await page.addInitScript(FAKE_RECOGNISER);
   await page.goto('/converse');
   await expect(page.getByRole('heading', { name: 'Conversation practice' })).toBeVisible();
-  await expect(page.getByRole('article')).toHaveCount(3);
+  // Topics are chosen from a list; nothing can be started until one is chosen, and choosing one shows what it covers.
+  const picker = page.getByLabel('Choose a topic');
+  await expect(picker.locator('option')).toHaveCount(9);   // the prompt and the eight published topics
+  await expect(page.getByRole('link', { name: /^Start / })).toHaveCount(0);
+  await picker.selectOption({ label: 'A problem I solved' });
+  await expect(page.getByText('What it covers.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'A problem I solved' })).toBeVisible();
+  await picker.selectOption({ label: 'Tell me about yourself' });
+  await expect(page.getByRole('heading', { name: 'Tell me about yourself' })).toBeVisible();
 
   // Topic and pre-brief: what happens, that the text cannot be edited, who can read it, voice consent, a microphone check.
   await page.getByRole('link', { name: 'Start Tell me about yourself' }).click();

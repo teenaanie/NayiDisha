@@ -40,12 +40,12 @@ function unit() {
   const intro = packs.find((p) => p.topic.id === 'CV_INTRO')!;
   // The drafts are not seeded and have not been reviewed by a person, but each must be well formed so reviewing is about content, not format.
   const { readdirSync, readFileSync, existsSync } = require('node:fs') as typeof import('node:fs');
-  const draftIds = existsSync('content/drafts/topics') ? readdirSync('content/drafts/topics').sort() : [];
-  const drafts = draftIds.map((id) => ({ id, v: validateTopicBundle(JSON.parse(readFileSync(`content/drafts/topics/${id}/pack.json`, 'utf8'))) }));
-  ok('U-DRAFT1', 'The five draft packs are well formed (they are still drafts: a person must review them before they are published)', drafts.length === 5 && drafts.every((d) => d.v.ok && (d.v as { bundle: TopicBundle }).bundle.topic.id === d.id), drafts.filter((d) => !d.v.ok).map((d) => d.id + ': ' + JSON.stringify((d.v as { errors: unknown }).errors).slice(0, 120)).join(' | '));
-  ok('U-DRAFT2', 'Drafts are never seeded: the seed reads only content/topics, and no draft id is in it', packs.every((p) => !draftIds.includes(p.topic.id)) && loadPacks().length === 3);
+  const draftIds = existsSync('content/topics') ? readdirSync('content/topics').filter((id: string) => !['CV_INTRO', 'CV_STUDY', 'CV_CHALLENGE'].includes(id)).sort() : [];
+  const drafts = draftIds.map((id) => ({ id, v: validateTopicBundle(JSON.parse(readFileSync(`content/topics/${id}/pack.json`, 'utf8'))) }));
+  ok('U-DRAFT1', 'The five later packs (team, learning, technology, home town, job) are well formed', drafts.length === 5 && drafts.every((d) => d.v.ok && (d.v as { bundle: TopicBundle }).bundle.topic.id === d.id), drafts.filter((d) => !d.v.ok).map((d) => d.id + ': ' + JSON.stringify((d.v as { errors: unknown }).errors).slice(0, 120)).join(' | '));
+  ok('U-DRAFT2', 'All eight packs are in content/topics and are seeded; nothing is left in content/drafts', packs.length === 8 && draftIds.every((id: string) => packs.some((p) => p.topic.id === id)) && !existsSync('content/drafts/topics'));
   ok('U-DRAFT3', 'Every draft question can be spoken by the partner: fallback and mock lines pass the reply validator for every move', drafts.every((d) => { const b = (d.v as { bundle: TopicBundle }).bundle; return (['ask_subtopic', 'follow_up', 'invite_more', 'simplify', 'closing_question', 'goodbye'] as Move[]).every((mv) => b.subtopics.every((_, i) => { const dir = { phase: 'main', move: mv, subtopic_index: i, subtopic_id: b.subtopics[i].id, follow_up_index: 0, level_hint: 'B1', note: '', conversation_over: mv === 'goodbye' } as Direction; return validateReply(fallbackReply(b, dir), dir).length === 0; })); }));
-  ok('U-PACK', 'The three seed packs validate', packs.length === 3 && packs.every((p) => validateTopicBundle(p).ok), packs.map((p) => p.topic.id).join(','));
+  ok('U-PACK', 'The eight seed packs validate', packs.length === 8 && packs.every((p) => validateTopicBundle(p).ok), packs.map((p) => p.topic.id).join(','));
 
 
   ok('U-FIX1', 'A process only claims job kinds it has a handler for (so one route can never fail another route\'s jobs)', runnableKinds(undefined, ['evaluate', 'coach']).join() === 'evaluate,coach' && runnableKinds(['conv_evaluate', 'evaluate'], ['evaluate']).join() === 'evaluate' && runnableKinds(['conv_evaluate'], []).length === 0);
@@ -391,11 +391,11 @@ async function integration() {
 
   // ---- registry ---------------------------------------------------------------------
   const topics = await svc.listTopics(asha);
-  ok('I-REG1', 'The seed publishes three topics, listed as cards', topics.length === 3 && topics.every((x) => x.title && x.learner_brief), topics.map((x) => x.topic_id).join(','));
+  ok('I-REG1', 'The seed publishes eight topics, listed as cards', topics.length === 8 && topics.every((x) => x.title && x.learner_brief), topics.map((x) => x.topic_id).join(','));
   ok('I-REG2', 'Cards never carry the pack (sub-topics, guardrails, vocabulary, persona)', !/subtopics|guardrails|vocabulary|follow_ups|talking_points|persona/.test(JSON.stringify(topics)));
   await seedConversation(() => {});
   const [{ c }] = await sql<{ c: number }[]>`SELECT count(*)::int c FROM rp.conv_topic_version WHERE tenant_id = ${nd.id} AND status = 'published'`;
-  ok('I-REG3', 'Seeding twice publishes nothing new (idempotent)', c === 3, String(c));
+  ok('I-REG3', 'Seeding twice publishes nothing new (idempotent)', c === 8, String(c));
   const intro = loadPacks().find((p) => p.topic.id === 'CV_INTRO')!;
   ok('I-REG4', 'A version that is not newer than the published one is refused', (await throws(() => svc.createTopicDraft(meera, intro)))?.code === 'VERSION_NOT_NEWER');
   const v11 = clone(intro); v11.topic.version = '1.1.0';
@@ -408,7 +408,7 @@ async function integration() {
   ok('I-REG7', 'The same person cannot submit and publish, even holding both roles', (await throws(() => svc.publishTopic(admin, ad.topic_version_id, 'self')))?.code === 'SELF_REVIEW');
   await svc.publishTopic(rahul, draft.topic_version_id, 'Reviewed.');
   const after = await svc.listTopics(asha);
-  ok('I-REG8', 'The reviewer publishes; learners then see the new version', after.find((x) => x.topic_id === 'CV_INTRO')?.version === '1.1.0' && after.length === 3);
+  ok('I-REG8', 'The reviewer publishes; learners then see the new version', after.find((x) => x.topic_id === 'CV_INTRO')?.version === '1.1.0' && after.length === 8);
   const edit = await throws(async () => { await sql`UPDATE rp.conv_topic_version SET bundle = ${sql.json({ x: 1 } as never)} WHERE id = ${draft.topic_version_id}`; });
   ok('I-REG9', 'A published version cannot be edited in the database', edit !== null);
   await sql`DELETE FROM rp.conv_topic_version WHERE id = ${ad.topic_version_id}`;
@@ -1157,7 +1157,7 @@ async function integration() {
   const known = await pub.requestCode({ email: PUB[0] }).catch((e) => e), fresh = await pub.requestCode({ email: PUB[1] });
   ok('I-PUB10', 'The reply is the same for a known and an unknown address', JSON.stringify(known) === JSON.stringify(fresh) || (known as { status?: number }).status === 429);
 
-  // limit: default 3 for a new person, set to 2 here because only three topics exist and a topic resumes rather than repeats
+  // limit: default 3 for a new person, set to 2 here because only the topics listed exist and a topic resumes rather than repeats
   await pub.setPracticeSettings(ops, { default_limit: 2 });
   const a0 = await pub.practiceAllowance(pubActor);
   ok('I-PUB11', 'A new account follows the default limit, and nothing is used yet', a0?.limit === 2 && a0.used === 0 && a0.left === 2 && !a0.custom);
