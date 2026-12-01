@@ -100,7 +100,7 @@ export function providerSchema(schema: unknown): unknown {
   return out;
 }
 
-class OpenAICompatibleProvider implements ModelProvider {
+export class OpenAICompatibleProvider implements ModelProvider {
   readonly id = 'openai_compatible';
   readonly live = true;
   constructor(private base: string, private key: string, readonly model: string) {}
@@ -121,7 +121,10 @@ class OpenAICompatibleProvider implements ModelProvider {
             // The training agent reviews many sessions and should think; a deployment-wide "none"
             // (for fast replies) does not apply to it, and Gemini 2.5 Pro cannot turn thinking off.
             const effort = process.env[`RP_LLM_REASONING_EFFORT_${req.task.toUpperCase()}`] ?? (req.task === 'train' ? 'medium' : process.env.RP_LLM_REASONING_EFFORT);
-            return effort ? { reasoning_effort: effort } : {};
+            // Gemini 3 models cannot switch thinking off: "none" is a 400 on every call (checked on gemini-3.5-flash-lite, 1 Dec 2026), so a
+            // deployment-wide "none" meant for an older model is read as the lowest setting they do allow.
+            const safe = effort === 'none' && /^gemini-3/i.test(this.model) ? 'minimal' : effort;
+            return safe ? { reasoning_effort: safe } : {};
           })(),
           response_format: req.schema
             ? { type: 'json_schema', json_schema: { name: req.task, schema: providerSchema(req.schema) } }
