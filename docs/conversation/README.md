@@ -36,7 +36,7 @@ How a conversation becomes a report: finish queues one job. The job freezes the 
 
 **Evaluation set.** The 12 cases are synthetic, written and graded by the author of phase 2, not by human assessors. Treat them as a baseline for teachers to correct in the pilot. On the offline mock evaluator (which only reads the measurements) the band agrees on 7 of 12 cases; the mock is a pipeline test, not a judge. Run `npm run cv:eval` with a real model (`RP_PROVIDER=openai_compatible`, costs money) before switching models, prompts or the rubric, and compare with the previous run. The band cut-offs (35, 60, 85) are placeholders until they are calibrated against human grading.
 
-Not built yet: manager and ops screens, topic and rubric admin, cost view (phase 4).
+Not built yet: the budget guard (undecided), a price admin screen, and the pilot calibration of the level bands.
 
 ## Phase 3 (built): learner screens and voice
 | Screen | Where |
@@ -56,12 +56,27 @@ Not built yet: manager and ops screens, topic and rubric admin, cost view (phase
 - The conversation page reuses the practice coach's voice hook (`src/app/roleplay/s/[id]/voice.tsx`) with a different API base; its `say()` now resolves when the speech has finished.
 - The browser tests use a fake speech recogniser and a fake microphone (`e2e/converse.spec.ts`). Real speech recognition has not been tried.
 
+## Phase 4 (built): managers and operations
+| Screen | Who | Where |
+|---|---|---|
+| Team conversations: team summary (counts, average result, band mix, skill averages, lines flagged), filterable list, open any conversation to read the transcript and report | managers (their own teams); operations (all teams) | `/converse/team` |
+| Conversations: every learner in the tenant, with team, result, flagged lines and partner fallbacks; filters by team, topic, status, name and date | operations | `/ops/conversations` |
+| One conversation in full: report, transcript with how each partner reply was made, every assessment attempt (rubric, prompt, model, errors), retry of a failed assessment, and its cost | operations | `/ops/conversations/[id]` |
+| Cost by week and month, by model, by job and by purpose; per-conversation cost; CSV | operations | `/ops/conversations/cost` |
+| Topics and rubric: list versions, view one as JSON, paste a new version, submit, publish (a different person), send back with a note, discard a draft | authors, reviewers, operations | `/ops/conversations/content` |
+
+Code: `oversight.ts` (lists, team summary, trace), `cost.ts`, `content.ts`, `src/app/converse/team`, `src/app/ops/conversations`.
+
+**Who sees what.** Individual transcripts, scores and reports are readable by the learner, their team's manager and operations (the owner's decision), so there is no small-group hiding. A manager sees only the teams they manage: a team filter can narrow what a role allows, never widen it. Anyone else gets 403 on lists and 404 on a single conversation. The technical trace, the cost and the assessment retry are operations only. Learners are told all of this before they start.
+
+**Cost.** Weeks run Monday to Sunday and months are calendar months, in India time. Live spend is what a conversation cost; tests, evaluation runs and retried assessments are shown apart. Cost per conversation is live cost over distinct live conversations (a conversation that runs past midnight counts in both days' weeks only if it crosses a week boundary). A model with no price is counted and named, never guessed. The page shows nothing until a real model records usage: the offline mock records none.
+
 ## Cost tracking
 The conversation coach uses the app's shared AI usage meter (`app.ai_usage`, one row per paid call, priced when read from `src/modules/ai-usage/prices.ts`). Owner decisions (30 Nov 2026): extend the shared table rather than make a separate one; show rupees first, dollars beside; operations only see cost; the budget guard is undecided (see below).
 
 **Built: tagging (migration 026).** Each call now records the tenant, the conversation, the job (`partner`, `evaluate`), the exact prompt version and a purpose: `live`, `test`, `eval` or `rescore`. A retried assessment is a `rescore`; the evaluation-set runner is `eval`. A bad id never loses a row. Ids have no foreign key, so cost history survives the deletion of a transcript, and they carry no personal data. Calls are metered under `conversation.partner` and `conversation.evaluate`. Speech-to-text and read-aloud (`conversation.stt`, `conversation.tts`) are tagged when voice arrives in phase 3.
 
-**Planned: the cost page** (`/ops/conversations/cost`, operations only, phase 4):
+**Built (phase 4): the cost page** (`/ops/conversations/cost`, operations only):
 - Weekly (Monday to Sunday) and monthly (calendar month) tables in India time: conversations, calls, tokens and cost, split by model and by job, with cost per conversation and per minute and a comparison with the previous period.
 - Average cost per conversation by model, for choosing between models.
 - A cost card on each conversation (partner replies, assessment, voice, models used) and a recent-calls log with prompt version, tokens, delay, status and cost.

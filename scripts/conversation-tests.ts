@@ -626,6 +626,141 @@ async function integration() {
   ok('I-COST7', 'Cost history survives the deletion of the conversation it belongs to', kept.length === 5 && kept[0].session_id === sidB && (await sql`SELECT 1 FROM rp.conv_session WHERE id = ${sidB}`).length === 0);
   await sql`DELETE FROM app.ai_usage WHERE model LIKE 'cost-test%'`;
 
+
+  // =========================== phase 4: managers, operations, content, cost ===========================
+  await reset();
+  await sql`DELETE FROM app.ai_usage WHERE tenant_id = ${nd.id} AND feature LIKE 'conversation.%'`;
+  await sql`DELETE FROM rp.conv_topic_version WHERE tenant_id = ${nd.id} AND status IN ('draft','in_review')`;
+  await sql`DELETE FROM rp.conv_rubric_version WHERE tenant_id = ${nd.id} AND status IN ('draft','in_review')`;
+  const oversight = await import('../src/modules/conversation/oversight');
+  const content = await import('../src/modules/conversation/content');
+  const costMod = await import('../src/modules/conversation/cost');
+  const leela = await as(nd.id, 'synthetic:learner.leela');
+  const dev = await as(nd.id, 'synthetic:learner.dev');
+  const [{ id: northId }] = await sql<{ id: string }[]>`SELECT id FROM rp.team WHERE tenant_id = ${nd.id} AND name = 'North sales team'`;
+  const [{ id: southId }] = await sql<{ id: string }[]>`SELECT id FROM rp.team WHERE tenant_id = ${nd.id} AND name = 'South sales team'`;
+
+  const sA = await talk(asha, 'CV_STUDY', GOOD);
+  const sV = await talk(vikram, 'CV_INTRO', ['Yes', 'Okay', 'Pune', 'Studies']);
+  const sL = await talk(leela, 'CV_STUDY', GOOD);
+  await clearRate();
+  const sD = (await svc.startSession(dev, { topic_id: 'CV_CHALLENGE' })).session.session_id;   // dev stays in progress
+  await say(dev, sD, LONG);
+  resetBreakers();
+  overrideProvider('converse', { id: 'down', model: 'down', live: false, async complete() { throw new ProviderError('down', false); } });
+  await say(dev, sD, LONG);   // a reply that falls back to the pack's own question
+  overrideProvider('converse', null); resetBreakers();
+  for (const [who, id] of [[asha, sA], [vikram, sV], [leela, sL]] as const) await svc.finishSession(who, id);
+  await drainEval();
+  const ashaLine = (await svc.getSession(asha, sA)).transcript.filter((t) => t.speaker === 'learner')[0];
+  await svc.flagTurn(asha, sA, ashaLine.turn_id);
+  const ids = (r: { items: { session_id: string }[] }) => r.items.map((x) => x.session_id);
+
+  // ---- who can list what ----------------------------------------------------------------------------------
+  const nehaList = await oversight.listConversations(neha);
+  ok('I-OVR1', 'A manager sees the learners on their own team, with their team name, and not the fallback figure', ids(nehaList).sort().join() === [sA, sV, sD].sort().join() && nehaList.items.every((x) => x.teams.join() === 'North sales team' && x.fallback_replies === null), ids(nehaList).length + ' rows');
+  ok('I-OVR2', 'The manager of the other team sees only theirs', ids(await oversight.listConversations(sanjay)).join() === sL);
+  const opsList = await oversight.listConversations(ops);
+  ok('I-OVR3', 'Operations sees every learner, and how often the partner fell back', [sA, sV, sL, sD].every((x) => ids(opsList).includes(x)) && opsList.items.find((x) => x.session_id === sD)!.fallback_replies! >= 1);
+  ok('I-OVR4', 'A learner, another tenant\'s learner and an author get 403', (await throws(() => oversight.listConversations(asha)))?.status === 403 && (await throws(() => oversight.listConversations(acmeLearner)))?.status === 403 && (await throws(() => oversight.listConversations(meera)))?.status === 403);
+  ok('I-OVR5', 'A team filter can only narrow: a manager asking for the other team gets nothing', (await oversight.listConversations(neha, { team_id: southId })).items.length === 0 && (await oversight.listConversations(ops, { team_id: southId })).items.length === 1);
+  ok('I-OVR6', 'Filters: by state, topic and learner name; a wildcard in the search matches nothing', ids(await oversight.listConversations(neha, { state: 'active' })).join() === sD && ids(await oversight.listConversations(neha, { topic_id: 'CV_INTRO' })).join() === sV && ids(await oversight.listConversations(neha, { q: 'asha' })).join() === sA && (await oversight.listConversations(neha, { q: '%' })).items.length === 0);
+  const aRow = nehaList.items.find((x) => x.session_id === sA)!, vRow = nehaList.items.find((x) => x.session_id === sV)!, dRow = nehaList.items.find((x) => x.session_id === sD)!;
+  ok('I-OVR7', 'Rows carry the result, or why there is none (reported, too short, in progress)', aRow.report_state === 'ready' && aRow.percent !== null && !!aRow.band_label && vRow.report_state === 'insufficient' && vRow.percent === null && dRow.report_state === 'in_progress');
+  ok('I-OVR8', 'The row counts the lines the learner flagged', aRow.flagged_lines === 1 && vRow.flagged_lines === 0);
+  const page1 = await oversight.listConversations(ops, { limit: 1 }), page2 = await oversight.listConversations(ops, { limit: 1, offset: 1 });
+  ok('I-OVR9', 'Pagination: a page of one says there is more, and the next page is a different row', page1.items.length === 1 && page1.has_more && page2.items[0].session_id !== page1.items[0].session_id);
+  ok('I-OVR10', 'Dates filter in India time: today finds them, a past day finds none', (await oversight.listConversations(ops, { from: new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10) })).items.length >= 4 && (await oversight.listConversations(ops, { to: '2020-01-01' })).items.length === 0);
+
+  // ---- team summary ---------------------------------------------------------------------------------------------
+  const sum = await oversight.teamSummary(neha, northId);
+  ok('I-TEAM1', 'The team summary counts started, reported, too short and in progress correctly', sum.started === 3 && sum.reported === 1 && sum.too_short === 1 && sum.abandoned === 0 && sum.learners_active === 3 && sum.members === (await sql<{ n: number }[]>`SELECT count(*)::int n FROM rp.team_membership WHERE team_id = ${northId} AND role = 'member' AND (valid_to IS NULL OR valid_to > now())`)[0].n, JSON.stringify({ s: sum.started, r: sum.reported, t: sum.too_short, m: sum.members }));
+  ok('I-TEAM2', 'The average and the band counts come from the reports, and every skill has an average', sum.average_percent === aRow.percent && sum.band_counts.length === 1 && sum.band_counts[0].label === aRow.band_label && sum.dimension_averages.length === 6 && sum.flagged_lines === 1);
+  ok('I-TEAM3', 'A manager cannot summarise the other team (404), and with no team chosen sees only their own', (await throws(() => oversight.teamSummary(sanjay, northId)))?.status === 404 && (await oversight.teamSummary(neha, null)).started === 3 && (await oversight.teamSummary(sanjay, null)).started === 1);
+  ok('I-TEAM4', 'Operations can summarise everyone, or any team', (await oversight.teamSummary(ops, null)).started === 4 && (await oversight.teamSummary(ops, southId)).started === 1);
+  ok('I-TEAM5', 'A learner cannot ask for a summary (403); the team list is scoped', (await throws(() => oversight.teamSummary(asha, null)))?.status === 403 && (await oversight.visibleTeams(neha)).map((t) => t.name).join() === 'North sales team' && (await oversight.visibleTeams(ops)).length >= 3);
+  const mView = await svc.getSession(neha, sA), oView = await svc.getSession(asha, sA);
+  ok('I-TEAM6', 'A manager sees the learner\'s name on the conversation and report; the learner does not need it', /Asha/.test(String(mView.learner_name)) && oView.learner_name === null && /Asha/.test(String((await assess.getReport(neha, sA)).learner_name)));
+
+  // ---- the technical trace (operations only) ---------------------------------------------------------------------------
+  const trace = await oversight.operatorTrace(ops, sD);
+  const partnerTurns = trace.turns.filter((t) => t.speaker === 'partner');
+  ok('I-TRACE1', 'Operations sees how each partner reply was made, including the one that fell back', partnerTurns.some((t) => t.origin === 'fallback') && partnerTurns.some((t) => t.origin === 'live' && t.move !== null && t.phase !== null) && trace.prompt_version === PROMPT_VERSION);
+  const traceA = await oversight.operatorTrace(ops, sA);
+  ok('I-TRACE2', 'The trace lists every assessment attempt with its model and prompt', traceA.evaluations.length === 1 && traceA.evaluations[0].status === 'succeeded' && traceA.evaluations[0].provider === 'mock' && traceA.evaluations[0].prompt_version === ASSESS_PROMPT_VERSION && traceA.rubric_version === (await sql<{ v: string }[]>`SELECT rubric_version v FROM rp.conv_session WHERE id = ${sA}`)[0].v && traceA.evaluations[0].rubric_version === `CONV_COMM@${traceA.rubric_version}`);
+  ok('I-TRACE3', 'A manager, a learner and an author cannot read the trace (403)', (await throws(() => oversight.operatorTrace(neha, sA)))?.status === 403 && (await throws(() => oversight.operatorTrace(asha, sA)))?.status === 403 && (await throws(() => oversight.operatorTrace(meera, sA)))?.status === 403);
+
+  // ---- cost by week and month ------------------------------------------------------------------------------------------
+  const other = '11111111-2222-4333-8444-555555555555';
+  const use = (at: string, o: { tenant?: string; session?: string | null; feature?: string; purpose?: string; model?: string; provider?: string; input?: number; cached?: number; output?: number; ok?: boolean; latency?: number }) => sql`
+    INSERT INTO app.ai_usage (at, provider, model, feature, input_tokens, cached_tokens, output_tokens, ok, latency_ms, tenant_id, session_id, job, purpose)
+    VALUES (${at}::timestamptz, ${o.provider ?? 'openai_compatible'}, ${o.model ?? 'claude-sonnet-5-5'}, ${o.feature ?? 'conversation.partner'}, ${o.input ?? 0}, ${o.cached ?? 0}, ${o.output ?? 0}, ${o.ok ?? true}, ${o.latency ?? 1000},
+            ${o.tenant ?? nd.id}, ${o.session === undefined ? other : o.session}, 'test', ${o.purpose ?? 'live'})`;
+  const S1 = '00000000-0000-4000-8000-000000000001', S2 = '00000000-0000-4000-8000-000000000002', S3 = '00000000-0000-4000-8000-000000000003', S4 = '00000000-0000-4000-8000-000000000004';
+  await use('2026-11-23T00:30:00+05:30', { session: S1, input: 1_000_000 });                       // Monday, last week: $2.00
+  await use('2026-11-29T23:30:00+05:30', { session: S1, output: 100_000, cached: 500_000, latency: 3000 });  // Sunday night, last week: $1.00 + $0.10
+  await use('2026-11-30T00:10:00+05:30', { session: S2, input: 500_000 });                         // Monday, this week: $1.00
+  await use('2026-11-30T01:00:00+05:30', { session: S2, feature: 'conversation.evaluate', purpose: 'eval', input: 1_000_000 });   // $2.00, an evaluation run
+  await use('2026-11-30T02:00:00+05:30', { session: S2, model: 'mystery-model', input: 1000 });    // no price
+  await use('2026-11-30T03:00:00+05:30', { tenant: other, session: S4, input: 10_000_000 });       // another tenant: never counted
+  await use('2026-10-31T23:50:00+05:30', { session: S3, input: 1_000_000 });                       // October: $2.00
+  await use('2026-11-01T00:10:00+05:30', { session: S4, input: 1_000_000 });                       // the first minutes of November in India: $2.00
+  const NOW = new Date('2026-11-30T12:00:00+05:30');
+  const wk = await costMod.costSummary(ops, { granularity: 'week', periods: 3, now: NOW });
+  const [w0, w1] = wk.periods;
+  ok('I-CST1', 'Weeks run Monday to Sunday in India time: Sunday night and Monday morning fall in different weeks', wk.periods.map((p) => p.start).join() === '2026-11-30,2026-11-23,2026-11-16' && w1.end === '2026-11-29' && w1.live.calls === 2 && w0.live.calls === 2, wk.periods.map((p) => `${p.start}:${p.live.calls}`).join(' '));
+  ok('I-CST2', 'Cost is worked out from the price list: input, output and cached tokens', Math.abs(w1.live.cost_usd - 3.1) < 1e-9 && Math.abs(w0.live.cost_usd - 1.0) < 1e-9, `${w1.live.cost_usd} ${w0.live.cost_usd}`);
+  ok('I-CST3', 'Evaluation-run spend is shown apart from live spend and is in the total', Math.abs(w0.total.cost_usd - 3.0) < 1e-9 && Math.abs(w0.by_purpose.eval - 2.0) < 1e-9 && w0.by_purpose.live === 1.0 && w0.by_purpose.test === 0);
+  ok('I-CST4', 'A model with no price is counted, not guessed, and named', w0.total.unpriced_calls === 1 && wk.unpriced_models.join() === 'mystery-model');
+  ok('I-CST5', 'Cost per conversation is live cost over distinct live conversations; change is against the week before', w0.conversations === 1 && w0.live_cost_per_conversation_usd === 1 && w1.conversations === 1 && Math.abs(w1.live_cost_per_conversation_usd! - 3.1) < 1e-9 && w0.change_vs_previous_pct === -67.7, String(w0.change_vs_previous_pct));
+  ok('I-CST6', 'Another tenant\'s usage is never counted', wk.periods.every((p) => p.total.cost_usd < 100) && w0.total.calls === 3);
+  const mo = await costMod.costSummary(ops, { granularity: 'month', periods: 2, now: NOW });
+  const [nov, oct] = mo.periods;
+  ok('I-CST7', 'Months are calendar months in India time: 31 October 23:50 is October, 1 November 00:10 is November', mo.periods.map((p) => p.start).join() === '2026-11-01,2026-10-01' && Math.abs(nov.live.cost_usd - 6.1) < 1e-9 && Math.abs(oct.live.cost_usd - 2.0) < 1e-9 && nov.label === 'November 2026', `${nov.live.cost_usd} ${oct.live.cost_usd}`);
+  ok('I-CST8', 'By model and by job add up to the total, and the average delay is reported', Math.abs(w1.by_model.reduce((a, m) => a + m.cost_usd, 0) - w1.total.cost_usd) < 1e-9 && Math.abs(w0.by_job.reduce((a, j) => a + j.cost_usd, 0) - w0.total.cost_usd) < 1e-9 && w1.by_model[0].avg_latency_ms === 2000 && w0.by_job.some((j) => j.label === 'Assessment'));
+  const csv = costMod.costCsv(wk).split('\r\n');
+  ok('I-CST9', 'The CSV has one row per period with rupees and dollars (₹88 to the dollar)', csv[0].startsWith('period_start,period_end,granularity,conversations') && csv[1].startsWith('2026-11-30,2026-12-06,week,1,3,0,') && csv[1].includes(',3,264,1,88,88,') && csv.length === 5, csv[1]);
+  ok('I-CST10', 'Only operations can read cost (403 for a manager, a learner, an author)', (await throws(() => costMod.costSummary(neha)))?.status === 403 && (await throws(() => costMod.costSummary(asha)))?.status === 403 && (await throws(() => costMod.costSummary(meera)))?.status === 403);
+  ok('I-CST11', 'An empty period is zero, not an error', (await costMod.costSummary(ops, { granularity: 'month', periods: 1, now: new Date('2027-06-15T12:00:00+05:30') })).periods[0].total.cost_usd === 0);
+
+  // ---- cost of one conversation ------------------------------------------------------------------------------------------
+  await sql`DELETE FROM app.ai_usage WHERE session_id = ${sA}`;
+  await use('2026-11-30T10:00:00+05:30', { session: sA, input: 1_000_000 });
+  await use('2026-11-30T10:05:00+05:30', { session: sA, feature: 'conversation.evaluate', output: 100_000 });
+  await use('2026-11-30T10:06:00+05:30', { session: sA, feature: 'conversation.evaluate', purpose: 'rescore', input: 1_000_000 });
+  await use('2026-11-30T10:07:00+05:30', { session: sA, feature: 'conversation.stt', provider: 'sarvam', model: 'saaras:v3' });
+  await sql`UPDATE rp.conv_session SET elapsed_ms = 600000 WHERE id = ${sA}`;
+  const cc = await costMod.conversationCost(ops, sA);
+  ok('I-CST12', 'One conversation: live cost, the rescore kept apart, the unpriced call named, and a cost per minute', Math.abs(cc.live_cost_usd - 3.0) < 1e-9 && Math.abs(cc.other_cost_usd - 2.0) < 1e-9 && cc.unpriced_calls === 1 && cc.lines.length === 4 && cc.minutes === 10 && Math.abs(cc.live_cost_per_minute_usd! - 0.3) < 1e-9, JSON.stringify({ l: cc.live_cost_usd, o: cc.other_cost_usd, u: cc.unpriced_calls }));
+  ok('I-CST13', 'Conversation cost is operations only, and an unknown conversation is a 404', (await throws(() => costMod.conversationCost(neha, sA)))?.status === 403 && (await throws(() => costMod.conversationCost(ops, '99999999-9999-4999-8999-999999999999')))?.status === 404);
+  await sql`DELETE FROM app.ai_usage WHERE tenant_id IN (${nd.id}, ${other}) AND feature LIKE 'conversation.%'`;
+
+  // ---- content admin: lists, one version, send back, discard ---------------------------------------------------------------
+  const topicRows = await content.listTopicVersions(meera), rubricRows = await content.listRubricVersions(rahul);
+  ok('I-CNT1', 'Authors, reviewers and operations can list topics and rubrics; learners and managers cannot', topicRows.length >= 3 && rubricRows.length >= 1 && (await content.listTopicVersions(ops)).length >= 3 && (await throws(() => content.listTopicVersions(asha)))?.status === 403 && (await throws(() => content.listRubricVersions(neha)))?.status === 403);
+  const study = topicRows.find((t) => t.item_id === 'CV_STUDY' && t.status === 'published')!;
+  const full = await content.getVersionJson(ops, 'topic', study.id);
+  ok('I-CNT2', 'One version can be read in full; a bad id is a 404 and a learner gets 403', Array.isArray((full.content as { subtopics: unknown[] }).subtopics) && (await throws(() => content.getVersionJson(ops, 'topic', 'nope')))?.status === 404 && (await throws(() => content.getVersionJson(asha, 'topic', study.id)))?.status === 403 && (await content.getVersionJson(ops, 'rubric', rubricRows[0].id)).item_id === 'CONV_COMM');
+  const v12 = clone(loadPacks().find((p) => p.topic.id === 'CV_STUDY')!); v12.topic.version = '1.2.0';
+  const dr = await svc.createTopicDraft(meera, v12);
+  ok('I-CNT3', 'A second draft of the same topic is refused while one is open', (await throws(() => svc.createTopicDraft(meera, { ...v12, topic: { ...v12.topic, version: '1.3.0' } })))?.code === 'DRAFT_EXISTS');
+  await svc.submitTopic(meera, dr.topic_version_id);
+  ok('I-CNT4', 'Only a reviewer can send a submission back, and a note is required', (await throws(() => content.sendBack(meera, 'topic', dr.topic_version_id, 'x')))?.status === 403 && (await throws(() => content.sendBack(rahul, 'topic', dr.topic_version_id, '   ')))?.code === 'NOTE_REQUIRED');
+  await content.sendBack(rahul, 'topic', dr.topic_version_id, 'The second follow-up is too hard for A2.');
+  const [back] = await sql<{ status: string; review_note: string; submitted_by: string | null }[]>`SELECT status, review_note, submitted_by FROM rp.conv_topic_version WHERE id = ${dr.topic_version_id}`;
+  ok('I-CNT5', 'Sending back returns it to draft with the reviewer\'s note', back.status === 'draft' && /too hard/.test(back.review_note) && back.submitted_by === null && (await throws(() => content.sendBack(rahul, 'topic', dr.topic_version_id, 'again')))?.code === 'NOT_IN_REVIEW');
+  ok('I-CNT6', 'Only an author can discard; a published version can never be discarded', (await throws(() => content.discardDraft(rahul, 'topic', dr.topic_version_id)))?.status === 403 && (await throws(() => content.discardDraft(meera, 'topic', study.id)))?.code === 'NOT_A_DRAFT');
+  await content.discardDraft(meera, 'topic', dr.topic_version_id);
+  const again1 = await svc.createTopicDraft(meera, v12);
+  ok('I-CNT7', 'Discarding frees the topic for a new draft, and is audited', again1.version === '1.2.0' && (await sql`SELECT 1 FROM rp.audit_event WHERE action = 'conv.topic.draft_discarded' AND subject_id = ${dr.topic_version_id}`).length === 1);
+  await content.discardDraft(meera, 'topic', again1.topic_version_id);
+  const rv = clone(loadRubrics()[0]); rv.rubric.version = '1.2.0';   // 1.1.0 is the throw-away version the rubric-versioning checks published earlier
+  const rdr = await assess.createRubricDraft(meera, rv);
+  await assess.submitRubric(meera, rdr.rubric_version_id);
+  await content.sendBack(rahul, 'rubric', rdr.rubric_version_id, 'Check the bands.');
+  await content.discardDraft(meera, 'rubric', rdr.rubric_version_id);
+  ok('I-CNT8', 'The same send back and discard work for a rubric', (await sql`SELECT 1 FROM rp.conv_rubric_version WHERE id = ${rdr.rubric_version_id}`).length === 0 && (await content.listRubricVersions(rahul)).every((r) => r.status === 'published'));
+
   await reset();
   await sql`DELETE FROM rp.conv_rubric_version WHERE id = ${d2.rubric_version_id}`;
   await dropTestVersions();
