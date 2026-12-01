@@ -10,6 +10,7 @@
  */
 import { createHash } from 'node:crypto';
 import { completeWithRetry, type CompletionRequest } from '../roleplay/providers';
+import type { UsagePurpose } from '@/modules/ai-usage';
 import type { TopicBundle } from './contracts';
 import type { Direction } from './director';
 import { CONVERSE_PROMPT, CONVERSE_PROMPT_ID } from './prompt-converse-v1';
@@ -64,6 +65,8 @@ export interface PartnerInput {
   history: HistoryTurn[];
   profile: Record<string, string>;
   correlation: { tenant_id: string; session_id: string };
+  /** How the cost should be labelled; live unless a test or an evaluation run says otherwise. */
+  purpose?: UsagePurpose;
 }
 
 export async function partnerReply(input: PartnerInput): Promise<PartnerResult> {
@@ -91,7 +94,7 @@ export async function partnerReply(input: PartnerInput): Promise<PartnerResult> 
       },
       temperature: 0.7,
       maxTokens: 220,
-      correlation: input.correlation,
+      correlation: { ...input.correlation, job: 'partner', prompt_version: PROMPT_VERSION, purpose: input.purpose },
     };
     try {
       const res = await completeWithRetry(req, undefined, 2);

@@ -12,7 +12,7 @@
  *         local vLLM). Selected by env; nothing here names a vendor.
  */
 import { mockComplete } from './mock';
-import { recordUsage, openaiTokens, billedOutputTokens } from '@/modules/ai-usage';
+import { recordUsage, openaiTokens, billedOutputTokens, type UsagePurpose } from '@/modules/ai-usage';
 
 export type Task = 'roleplay' | 'evaluate' | 'coach' | 'classify' | 'train' | 'simulate' | 'converse' | 'assess_conv';
 
@@ -31,7 +31,7 @@ export interface CompletionRequest {
    */
   schema?: Record<string, unknown>;
   /** For budget and trace correlation only; never sent to the provider. */
-  correlation: { tenant_id: string; session_id?: string; operation_id?: string; evaluation_id?: string };
+  correlation: { tenant_id: string; session_id?: string; operation_id?: string; evaluation_id?: string; job?: string; prompt_version?: string; purpose?: UsagePurpose };
 }
 
 export interface CompletionResult {
@@ -52,6 +52,9 @@ export interface ModelProvider {
 
 /** Conversation-coach calls are metered under their own feature names. */
 const conversationFeature = (task: Task) => (task === 'converse' ? 'conversation.partner' : task === 'assess_conv' ? 'conversation.evaluate' : null);
+
+/** Who a call served, for the usage meter. Ids that are not UUIDs are dropped by the meter. */
+const usageTags = (req: CompletionRequest) => ({ tenantId: req.correlation.tenant_id, sessionId: req.correlation.session_id, job: req.correlation.job, promptVersion: req.correlation.prompt_version, purpose: req.correlation.purpose });
 
 export class ProviderError extends Error {
   constructor(message: string, readonly retryable: boolean, readonly retryAfterMs: number | null = null) { super(message); }
@@ -134,14 +137,14 @@ class OpenAICompatibleProvider implements ModelProvider {
     } catch (e) {
       throw new ProviderError(`Provider unreachable: ${(e as Error).name}`, true);
     }
-    if (!res.ok) recordUsage({ provider: 'openai_compatible', model: this.model, feature: conversationFeature(req.task) ?? `roleplay.${req.task}`, ok: false, latencyMs: Date.now() - started });
+    if (!res.ok) recordUsage({ provider: 'openai_compatible', model: this.model, feature: conversationFeature(req.task) ?? `roleplay.${req.task}`, ok: false, latencyMs: Date.now() - started, ...usageTags(req) });
     if (res.status === 429 || res.status >= 500) {
       const after = Number(res.headers.get('retry-after'));
       throw new ProviderError(`Provider returned HTTP ${res.status}`, true, Number.isFinite(after) && after > 0 ? after * 1000 : null);
     }
     if (!res.ok) throw new ProviderError(`Provider returned HTTP ${res.status}`, false);
     const body = await res.json();
-    recordUsage({ provider: 'openai_compatible', model: this.model, feature: conversationFeature(req.task) ?? `roleplay.${req.task}`, ...openaiTokens(body), latencyMs: Date.now() - started });
+    recordUsage({ provider: 'openai_compatible', model: this.model, feature: conversationFeature(req.task) ?? `roleplay.${req.task}`, ...openaiTokens(body), latencyMs: Date.now() - started, ...usageTags(req) });
     return {
       text: String(body?.choices?.[0]?.message?.content ?? ''),
       provider: this.id, model: this.model,

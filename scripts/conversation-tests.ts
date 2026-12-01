@@ -472,6 +472,8 @@ async function integration() {
   await assess.retryEvaluation(ops, sidF); await drainEval();
   const [{ attempts }] = await sql<{ attempts: number }[]>`SELECT count(*)::int attempts FROM rp.conv_evaluation WHERE session_id = ${sidF}`;
   ok('I-FAIL3', 'A retry is a new attempt and produces the report', (await assess.getReport(asha, sidF)).report_status === 'ready' && attempts === 2, String(attempts));
+  const [retryJob] = await sql<{ payload: { purpose?: string } }[]>`SELECT payload FROM rp.job WHERE idempotency_key = ${`conv_eval:${sidF}:2`}`;
+  ok('I-COST1', 'A retried assessment is queued with purpose "rescore"; the first one is not', retryJob.payload.purpose === 'rescore' && (await sql<{ payload: { purpose?: string } }[]>`SELECT payload FROM rp.job WHERE idempotency_key = ${`conv_eval:${sidF}:1`}`)[0].payload.purpose === undefined);
   ok('I-FAIL4', 'Retrying something that did not fail is refused', (await throws(() => assess.retryEvaluation(ops, sidF)))?.code === 'NOT_FAILED');
 
   // ---- no rubric: fail loudly, never score without one ----------------------------------------------------------------------
@@ -499,6 +501,74 @@ async function integration() {
   await sql`UPDATE rp.conv_session SET started_at = now() - interval '400 days' WHERE id = ${sidA}`;
   await purgeExpired(null, nd.id, { olderThanDays: 365 });
   ok('I-RET2', 'Retention deletes the evaluation and report with the conversation', (await sql`SELECT 1 FROM rp.conv_evaluation WHERE session_id = ${sidA}`).length === 0 && (await sql`SELECT 1 FROM rp.conv_session WHERE id = ${sidA}`).length === 0);
+
+
+  // =========================== cost tagging: which conversation, job, prompt and purpose ===========================
+  const { writeUsage } = await import('../src/modules/ai-usage');
+  const http = await import('node:http');
+  const usageRows = (model: string) => sql<{ feature: string; job: string | null; prompt_version: string | null; purpose: string; tenant_id: string | null; session_id: string | null; input_tokens: number; cached_tokens: number; output_tokens: number; ok: boolean }[]>`
+    SELECT feature, job, prompt_version, purpose, tenant_id, session_id, input_tokens, cached_tokens, output_tokens, ok FROM app.ai_usage WHERE model = ${model} ORDER BY id`;
+  const until = async (model: string, n: number) => { for (let i = 0; i < 40; i++) { if ((await usageRows(model)).length >= n) return; await new Promise((r) => setTimeout(r, 75)); } };
+  await sql`DELETE FROM app.ai_usage WHERE model LIKE 'cost-test%'`;
+
+  await writeUsage({ provider: 'openai_compatible', model: 'cost-test-direct', feature: 'conversation.partner', tenantId: nd.id, sessionId: sidB, job: 'partner', promptVersion: 'converse_v1@abc', purpose: 'eval', inputTokens: 10, outputTokens: 2 });
+  await writeUsage({ provider: 'openai_compatible', model: 'cost-test-direct', feature: 'conversation.partner', tenantId: 'not-a-uuid', sessionId: 's', purpose: 'bogus' as never, inputTokens: 1 });
+  const direct = await usageRows('cost-test-direct');
+  ok('I-COST2', 'A usage row stores tenant, conversation, job, prompt version and purpose', direct[0].tenant_id === nd.id && direct[0].session_id === sidB && direct[0].job === 'partner' && direct[0].prompt_version === 'converse_v1@abc' && direct[0].purpose === 'eval');
+  ok('I-COST3', 'A bad id or purpose never loses the row: ids are dropped and the purpose is "live"', direct.length === 2 && direct[1].tenant_id === null && direct[1].session_id === null && direct[1].purpose === 'live');
+
+  // A local stand-in for an OpenAI-compatible provider, so the real request path and the meter run.
+  const intro2 = loadPacks().find((p) => p.topic.id === 'CV_INTRO')!;
+  const rub = loadRubrics()[0];
+  const evalTurns: EvalTurn[] = [];
+  GOOD.forEach((g, i) => { evalTurns.push({ ref: `T${i * 2 + 1}`, speaker: 'learner', text: g, disputed: false }); evalTurns.push({ ref: `T${i * 2 + 2}`, speaker: 'partner', text: 'That is interesting. What else can you tell me?', disputed: false }); });
+  const evalMetrics = computeMetrics(evalTurns.map((t) => ({ speaker: t.speaker, text: t.text })), intro2);
+  const evaluatorReply = mockEvaluator({ rubric_json: { dimensions: rub.dimensions }, transcript_json: evalTurns, metrics_json: evalMetrics, vocabulary_json: [] } as never);
+  let mode: 'partner' | 'evaluate' | 'refuse' = 'partner';
+  const server = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      if (mode === 'refuse') { res.writeHead(400, { 'content-type': 'application/json' }); res.end('{"error":{"code":"bad_request"}}'); return; }
+      const content = mode === 'partner' ? JSON.stringify({ text: 'That is interesting. What did you enjoy about it?' }) : evaluatorReply;
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ id: 'cmpl-1', choices: [{ message: { content } }], usage: { prompt_tokens: 1200, completion_tokens: 30, total_tokens: 1230, prompt_tokens_details: { cached_tokens: 800 } } }));
+    });
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const port = (server.address() as { port: number }).port;
+  const saved = { p: process.env.RP_PROVIDER, b: process.env.RP_LLM_BASE_URL, k: process.env.RP_LLM_API_KEY, m: process.env.RP_LLM_MODEL, a: process.env.AI_METER };
+  Object.assign(process.env, { RP_PROVIDER: 'openai_compatible', RP_LLM_BASE_URL: `http://127.0.0.1:${port}`, RP_LLM_API_KEY: 'test-key', RP_LLM_MODEL: 'cost-test-live', AI_METER: '1' });
+  try {
+    resetBreakers();
+    const dir = { phase: 'main' as const, move: 'follow_up' as const, subtopic_index: 1, subtopic_id: intro2.subtopics[1].id, follow_up_index: 0, level_hint: 'B1' as const, note: 'stay', conversation_over: false };
+    const reply = await partnerReply({ bundle: intro2, direction: dir, history: [{ speaker: 'learner', text: GOOD[0] }], profile: {}, correlation: { tenant_id: nd.id, session_id: sidB } });
+    await until('cost-test-live', 1);
+    const [partnerRow] = await usageRows('cost-test-live');
+    ok('I-COST4', 'A real partner call is metered under conversation.partner with its tags and token counts', reply.origin === 'live' && partnerRow.feature === 'conversation.partner' && partnerRow.job === 'partner' && partnerRow.prompt_version === PROMPT_VERSION && partnerRow.session_id === sidB && partnerRow.tenant_id === nd.id && partnerRow.purpose === 'live' && partnerRow.input_tokens === 400 && partnerRow.cached_tokens === 800 && partnerRow.output_tokens === 30 && partnerRow.ok, JSON.stringify(partnerRow));
+
+    mode = 'evaluate';
+    const evalInput = { rubric: rub, bundle: intro2, turns: evalTurns, metrics: evalMetrics, correlation: { tenant_id: nd.id, session_id: sidB } };
+    await evaluate({ ...evalInput, purpose: 'eval' });
+    await evaluate({ ...evalInput, purpose: 'rescore' });
+    await evaluate(evalInput);
+    await until('cost-test-live', 4);
+    const evalRows = (await usageRows('cost-test-live')).slice(1);
+    ok('I-COST5', 'Assessment calls are metered under conversation.evaluate and labelled eval, rescore and live', evalRows.length === 3 && evalRows.every((x) => x.feature === 'conversation.evaluate' && x.job === 'evaluate' && x.prompt_version === ASSESS_PROMPT_VERSION) && evalRows.map((x) => x.purpose).join() === 'eval,rescore,live', evalRows.map((x) => x.purpose).join());
+
+    mode = 'refuse';
+    const refused = await partnerReply({ bundle: intro2, direction: dir, history: [], profile: {}, correlation: { tenant_id: nd.id, session_id: sidB } });
+    await until('cost-test-live', 5);
+    const last = (await usageRows('cost-test-live')).pop()!;
+    ok('I-COST6', 'A failed provider call is metered too (ok = false, with the same tags) and the learner still gets a reply', refused.origin === 'fallback' && last.ok === false && last.job === 'partner' && last.session_id === sidB);
+  } finally {
+    server.close();
+    for (const [k, v] of Object.entries({ RP_PROVIDER: saved.p, RP_LLM_BASE_URL: saved.b, RP_LLM_API_KEY: saved.k, RP_LLM_MODEL: saved.m, AI_METER: saved.a })) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    resetBreakers();
+  }
+  await reset();
+  const kept = await usageRows('cost-test-live');
+  ok('I-COST7', 'Cost history survives the deletion of the conversation it belongs to', kept.length === 5 && kept[0].session_id === sidB && (await sql`SELECT 1 FROM rp.conv_session WHERE id = ${sidB}`).length === 0);
+  await sql`DELETE FROM app.ai_usage WHERE model LIKE 'cost-test%'`;
 
   await reset();
   await sql`DELETE FROM rp.conv_rubric_version WHERE id = ${d2.rubric_version_id}`;
