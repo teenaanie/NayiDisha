@@ -11,7 +11,8 @@ import { wordCount } from './metrics';
 
 const MIN = 60_000;
 export const WARM_UP_END_MS = 2 * MIN;
-export const WRAP_UP_START_MS = 12 * MIN;
+/** The closing question is asked two minutes before the target end, the same moment the learner's screen shows its reminder. */
+export const WRAP_UP_START_MS = 13 * MIN;
 export const TARGET_END_MS = 15 * MIN;
 /** The partner stops taking new turns this long after the target end. */
 export const HARD_STOP_MS = 17 * MIN;

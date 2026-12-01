@@ -137,7 +137,37 @@ export async function sarvamTextToSpeech(text: string, language: SarvamLanguage,
   recordUsage({ provider: 'sarvam', model: TTS_MODEL, feature, characters: res.ok ? input.length : 0, ok: res.ok, latencyMs: Date.now() - started, ...tags });
   if (!res.ok) throw await failure('text-to-speech', res);
   const body = await res.json();
-  const audio = body?.audios?.[0];
-  if (typeof audio !== 'string') throw new Error('Sarvam text-to-speech returned no audio');
-  return audio;
+  // Longer text comes back as several pieces, one per chunk of sentences. Playing only the first meant a learner heard
+  // the first sentence of a reply and then silence while the text showed all of it.
+  const pieces: string[] = Array.isArray(body?.audios) ? body.audios.filter((x: unknown): x is string => typeof x === 'string' && x.length > 0) : [];
+  if (!pieces.length) throw new Error('Sarvam text-to-speech returned no audio');
+  return pieces.length === 1 ? pieces[0] : joinWavs(pieces);
+}
+
+/** Joins base64 WAV files that share a format into one (all the sound of each, in order). Falls back to the first if they cannot be read. */
+export function joinWavs(pieces: string[]): string {
+  try {
+    const parsed = pieces.map((b64) => {
+      const buf = Buffer.from(b64, 'base64');
+      if (buf.length < 12 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WAVE') throw new Error('not a wav');
+      let pos = 12, fmt: Buffer | null = null, data: Buffer | null = null;
+      while (pos + 8 <= buf.length) {
+        const id = buf.toString('ascii', pos, pos + 4); let size = buf.readUInt32LE(pos + 4);
+        const start = pos + 8;
+        if (start + size > buf.length || size === 0xffffffff) size = buf.length - start;   // streamed files can carry an unset length
+        if (id === 'fmt ') fmt = buf.subarray(start, start + size);
+        if (id === 'data') { data = buf.subarray(start, start + size); break; }
+        pos = start + size + (size % 2);
+      }
+      if (!fmt || !data) throw new Error('no fmt or data');
+      return { fmt, data };
+    });
+    if (parsed.some((x) => !x.fmt.equals(parsed[0].fmt))) throw new Error('formats differ');
+    const pcm = Buffer.concat(parsed.map((x) => x.data));
+    const head = Buffer.alloc(12 + 8 + parsed[0].fmt.length + 8);
+    head.write('RIFF', 0, 'ascii'); head.writeUInt32LE(head.length - 8 + pcm.length, 4); head.write('WAVE', 8, 'ascii');
+    head.write('fmt ', 12, 'ascii'); head.writeUInt32LE(parsed[0].fmt.length, 16); parsed[0].fmt.copy(head, 20);
+    const d = 20 + parsed[0].fmt.length; head.write('data', d, 'ascii'); head.writeUInt32LE(pcm.length, d + 4);
+    return Buffer.concat([head, pcm]).toString('base64');
+  } catch { return pieces[0]; }
 }

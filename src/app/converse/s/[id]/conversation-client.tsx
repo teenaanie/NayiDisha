@@ -89,7 +89,7 @@ export function ConversationClient({ initial, caps }: { initial: Session; caps: 
   }, [draft, voice.listening]);
   useEffect(() => {
     if (caps.recognition !== 'browser' || !voice.listening) return;
-    const t = setTimeout(() => { if (!draftRef.current.trim()) { voiceRef.current.stop(); setNotice('I did not hear anything. Tap the microphone when you are ready, or type instead.'); setAuto(false); } }, NO_SPEECH_MS);
+    const t = setTimeout(() => { if (!draftRef.current.trim()) { voiceRef.current.stop(); setNotice('I did not hear anything. Press Listen again when you are ready, or type instead.'); setAuto(false); } }, NO_SPEECH_MS);
     return () => clearTimeout(t);
   }, [voice.listening]);
 
@@ -165,21 +165,18 @@ export function ConversationClient({ initial, caps }: { initial: Session; caps: 
   const left = Math.max(0, endsAt - now);
   const partner = s.partner_name;
   const status = !started ? '' : finishing ? 'Finishing…' : busy ? `${partner} is thinking…` : speaking ? `${partner} is speaking…` : voice.listening ? 'Listening… speak naturally. A pause of about two seconds sends your answer.'
-    : voice.working ? 'Getting the accurate transcript…' : over ? `${partner} has said goodbye. Finish to see your report.` : mode === 'voice' ? 'Your turn. Tap the microphone when you are ready.' : 'Your turn. Type your answer.';
+    : voice.working ? 'Getting the accurate transcript…' : over ? `${partner} has said goodbye. Finish to see your report.` : mode === 'voice' ? 'Your turn. Press Listen again when you are ready.' : 'Your turn. Type your answer.';
   const canTalk = started && !busy && !speaking && !voice.working && !over && !finishing;
 
   return <div className="grid g2">
     <section className="card"><div className="card-head"><h2>Your conversation</h2></div><div className="card-body">
       <p className="small muted">Talk to <strong>{partner}</strong>, an AI partner. You see what is heard as it appears. It is saved as heard and cannot be edited; if a line is wrong, mark it &ldquo;not what I said&rdquo;.</p>
       <p><span className="small muted">Time left</span><br /><span className="cv-timer" aria-label={`${clock(left)} left`}>{clock(left)}</span>{left === 0 && <span className="small"> · time is up</span>}</p>
+      {started && !over && left > 0 && left <= 120_000 && <p className="note warn" role="status">About 2 minutes left. {partner} will ask one last question soon; your report starts once you finish.</p>}
       <p className="small muted">Answers so far: {answers}</p>
-      <div className="btnrow">
-        <button className="btn" disabled={finishing || answers === 0} onClick={finish}>{finishing ? 'Finishing…' : 'Finish and see my report'}</button>
-      </div>
-      {confirmFinish && <div className="note warn mt" role="alert">You have given only {answers} answer{answers === 1 ? '' : 's'}. With fewer than {MIN_ANSWERS}, the report has measurements but no score. <div className="btnrow mt"><button className="btn btn-sm btn-primary" onClick={finish}>Finish anyway</button><button className="btn btn-sm" onClick={() => setConfirmFinish(false)}>Keep talking</button></div></div>}
       <hr />
-      <label className="small"><input type="checkbox" checked={speakOn} onChange={(e) => setSpeakOn(e.target.checked)} /> Read {partner}&apos;s replies aloud{caps.speech === 'server' ? '' : ' (browser voice)'}</label><br />
-      {mounted && voice.supported && <label className="small"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Start listening by itself after {partner} speaks</label>}
+      <label className="small"><input type="checkbox" checked={speakOn} onChange={(e) => setSpeakOn(e.target.checked)} /> Read {partner}&apos;s replies aloud{caps.speech === 'server' ? '' : ' (browser voice)'}</label>
+      {mounted && mode === 'voice' && voice.supported && <p className="small muted">Hands-free: {partner} speaks, then your microphone opens by itself. Just talk; a pause of about two seconds sends your answer.</p>}
     </div></section>
 
     <section className="card cv-chatcard"><div className="card-head"><h2>{partner}</h2><span className="small muted">AI partner</span><span className="cv-timer cv-timer-small" aria-hidden="true">{clock(left)} left</span></div><div className="card-body">
@@ -202,8 +199,13 @@ export function ConversationClient({ initial, caps }: { initial: Session; caps: 
         <button className="btn btn-primary" onClick={begin}>{answers ? 'Continue the conversation' : 'Start talking'}</button>
       </div> : <div className="cv-stage">
         <p className="cv-state" role="status">{status}</p>
-        {mode === 'voice' && mounted && voice.supported && <button type="button" className="cv-mic" aria-pressed={voice.listening} aria-label={voice.listening ? 'Stop and send your answer' : 'Speak your answer'} disabled={!voice.listening && !canTalk}
-          onClick={() => { if (voice.listening) voice.stop(); else void listen(); }}>{voice.listening ? '■' : '🎤'}</button>}
+        {mode === 'voice' && mounted && voice.supported && voice.listening && <span className="cv-live-dot" aria-hidden="true">● Listening</span>}
+        {mode === 'voice' && mounted && voice.supported && !voice.listening && canTalk && <button type="button" className="btn btn-sm" onClick={() => { setAuto(true); void listen(); }}>Listen again</button>}
+      </div>}
+      {started && <div className="cv-finish">
+        {confirmFinish && <div className="note warn mb" role="alert">You have given only {answers} answer{answers === 1 ? '' : 's'}. With fewer than {MIN_ANSWERS}, the report has measurements but no score. <div className="btnrow mt"><button className="btn btn-sm btn-primary" onClick={finish}>Finish anyway</button><button className="btn btn-sm" onClick={() => setConfirmFinish(false)}>Keep talking</button></div></div>}
+        <button className={`btn ${over ? 'btn-primary' : ''}`} disabled={finishing || answers === 0} onClick={finish}>{finishing ? 'Finishing…' : 'Finish and see my report'}</button>
+        <span className="small muted"> {over ? `${partner} has said goodbye.` : 'End the conversation whenever you are ready.'}</span>
       </div>}
 
       {notice && <p role="status" className="small">{notice}</p>}

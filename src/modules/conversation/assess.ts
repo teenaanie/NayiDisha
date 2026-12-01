@@ -79,6 +79,9 @@ async function finalState(sessionId: string, state: 'reported' | 'evaluation_fai
   await sql`UPDATE rp.conv_session SET state = ${state} WHERE id = ${sessionId} AND state IN ('completed','evaluating','evaluation_failed','reported')`;
 }
 
+/** No assessment before this much talking time; env CV_MIN_ASSESS_SECONDS overrides it. */
+export const minAssessMs = () => Number(process.env.CV_MIN_ASSESS_SECONDS ?? 180) * 1000;
+
 export async function processEvaluate(job: Job) {
   const sessionId = String(job.payload.session_id);
   const attempt = Number(job.payload.attempt ?? 1);
@@ -115,7 +118,9 @@ export async function processEvaluate(job: Job) {
   const durationMs = Number(s.elapsed_ms) || 0;
   const rules = rubric.evidence_rules;
 
-  if (metrics.learner_turns < rules.min_learner_turns || metrics.learner_words < rules.min_learner_words) {
+  // A conversation shorter than this cannot be judged fairly, however many words it holds (owner's rule: 3 minutes, 1 Dec 2026).
+  const tooBrief = durationMs < minAssessMs();
+  if (tooBrief || metrics.learner_turns < rules.min_learner_turns || metrics.learner_words < rules.min_learner_words) {
     const report = insufficientReport(rubric, bundle, metrics, durationMs);
     await sql`UPDATE rp.conv_evaluation SET status = 'insufficient', report = ${sql.json(report as never)}, completed_at = now() WHERE session_id = ${s.id} AND attempt = ${attempt} AND status = 'running'`;
     await finalState(s.id, 'reported');

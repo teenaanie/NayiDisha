@@ -14,7 +14,8 @@ test('a practice runs from the opening to a clean report', async ({ admin: page 
   const opening = 'Hello. I need a loan, and I need the money quite soon. Can you help me?';
   await expect(page.getByText(opening)).toBeVisible();
   await page.getByRole('button', { name: /message aloud/ }).first().click();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken)).toContain(opening);
+  // The browser voice speaks one sentence at a time, so the opening is checked as the sentences joined.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken.join(' '))).toContain(opening);
 
   // The customer answers from the scenario facts.
   const say = async (text: string, reply: string | RegExp) => {
