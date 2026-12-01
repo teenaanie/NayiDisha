@@ -17,6 +17,8 @@ import { validateRubric, scoreSession, scoreHuman, type Rubric } from '../src/mo
 import { ASSESS_PROMPT_VERSION, ASSESS_SCHEMA, evaluate, EvaluationRejected, normalise, validateCandidate, type EvalTurn } from '../src/modules/conversation/evaluator';
 import { mockEvaluator } from '../src/modules/conversation/mock-evaluator';
 import { buildReport, insufficientReport, speakingHabits } from '../src/modules/conversation/report';
+import { createVad } from '../src/app/roleplay/s/[id]/vad';
+import { partnerSpeaker } from '../src/modules/adapters/sarvam';
 import * as pub from '../src/modules/conversation/public';
 import { mailMode } from '../src/modules/conversation/mail';
 import { cleanTiming } from '../src/modules/conversation/service';
@@ -123,6 +125,32 @@ function unit() {
   const nodeEnv = process.env.NODE_ENV; (process.env as Record<string, string>).NODE_ENV = 'production'; const prodOutbox = mailMode(); (process.env as Record<string, string | undefined>).NODE_ENV = nodeEnv;
   ok('U-PUB3', 'No mail provider means "not set up" (never a pretend send); Resend needs its key and sender; the offline outbox is refused in production', none === 'none' && noKey === 'none' && withKey === 'resend' && out2 === 'outbox' && prodOutbox === 'none');
   for (const [k, v] of [['MAIL_PROVIDER', oldMail.p], ['RESEND_API_KEY', oldMail.k], ['MAIL_FROM', oldMail.f]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+
+  // ---- hands-free answering: voice-activity detection (no speech service involved) ----------------------------------
+  const run = (cfg: { autoStopMs?: number; noSpeechMs?: number }, plan: [number, number][]) => {   // plan: [level, seconds] segments, 100 ms ticks
+    const v = createVad({ autoStopMs: cfg.autoStopMs ?? 2000, noSpeechMs: cfg.noSpeechMs ?? 8000, tickMs: 100 });
+    let t = 0; const log: { at: number; stop: string | null; spoke: boolean }[] = [];
+    for (const [level, secs] of plan) for (let i = 0; i < secs * 10; i++) { t += 100; const r = v.push(level, t); log.push({ at: t, stop: r.stop, spoke: r.spoke }); if (r.stop) return { at: t, stop: r.stop, log }; }
+    return { at: t, stop: null as string | null, log };
+  };
+  const talk = run({}, [[0.004, 0.6], [0.12, 3], [0.004, 5]]);
+  ok('U-VAD1', 'After the learner speaks, about two seconds of quiet ends the answer by itself', talk.stop === 'silence' && talk.at >= 3600 + 2000 - 100 && talk.at <= 3600 + 2000 + 200, String(talk.at));
+  const pausing = run({}, [[0.004, 0.6], [0.12, 2], [0.004, 1.2], [0.12, 2], [0.004, 5]]);
+  ok('U-VAD2', 'A short pause in the middle of an answer (under two seconds) does not end it', pausing.stop === 'silence' && pausing.at > 5800 + 1900);
+  const nothing = run({}, [[0.004, 20]]);
+  ok('U-VAD3', 'If nothing is said the recording stops after about eight seconds with nothing to send', nothing.stop === 'no_speech' && nothing.at >= 8000 && nothing.at <= 8200 && !nothing.log.some((l) => l.spoke));
+  const click = run({}, [[0.004, 0.5], [0.2, 0.1], [0.004, 20]]);
+  ok('U-VAD4', 'A single click or cough (a tenth of a second) is not speech', click.stop === 'no_speech');
+  const noisy = run({}, [[0.02, 0.6], [0.02, 20]]);
+  ok('U-VAD5', 'Steady room noise is not mistaken for speech, even when it is louder than a quiet room', noisy.stop === 'no_speech');
+  const noisySpeech = run({}, [[0.02, 0.6], [0.09, 2], [0.02, 5]]);
+  ok('U-VAD6', 'Speech clearly above steady room noise is heard, and the pause after it ends the answer', noisySpeech.stop === 'silence');
+  const eager = run({}, [[0.12, 2], [0.004, 5]]);
+  ok('U-VAD7', 'A learner who starts speaking at once is still heard', eager.stop === 'silence' && eager.log.some((l) => l.spoke));
+  const old = process.env.SARVAM_TTS_SPEAKER_PARTNER;
+  delete process.env.SARVAM_TTS_SPEAKER_PARTNER; const dflt = partnerSpeaker(); process.env.SARVAM_TTS_SPEAKER_PARTNER = 'priya'; const over = partnerSpeaker();
+  if (old === undefined) delete process.env.SARVAM_TTS_SPEAKER_PARTNER; else process.env.SARVAM_TTS_SPEAKER_PARTNER = old;
+  ok('U-VOICE1', 'Maya\'s voice is a female speaker (ishita, the one Sarvam labels female for bulbul:v3), changeable by setting', dflt === 'ishita' && over === 'priya', String(dflt));
 
   // ---- director ---------------------------------------------------------------------
   const L = (words: number, at = 0) => ({ words, elapsed_ms: at });

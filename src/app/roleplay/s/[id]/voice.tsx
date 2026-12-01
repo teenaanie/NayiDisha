@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiFailure } from '../../api';
+import { createVad, MIN_SPEECH_MS } from './vad';
 
 /**
  * Voice for the practice screen.
@@ -62,7 +63,16 @@ async function toWav16kMono(blob: Blob): Promise<Blob | null> {
 }
 
 /** `base` is the API the session lives under: /v1 for the practice coach, /api/converse for the conversation coach. */
-export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: string, meta: VoiceMeta | null) => void, base = 'v1') {
+/**
+ * `opts.autoStopMs` turns on hands-free answering with the server recogniser: a pause that long after the learner has spoken ends the
+ * recording by itself, and a recording with no speech in it is never sent for transcription (a recogniser given silence or room noise
+ * can invent sentences). `opts.onSpeech` is called for each moment of speech heard, so a screen can time the answer.
+ */
+export interface VoiceOptions { autoStopMs?: number; noSpeechMs?: number; onSpeech?: () => void; femaleVoice?: boolean }
+const FEMALE_VOICE = /female|woman|zira|samantha|heera|veena|kalpana|neerja|karen|moira|tessa|susan|hazel|aria|jenny|sonia|libby|victoria|fiona|allison|ava/i;
+const pickFemale = (lang: string) => { const v = window.speechSynthesis.getVoices().filter((x) => FEMALE_VOICE.test(x.name)); return v.find((x) => x.lang.replace('_', '-') === lang) ?? v.find((x) => x.lang.startsWith(lang.slice(0, 2))) ?? null; };
+export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: string, meta: VoiceMeta | null) => void, base = 'v1', opts: VoiceOptions = {}) {
+  const optsRef = useRef(opts); optsRef.current = opts;
   const [consent, setConsent] = useState(caps.consent);
   const [listening, setListening] = useState(false);
   const [working, setWorking] = useState(false);
@@ -124,7 +134,7 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
       // Live preview: Sarvam only transcribes finished pieces, so while the learner speaks the
       // browser's own recogniser shows words as they come. Sarvam's transcript replaces it on
       // Stop; if a piece fails, the preview is kept (labelled as the browser's).
@@ -136,12 +146,15 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
       const analyser = actx?.createAnalyser() ?? null;
       if (actx && analyser) { analyser.fftSize = 1024; actx.createMediaStreamSource(stream).connect(analyser); }
       const samples = new Float32Array(1024);
-      const quiet = () => {
-        if (!analyser) return false;
+      const level = () => {
+        if (!analyser) return 0;
         analyser.getFloatTimeDomainData(samples);
         let sum = 0; for (const v of samples) sum += v * v;
-        return Math.sqrt(sum / samples.length) < SILENCE_RMS;
+        return Math.sqrt(sum / samples.length);
       };
+      const hands = optsRef.current.autoStopMs ? createVad({ autoStopMs: optsRef.current.autoStopMs, noSpeechMs: optsRef.current.noSpeechMs ?? 8000, tickMs: 100 }) : null;
+      const skipSilent = !!hands && !!analyser;
+      let pieceVoicedMs = 0;
       const pieces: Promise<string | null>[] = [];   // transcript per piece, in order; null = failed
       let finishing = false;
       let providerName = 'sarvam';   // the server names the exact model in each response
@@ -167,7 +180,9 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
         pieces.push(new Promise((r) => { resolve = r; }));
         mr.onstop = () => {
           const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
-          transcribePiece(blob).then((t) => {
+          const voicedMs = pieceVoicedMs; pieceVoicedMs = 0;
+          // A piece with no speech in it is not sent: given silence or room noise, a recogniser can invent a sentence.
+          (skipSilent && voicedMs < MIN_SPEECH_MS ? Promise.resolve('') : transcribePiece(blob)).then((t) => {
             resolve(t);
             // Without a live preview (phones), show each piece as soon as it is transcribed.
             if (!preview && !finishing) Promise.all(pieces.slice(0, index + 1)).then((ts) => onDraft(ts.filter(Boolean).join(' '), null));
@@ -193,7 +208,7 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
           } else if (heard) {
             onDraft(heard, { mode: 'voice', asr_provider: providerName, asr_text: heard, asr_confidence: null });
             setError('Part of what you said could not be transcribed. Check the text, and type anything missing.');
-          } else setError(failed ? 'Could not transcribe. Try again, or type.' : 'We did not hear anything. Try again.');
+          } else setError(failed ? 'Could not transcribe. Try again, or type.' : 'We did not hear anything. Check your microphone, then try again.');
         } finally { setWorking(false); }
       };
       stopRecording.current = () => { if (finishing) return; finishing = true; if (current?.state === 'recording') current.stop(); else finish(); };
@@ -206,7 +221,13 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
         // Roll over to a new piece at a pause, or before Sarvam's 30-second limit.
         const age = (Date.now() - pieceStart) / 1000;
         if (current?.state !== 'recording' || finishing) return;
-        if (quiet()) quietSince ??= Date.now(); else quietSince = null;
+        const now = Date.now(), lvl = level();
+        if (hands) {
+          const v = hands.push(lvl, now);
+          if (v.voiced) { pieceVoicedMs += 100; optsRef.current.onSpeech?.(); }
+          if (v.stop) { stopRecording.current?.(); return; }
+        }
+        if (lvl < SILENCE_RMS) quietSince ??= now; else quietSince = null;
         if (age >= SEGMENT_MAX_SECONDS || (age >= SEGMENT_MIN_SECONDS && quietSince !== null && Date.now() - quietSince >= SILENCE_MS)) { quietSince = null; current.stop(); }
       }, 100);
     } catch { setError('Microphone access was blocked. Allow it in the browser, or type instead.'); }
@@ -258,6 +279,7 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       await new Promise<void>((resolve) => {
         const u = new SpeechSynthesisUtterance(text); u.lang = caps.language; u.rate = 0.98;
+        if (optsRef.current.femaleVoice) { const f = pickFemale(caps.language); if (f) u.voice = f; }
         u.onend = () => resolve(); u.onerror = () => resolve();
         setTimeout(resolve, Math.max(8000, text.length * 120));   // never wait forever on a browser that stays silent
         window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
