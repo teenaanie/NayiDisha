@@ -262,8 +262,10 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
    * Read a committed customer turn aloud: new replies when "read aloud" is on, or any line on request.
    * Resolves when the speech has finished (or could not start), so a caller can listen afterwards.
    */
+  const sayId = useRef(0);
   const say = async (turnId: string, text: string, onRequest = false): Promise<void> => {
     if (!readAloud && !onRequest) return;
+    const mine = ++sayId.current;   // a newer request (or Stop) ends the sentences still queued from this one
     if (caps.speech === 'server') {
       try {
         const r = await api('POST', `sessions/${sessionId}/speech`, { turn_id: turnId }, { base });
@@ -277,13 +279,19 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
       } catch { /* fall back to the browser voice */ }
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      await new Promise<void>((resolve) => {
-        const u = new SpeechSynthesisUtterance(text); u.lang = caps.language; u.rate = 0.98;
-        if (optsRef.current.femaleVoice) { const f = pickFemale(caps.language); if (f) u.voice = f; }
-        u.onend = () => resolve(); u.onerror = () => resolve();
-        setTimeout(resolve, Math.max(8000, text.length * 120));   // never wait forever on a browser that stays silent
-        window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
-      });
+      // One sentence at a time: phones (Chrome on Android especially) can stop a long utterance after its first sentence or two.
+      const parts = text.match(/[^.!?]+[.!?]*\s*/g)?.map((x) => x.trim()).filter(Boolean) ?? [text];
+      window.speechSynthesis.cancel();
+      for (const part of parts) {
+        if (sayId.current !== mine) break;
+        await new Promise<void>((resolve) => {
+          const u = new SpeechSynthesisUtterance(part); u.lang = caps.language; u.rate = 0.98;
+          if (optsRef.current.femaleVoice) { const f = pickFemale(caps.language); if (f) u.voice = f; }
+          u.onend = () => resolve(); u.onerror = () => resolve();
+          setTimeout(resolve, Math.max(6000, part.length * 120));   // never wait forever on a browser that stays silent
+          window.speechSynthesis.speak(u);
+        });
+      }
     }
   };
 

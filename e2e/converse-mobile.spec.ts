@@ -39,11 +39,12 @@ test('the learner screens fit a phone: nothing scrolls sideways, buttons are big
   const chat = (await page.locator('.cv-chatcard').boundingBox())!, notes = (await page.getByText('Your conversation', { exact: true }).boundingBox())!;
   expect(chat.y, 'chat card is above the notes card').toBeLessThan(notes.y);
   await page.getByRole('button', { name: 'Start talking' }).click();
-  const mic = page.getByRole('button', { name: /Speak your answer|Stop and send/ });
-  await expect(mic).toBeVisible();
-  const box = (await mic.boundingBox())!;
-  expect(Math.min(box.width, box.height), 'microphone button is a comfortable tap target').toBeGreaterThanOrEqual(44);
-  expect(box.y + box.height, 'microphone button is on the first screen').toBeLessThanOrEqual(844);
+  // Hands-free: there is no microphone button to press or stop, and Finish sits in the conversation box itself.
+  await expect(page.getByRole('button', { name: /Speak your answer|Stop and send/ })).toHaveCount(0);
+  const fin = page.locator('.cv-chatcard').getByRole('button', { name: 'Finish and see my report' });
+  await expect(fin).toBeVisible();
+  const fb = (await fin.boundingBox())!;
+  expect(fb.height, 'finish button is a comfortable tap target').toBeGreaterThanOrEqual(36);
   await page.getByRole('button', { name: 'Type instead' }).click();
   await page.getByLabel('Your answer').fill('I am studying computer applications in Pune and I like building small programs');
   await page.getByRole('button', { name: 'Send' }).click();

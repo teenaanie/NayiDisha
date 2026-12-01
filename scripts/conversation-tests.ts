@@ -1,3 +1,5 @@
+process.env.CV_MIN_ASSESS_SECONDS ??= '0';   // most tests talk for seconds; the duration rule has its own tests below
+
 /**
  * Conversation coach tests (phase 1).
  *
@@ -18,7 +20,7 @@ import { ASSESS_PROMPT_VERSION, ASSESS_SCHEMA, evaluate, EvaluationRejected, nor
 import { mockEvaluator } from '../src/modules/conversation/mock-evaluator';
 import { buildReport, insufficientReport, speakingHabits } from '../src/modules/conversation/report';
 import { createVad } from '../src/app/roleplay/s/[id]/vad';
-import { partnerSpeaker } from '../src/modules/adapters/sarvam';
+import { joinWavs, partnerSpeaker } from '../src/modules/adapters/sarvam';
 import * as pub from '../src/modules/conversation/public';
 import { mailMode } from '../src/modules/conversation/mail';
 import { cleanTiming } from '../src/modules/conversation/service';
@@ -151,6 +153,12 @@ function unit() {
   delete process.env.SARVAM_TTS_SPEAKER_PARTNER; const dflt = partnerSpeaker(); process.env.SARVAM_TTS_SPEAKER_PARTNER = 'priya'; const over = partnerSpeaker();
   if (old === undefined) delete process.env.SARVAM_TTS_SPEAKER_PARTNER; else process.env.SARVAM_TTS_SPEAKER_PARTNER = old;
   ok('U-VOICE1', 'Maya\'s voice is a female speaker (ishita, the one Sarvam labels female for bulbul:v3), changeable by setting', dflt === 'ishita' && over === 'priya', String(dflt));
+  {
+    const wav = (n: number, fill: number) => { const pcm = Buffer.alloc(n, fill); const h = Buffer.alloc(44); h.write('RIFF', 0); h.writeUInt32LE(36 + n, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(24000, 24); h.writeUInt32LE(48000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(n, 40); return Buffer.concat([h, pcm]).toString('base64'); };
+    const joined = Buffer.from(joinWavs([wav(100, 1), wav(60, 2), wav(40, 3)]), 'base64');
+    ok('U-VOICE2', 'A spoken reply that comes back in several pieces is joined into one recording holding all of them, in order', joined.toString('ascii', 0, 4) === 'RIFF' && joined.readUInt32LE(40) === 200 && joined.length === 244 && joined[44] === 1 && joined[144] === 2 && joined[204] === 3 && joined.readUInt32LE(4) === 236, String(joined.length));
+    ok('U-VOICE3', 'Pieces that cannot be read as WAV fall back to the first rather than failing', joinWavs(['AAAA', 'BBBB']) === 'AAAA');
+  }
 
   // ---- director ---------------------------------------------------------------------
   const L = (words: number, at = 0) => ({ words, elapsed_ms: at });
@@ -166,9 +174,9 @@ function unit() {
   ok('U-DIR4', 'Time moves a slow conversation on so every part is reached', e.move === 'ask_subtopic' && e.subtopic_index === 2 && e.phase === 'main', `${e.move} ${e.subtopic_index}`);
   ok('U-DIR5', 'One very short answer: invite more', d(3 * MIN, [L(20), L(2)], [P(0, 'ask_subtopic'), P(0, 'follow_up')]).move === 'invite_more');
   ok('U-DIR6', 'Two very short answers in a row: simplify', d(3 * MIN, [L(20), L(2), L(3)], [P(0, 'ask_subtopic'), P(0, 'follow_up'), P(0, 'invite_more')]).move === 'simplify');
-  const w1 = d(12.5 * MIN, [L(20, 12.5 * MIN)], [P(5, 'follow_up')]);
-  ok('U-DIR7', 'First answer after twelve minutes: the closing question', w1.move === 'closing_question' && w1.phase === 'wrap_up' && !w1.conversation_over, w1.move);
-  const w2 = d(13.5 * MIN, [L(20, 12.5 * MIN), L(20, 13.5 * MIN)], [P(5, 'closing_question')]);
+  const w1 = d(13.5 * MIN, [L(20, 13.5 * MIN)], [P(5, 'follow_up')]);
+  ok('U-DIR7', 'First answer after thirteen minutes: the closing question', w1.move === 'closing_question' && w1.phase === 'wrap_up' && !w1.conversation_over, w1.move);
+  const w2 = d(14.5 * MIN, [L(20, 13.5 * MIN), L(20, 14.5 * MIN)], [P(5, 'closing_question')]);
   ok('U-DIR8', 'The answer to the closing question: goodbye, conversation over', w2.move === 'goodbye' && w2.conversation_over, w2.move);
   const w3 = d(15.5 * MIN, [L(20)], [P(2, 'follow_up')]);
   ok('U-DIR9', 'Past fifteen minutes: goodbye and time_up', w3.move === 'goodbye' && w3.phase === 'time_up' && w3.conversation_over);
@@ -216,6 +224,13 @@ async function unit2() {
     if (prevEffort === undefined) delete process.env.RP_LLM_REASONING_EFFORT; else process.env.RP_LLM_REASONING_EFFORT = prevEffort;
     if (prevConv !== undefined) process.env.RP_LLM_REASONING_EFFORT_CONVERSE = prevConv;
     ok('U-EFF1', 'A deployment-wide reasoning effort of "none" is sent as "minimal" to Gemini 3 (which rejects "none") and unchanged to older models', g3 === 'minimal' && g25 === 'none', `${g3} / ${g25}`);
+    const { safeReasoningEffort: sre } = await import('../src/modules/roleplay/providers');
+    ok('U-EFF2', 'Gemini 3 Pro never gets "none" or "minimal" (HTTP 400): it gets "low"; Flash gets "minimal"; real settings pass through', sre('gemini-3.1-pro-preview', 'minimal') === 'low' && sre('gemini-3.1-pro-preview', 'none') === 'low' && sre('gemini-3.5-flash', 'none') === 'minimal' && sre('gemini-3.1-pro-preview', 'high') === 'high' && sre('gemini-2.5-flash', 'none') === 'none' && sre('gemini-3.5-flash', undefined) === undefined);
+    const { providerSchema } = await import('../src/modules/roleplay/providers');
+    const { ASSESS_SCHEMA } = await import('../src/modules/conversation/evaluator');
+    const sentSchema = JSON.stringify(providerSchema(ASSESS_SCHEMA));
+    const ps = providerSchema({ type: 'object', required: ['pattern', 'n'], properties: { pattern: { type: 'string', pattern: '^x' }, n: { type: 'integer', minimum: 1 } } }) as { properties: Record<string, Record<string, unknown>>; required: string[] };
+    ok('U-SCHEMA1', 'A field named "pattern" survives the cleanup for the provider (Gemini Pro refused a required field with no property); the keyword still goes', ps.required.includes('pattern') && !!ps.properties.pattern && ps.properties.pattern.pattern === undefined && ps.properties.n.minimum === undefined && /"grammar_patterns"[\s\S]*"pattern":\{"type":"string"/.test(sentSchema), sentSchema.slice(0, 80));
   }
   const rubric = loadRubrics()[0];
   const intro = loadPacks().find((p) => p.topic.id === 'CV_STUDY')!;
@@ -478,10 +493,10 @@ async function integration() {
   ok('I-HAB4', 'Committed timing cannot be changed', tUp !== null);
 
   // ---- time -------------------------------------------------------------------------
-  await sql`UPDATE rp.conv_session SET started_at = now() - interval '12.5 minutes', last_activity_at = now() WHERE id = ${sid}`;
+  await sql`UPDATE rp.conv_session SET started_at = now() - interval '13.5 minutes', last_activity_at = now() WHERE id = ${sid}`;
   const wrap = await say(asha, sid, LONG);
   const [wg] = await sql<{ generation: { move: string } }[]>`SELECT generation FROM rp.conv_turn WHERE id = ${wrap.partner_turn!.turn_id}`;
-  ok('I-TIME1', 'After twelve minutes the partner asks the closing question', wg.generation.move === 'closing_question' && !wrap.conversation_over, wg.generation.move);
+  ok('I-TIME1', 'After thirteen minutes the partner asks the closing question', wg.generation.move === 'closing_question' && !wrap.conversation_over, wg.generation.move);
   const bye = await say(asha, sid, LONG);
   ok('I-TIME2', 'The next answer gets a goodbye and the conversation is flagged over', bye.conversation_over === true && !bye.partner_turn!.text.includes('?'), bye.partner_turn!.text);
   await sql`UPDATE rp.conv_session SET started_at = now() - interval '18 minutes', last_activity_at = now() WHERE id = ${sid}`;
@@ -587,6 +602,20 @@ async function integration() {
   await svc.finishSession(asha, sidD); await drainEval();
   ok('I-THIN3', 'Two answers are too few (fewer than four learner turns)', (await assess.getReport(asha, sidD)).report_status === 'insufficient_evidence');
   ok('I-THIN4', 'An unfinished conversation has no report yet', (await assess.getReport(asha, (await svc.startSession(asha, { topic_id: 'CV_CHALLENGE' })).session.session_id)).report_status === 'not_finished');
+
+  // The owner's rule: no assessment before 3 minutes of talking, however much was said.
+  process.env.CV_MIN_ASSESS_SECONDS = '180';
+  const sidMinA = await talk(asha, 'CV_INTRO', GOOD);
+  await sql`UPDATE rp.conv_session SET started_at = now() - interval '1 minute' WHERE id = ${sidMinA}`;
+  await svc.finishSession(asha, sidMinA); await drainEval();
+  const brief = await assess.getReport(asha, sidMinA);
+  const [{ briefCalls }] = await sql<{ briefCalls: number }[]>`SELECT jsonb_array_length(attempts_log)::int "briefCalls" FROM rp.conv_evaluation WHERE session_id = ${sidMinA}`;
+  ok('I-MIN1', 'Under 3 minutes of talking gets measurements and no score, and no model call, even with full answers', brief.report_status === 'insufficient_evidence' && !brief.report!.result && briefCalls === 0 && /3 minutes/.test(String(brief.report!.message)));
+  const sidMinB = await talk(asha, 'CV_INTRO', GOOD);
+  await sql`UPDATE rp.conv_session SET started_at = now() - interval '4 minutes' WHERE id = ${sidMinB}`;
+  await svc.finishSession(asha, sidMinB); await drainEval();
+  ok('I-MIN2', 'Three minutes or more is assessed as usual', (await assess.getReport(asha, sidMinB)).report_status === 'ready');
+  process.env.CV_MIN_ASSESS_SECONDS = '0';
 
   // ---- a flagged line is never quoted -----------------------------------------------------------------------------------
   await clearRate();

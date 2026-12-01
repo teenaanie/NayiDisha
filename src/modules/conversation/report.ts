@@ -83,7 +83,7 @@ function common(rubric: Rubric, bundle: TopicBundle, metrics: SpeakingMetrics, d
 export function insufficientReport(rubric: Rubric, bundle: TopicBundle, metrics: SpeakingMetrics, durationMs: number): Report {
   return {
     status: 'insufficient_evidence', ...common(rubric, bundle, metrics, durationMs),
-    message: 'This conversation was too short to assess fairly. Try again and aim for at least a few full answers.',
+    message: 'This conversation was too short to assess fairly. Practise for at least 3 minutes and aim for a few full answers.',
     strengths: [], improvements: [], grammar_patterns: [],
     vocabulary: { used: metrics.topic_terms_used, to_try: bundle.vocabulary.slice(0, rubric.report.max_vocabulary_suggestions) },
   };

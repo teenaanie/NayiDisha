@@ -92,12 +92,27 @@ export function providerSchema(schema: unknown): unknown {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(schema as Record<string, unknown>)) {
     if (['pattern', 'uniqueItems', 'additionalProperties', 'minLength', 'maxLength', 'maxItems', 'minItems', 'minimum', 'maximum'].includes(k)) continue;
+    // Names of properties are data, not schema keywords: a field called "pattern" must survive (Gemini Pro rejects a
+    // "required" entry with no matching property, HTTP 400 "requires unspecified property 'pattern'").
+    if (k === 'properties' && v && typeof v === 'object' && !Array.isArray(v)) { out.properties = Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([n, sub]) => [n, providerSchema(sub)])); continue; }
     if (k === 'const') { out.enum = [v]; continue; }
     out[k] = providerSchema(v);
   }
   // A property map with no keys means "any object"; say so explicitly.
   if (out.type === 'object' && !out.properties) out.properties = {};
   return out;
+}
+
+/**
+ * Gemini 3 cannot switch thinking off, and the Pro models do not take "minimal" either (HTTP 400 "Thinking level MINIMAL is not
+ * supported", checked on gemini-3.1-pro-preview, 1 Dec 2026). A deployment-wide "none" or "minimal" meant for the fast Flash models
+ * is read as the lowest level each model allows: "minimal" for Flash, "low" for Pro.
+ */
+export function safeReasoningEffort(model: string, effort: string | undefined): string | undefined {
+  if (!effort || !/^gemini-3/i.test(model)) return effort;
+  const low = effort === 'none' || effort === 'minimal';
+  if (!low) return effort;
+  return /pro/i.test(model) ? 'low' : 'minimal';
 }
 
 export class OpenAICompatibleProvider implements ModelProvider {
@@ -123,7 +138,7 @@ export class OpenAICompatibleProvider implements ModelProvider {
             const effort = process.env[`RP_LLM_REASONING_EFFORT_${req.task.toUpperCase()}`] ?? (req.task === 'train' ? 'medium' : process.env.RP_LLM_REASONING_EFFORT);
             // Gemini 3 models cannot switch thinking off: "none" is a 400 on every call (checked on gemini-3.5-flash-lite, 1 Dec 2026), so a
             // deployment-wide "none" meant for an older model is read as the lowest setting they do allow.
-            const safe = effort === 'none' && /^gemini-3/i.test(this.model) ? 'minimal' : effort;
+            const safe = safeReasoningEffort(this.model, effort);
             return safe ? { reasoning_effort: safe } : {};
           })(),
           response_format: req.schema
@@ -145,7 +160,11 @@ export class OpenAICompatibleProvider implements ModelProvider {
       const after = Number(res.headers.get('retry-after'));
       throw new ProviderError(`Provider returned HTTP ${res.status}`, true, Number.isFinite(after) && after > 0 ? after * 1000 : null);
     }
-    if (!res.ok) throw new ProviderError(`Provider returned HTTP ${res.status}`, false);
+    if (!res.ok) {
+      // The provider's own reason (for example an unsupported setting) is kept so a failed job says why; it never echoes the prompt.
+      const why = (await res.text().catch(() => '')).match(/"message":\s*"([^"]{1,200})/)?.[1];
+      throw new ProviderError(`Provider returned HTTP ${res.status}${why ? `: ${why}` : ''}`, false);
+    }
     const body = await res.json();
     recordUsage({ provider: 'openai_compatible', model: this.model, feature: conversationFeature(req.task) ?? `roleplay.${req.task}`, ...openaiTokens(body), latencyMs: Date.now() - started, ...usageTags(req) });
     return {

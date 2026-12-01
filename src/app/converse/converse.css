@@ -39,3 +39,8 @@
 .cv-timer-small { font-size: .9rem; margin-left: auto; }
 /* On a phone the conversation comes first, with the timer in its header; the notes and Finish button follow. */
 @media (max-width: 859px) { .cv-chatcard { order: -1; } .cv-chat { max-height: 46vh; } }
+.cv-live-dot { color: var(--accent); font-weight: 600; animation: cvpulse 1.2s ease-in-out infinite; }
+@keyframes cvpulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .cv-live-dot { animation: none; } }
+.cv-finish { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.cv-finish .note { flex-basis: 100%; }
