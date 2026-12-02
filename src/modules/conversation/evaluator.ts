@@ -15,7 +15,7 @@ import { completeWithRetry } from '../roleplay/providers';
 import type { TopicBundle } from './contracts';
 import type { SpeakingMetrics } from './metrics';
 import { wordCount } from './metrics';
-import { ASSESS_PROMPT, ASSESS_PROMPT_ID } from './prompt-assess-v2';
+import { ASSESS_PROMPT, ASSESS_PROMPT_ID } from './prompt-assess-v3';
 import { redactForProvider } from './redact';
 import { SCALE_MAX, SCALE_MIN, type Rubric } from './rubric';
 
@@ -104,7 +104,8 @@ export function validateCandidate(raw: unknown, rubric: Rubric, turns: EvalTurn[
   for (const [i, s] of (Array.isArray(raw.improvements) ? raw.improvements : []).entries()) {
     const why = !isObj(s) ? 'not an object' : typeof s.dimension_id !== 'string' || !dimIds.includes(s.dimension_id) ? 'unknown dimension_id'
       : !text(s.issue, 5, 300) ? 'issue must be a sentence' : !text(s.better, 3, 400) ? 'better must be an improved version'
-      : normalise(String(s.better)) === normalise(String(s.quote)) ? 'better must differ from the quote' : badQuote(s.turn_ref, s.quote);
+      : normalise(String(s.better)) === normalise(String(s.quote)) ? 'better must differ from the quote'
+      : /\?\s*$/.test(String(s.better).trim()) && !/\?\s*$/.test(String(s.quote).trim()) ? 'better must not turn a statement into a question' : badQuote(s.turn_ref, s.quote);
     if (why) dropped.push(`improvement ${i + 1}: ${why}`); else { const o = s as Record<string, string>; improvements.push({ dimension_id: o.dimension_id, issue: o.issue.trim(), turn_ref: o.turn_ref, quote: o.quote.trim(), better: o.better.trim() }); }
   }
   const patterns: Candidate['grammar_patterns'] = [];

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { aiMode, listConversations, listTopics, pauseState, teamSummary, visibleTeams } from '@/modules/conversation';
+import { aiMode, listConversations, nudgeWaitingAssessments, listTopics, pauseState, teamSummary, visibleTeams } from '@/modules/conversation';
 import { fmtDateTime } from '@/lib/clock';
 import { Pill } from '../../ui';
 import { fmtMinutes } from '../../converse/shared';
@@ -18,6 +18,7 @@ type Q = { team?: string; state?: string; topic?: string; q?: string; from?: str
 export default async function Conversations({ searchParams }: { searchParams: Promise<Q> }) {
   const actor = await opsActor();
   const q = await searchParams;
+  await nudgeWaitingAssessments(actor.tenant_id);
   const teams = await visibleTeams(actor);
   const teamId = q.team && teams.some((t) => t.id === q.team) ? q.team : null;
   const days = ['7', '30', '90'].includes(q.days ?? '') ? Number(q.days) : 30;

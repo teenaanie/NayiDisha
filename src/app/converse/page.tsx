@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { listMySessions, listTopics, pauseState, PAUSED_MESSAGE, practiceAllowance } from '@/modules/conversation';
+import { listMySessions, nudgeWaitingAssessments, listTopics, pauseState, PAUSED_MESSAGE, practiceAllowance } from '@/modules/conversation';
 import { fmtDateTime } from '@/lib/clock';
 import { Pill } from '../ui';
 import { PracticeBar } from './practice-bar';
@@ -18,6 +18,7 @@ export default async function ConverseHome({ searchParams }: { searchParams: Pro
   if (!actor) return <SignInFirst />;
   if (!actor.roles.includes('learner')) return <NotALearner actor={actor} />;
   const [topics, sessions, pause, allowance] = await Promise.all([listTopics(actor), listMySessions(actor), pauseState(actor.tenant_id), practiceAllowance(actor)]);
+  await nudgeWaitingAssessments(actor.tenant_id);
   const noneLeft = !!allowance && allowance.left <= 0;
   return <main className="page">
     <div className="page-head"><div className="nd-section-kicker">Speak English with confidence</div><h1>Conversation practice</h1>
@@ -32,9 +33,9 @@ export default async function ConverseHome({ searchParams }: { searchParams: Pro
       <h2>My conversations</h2>
       {sessions.length === 0 ? <p className="muted">You have not had a conversation yet.</p> : <div className="card"><div className="card-body tight tblwrap"><table>
         <thead><tr><th>Topic</th><th>When</th><th>Length</th><th>Status</th><th></th></tr></thead>
-        <tbody>{sessions.map((s) => { const st = STATE[s.state] ?? { label: s.state, tone: 'mute' as const }; return <tr key={s.session_id}>
+        <tbody>{sessions.map((s) => { const st = (s.report_state === 'insufficient' ? { label: 'Too short to score', tone: 'warn' as const } : STATE[s.state]) ?? { label: s.state, tone: 'mute' as const }; return <tr key={s.session_id}>
           <td>{s.topic_title}</td><td>{fmtDateTime(s.started_at)}</td><td>{s.state === 'active' ? '—' : fmtMinutes(s.elapsed_ms)}</td><td><Pill tone={st.tone}>{st.label}</Pill></td>
-          <td>{s.state === 'active' ? <Link href={`/converse/s/${s.session_id}`}>Continue</Link> : s.state === 'abandoned' ? null : <Link href={`/converse/s/${s.session_id}/report`}>Open report</Link>}</td></tr>; })}</tbody>
+          <td>{s.state === 'active' ? <Link href={`/converse/s/${s.session_id}`}>Continue</Link> : s.state === 'abandoned' ? null : <Link href={`/converse/s/${s.session_id}/report`}>{s.report_state === 'insufficient' ? 'See what to try next' : 'Open report'}</Link>}</td></tr>; })}</tbody>
       </table></div></div>}
     </section>
   </main>;

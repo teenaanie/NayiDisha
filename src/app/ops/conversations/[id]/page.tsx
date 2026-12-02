@@ -8,7 +8,8 @@ import { fmtMinutes } from '../../../converse/shared';
 import { opsActor } from '../auth';
 import { ConversationsNav } from '../nav';
 import { dollars, int, rupees } from '../format';
-import { RetryButton } from './retry-button';
+import { RetryButton, TipsButton } from './retry-button';
+import { ReportPoller, TipsPoller } from '../../../converse/s/[id]/report/report-poller';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;   // "Retry the assessment" runs the assessment after the response, and a real model can take a while
 
@@ -27,12 +28,14 @@ export default async function ConversationDetail({ params }: { params: Promise<{
     <p className="small"><Link href="/ops/conversations">← All conversations</Link></p>
 
     {r.report_status === 'failed' && <div className="note warn mb" role="alert"><strong>The assessment failed.</strong> {'error' in r && r.error ? String(r.error) : ''} <RetryButton sessionId={id} /></div>}
-    {r.report_status === 'pending' && <div className="note mb">The report is still being prepared.</div>}
+    {r.report_status === 'pending' && <div className="note mb" role="status">The report is still being prepared. This page updates by itself.<ReportPoller id={id} /></div>}
     {r.report_status === 'not_finished' && <div className="note mb">This conversation has not been finished.</div>}
     {r.report && <ReportView report={JSON.parse(JSON.stringify(r.report))} history={r.history.map((h) => ({ ...h, date: fmtDateTime(h.date) }))} />}
 
+    {'tips_pending' in r && r.tips_pending && <TipsPoller id={id} />}
+    {r.report?.status === 'ready' && !r.report.turn_tips && !('tips_pending' in r && r.tips_pending) && <div className="note mb small">{r.report.tips_state === 'failed' ? 'The sentence tips could not be made. ' : 'This report has no sentence tips. '}<TipsButton sessionId={id} /></div>}
     <section className="card mb"><div className="card-head"><h2>The conversation</h2><span className="small muted">How each partner reply was made is shown beside it.</span></div><div className="card-body tight">
-      <TranscriptView turns={JSON.parse(JSON.stringify(s.transcript))} partnerName={s.partner_name} learnerName={s.learner_name} trace={trace.turns.map((t) => ({ sequence: t.sequence, origin: t.origin, move: t.move, phase: t.phase, model: t.model, latency_ms: t.latency_ms }))} />
+      <TranscriptView turns={JSON.parse(JSON.stringify(s.transcript))} partnerName={s.partner_name} learnerName={s.learner_name} tips={r.report?.turn_tips} tipsPending={'tips_pending' in r && r.tips_pending} trace={trace.turns.map((t) => ({ sequence: t.sequence, origin: t.origin, move: t.move, phase: t.phase, model: t.model, latency_ms: t.latency_ms }))} />
     </div></section>
 
     <section className="card mb" aria-label="Teachers' grades"><div className="card-head"><h2>Teachers&apos; grades</h2><Link className="btn btn-sm" href={`/converse/grade/${id}`}>Grade blind</Link></div><div className="card-body tight">

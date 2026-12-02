@@ -1,4 +1,5 @@
-import {requireRole} from '@/lib/auth';
+import {identity,requireRole} from '@/lib/auth';
+import {StaffSignIn} from './staff-sign-in';
 import Link from 'next/link';
 import { sql } from '@/lib/db';
 import { Stat, Clause, StatusPill, Money } from './ui';
@@ -6,7 +7,24 @@ import { DemoControls } from './demo-controls';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'NayiDisha sign-in' };
+
 export default async function Home() {
+  // Anyone who is not the signed-in administrator sees only a sign-in: no operations detail before it.
+  const who = await identity();
+  if (!who || who.role !== 'ADMIN') return (
+    <main className="page" style={{ maxWidth: 520 }}>
+      <div className="page-head"><div className="nd-section-kicker">NayiDisha</div><h1>Staff sign-in</h1>
+        <p>For the NayiDisha team. Enter your email: if you are on the staff list we send you a code, so there is no password to remember.</p></div>
+      <StaffSignIn />
+      <div className="card mt"><div className="card-body">
+        <h2 style={{ marginTop: 0 }}>Spoken English practice (Conversation AI)</h2>
+        <p>Practise speaking English with an AI partner and get feedback. Open to anyone: you sign in with your email and a code.</p>
+        <a className="btn btn-primary" href="/practice">Conversation AI: click here</a>
+      </div></div>
+      <p className="small muted mt">Employers, partners and job seekers: <a href="/sign-in">sign in here</a>.</p>
+    </main>
+  );
   await requireRole(['ADMIN']);
   const [counts] = await sql<{
     employers: string; partners: string; sites: string; jobs: string; candidates: string;

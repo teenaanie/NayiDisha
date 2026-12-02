@@ -16,7 +16,8 @@ import { spendProviderBudget } from '../roleplay/service/guards';
 import { enqueue, PermanentJobError, type Job } from '../roleplay/service/jobs';
 import { assertNotPaused } from './controls';
 import { evaluate, EvaluationRejected, ASSESS_PROMPT_VERSION, type EvalTurn } from './evaluator';
-import { computeMetrics } from './metrics';
+import { computeMetrics, wordCount } from './metrics';
+import { queueTips } from './tips';
 import { buildReport, insufficientReport, type Report } from './report';
 import { scoreSession, validateRubric, type Rubric } from './rubric';
 import { bundleOf, learnerName, loadSession, runAssessmentsAfterResponse, turnsOf, type SessionRow } from './service';
@@ -80,6 +81,9 @@ async function finalState(sessionId: string, state: 'reported' | 'evaluation_fai
 }
 
 /** No assessment before this much talking time; env CV_MIN_ASSESS_SECONDS overrides it. */
+/** A final answer shorter than this is treated as cut off. */
+export const CUT_OFF_WORDS = 6;
+
 export const minAssessMs = () => Number(process.env.CV_MIN_ASSESS_SECONDS ?? 180) * 1000;
 
 export async function processEvaluate(job: Job) {
@@ -128,18 +132,23 @@ export async function processEvaluate(job: Job) {
     return;
   }
 
-  const evalTurns: EvalTurn[] = turns.map((t) => ({ ref: `T${t.sequence}`, speaker: t.speaker, text: t.text, disputed: t.disputed }));
+  // A last answer that stops after a few words was cut off (the learner finished, or the line dropped): it is shown but not judged.
+  const lastLearner = [...turns].reverse().find((t) => t.speaker === 'learner');
+  const cutOff = !!lastLearner && !lastLearner.disputed && wordCount(lastLearner.text) < CUT_OFF_WORDS;
+  const evalTurns: EvalTurn[] = turns.map((t) => ({ ref: `T${t.sequence}`, speaker: t.speaker, text: t.text, disputed: t.disputed || (cutOff && t === lastLearner) }));
   const started = Date.now();
   try {
     // A retry is labelled "rescore" so its cost is not mistaken for the conversation's own.
     const res = await evaluate({ rubric, bundle, turns: evalTurns, metrics, correlation: { tenant_id: s.tenant_id, session_id: s.id }, purpose: job.payload.purpose === 'rescore' ? 'rescore' : 'live' });
     const score = scoreSession(rubric, Object.fromEntries(res.candidate.dimensions.map((d) => [d.id, d.score])), metrics);
     const report = buildReport(rubric, bundle, metrics, durationMs, res.candidate, score);
+    if (cutOff) report.notes.push('Your last answer stopped after a few words, so it was not used for the feedback.');
     await sql`
       UPDATE rp.conv_evaluation SET status = 'succeeded', provider = ${res.provider}, model = ${res.model}, attempts_log = ${sql.json(res.attempts as never)},
              candidate = ${sql.json(res.candidate as never)}, score = ${sql.json(score as never)}, report = ${sql.json(report as never)}, completed_at = now()
        WHERE session_id = ${s.id} AND attempt = ${attempt} AND status = 'running'`;   // the first run to finish wins; a duplicate run (after a lost lease) changes nothing
     await finalState(s.id, 'reported');
+    await queueTips(s.tenant_id, s.id, attempt);
     await metric('conv_evaluation_ms', Date.now() - started, { provider: res.provider, attempts: res.attempts.length }, s.tenant_id);
     await metric('conv_report_percent', score.percent, { topic: s.topic_id }, s.tenant_id);
   } catch (e) {
@@ -200,5 +209,7 @@ export async function getReport(actor: Actor, sessionId: string) {
       FROM rp.conv_evaluation e JOIN rp.conv_session s2 ON s2.id = e.session_id AND s2.tenant_id = e.tenant_id
      WHERE e.tenant_id = ${s.tenant_id} AND s2.learner_id = ${s.learner_id} AND e.status = 'succeeded' AND s2.id <> ${s.id}
        AND e.report->'rubric'->>'id' = ${report.rubric.id} AND s2.completed_at < ${s.completed_at} ORDER BY s2.completed_at DESC LIMIT 5` : [];
-  return { ...base, report_status: (report.status === 'ready' ? 'ready' : 'insufficient_evidence') as ReportStatus, report, history };
+  // Sentence tips come from a later step; say whether one is still on its way (so a page can wait for it, and older reports do not).
+  const [tj] = report.status === 'ready' && !report.tips_state ? await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM rp.job WHERE tenant_id = ${s.tenant_id} AND kind = 'conv_evaluate' AND status IN ('queued','running') AND payload->>'tips_for' = ${s.id}` : [{ n: 0 }];
+  return { ...base, report_status: (report.status === 'ready' ? 'ready' : 'insufficient_evidence') as ReportStatus, report, history, tips_pending: tj.n > 0 };
 }

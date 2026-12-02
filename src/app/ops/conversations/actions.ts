@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { requireRole } from '@/lib/auth';
 import { requestActor } from '@/modules/roleplay/service/auth';
 import { ApiError } from '@/modules/roleplay/service/context';
-import { createRubricDraft, createTopicDraft, discardDraft, getVersionJson, publishRubric, publishTopic, erasePracticePerson, grantPractice, retryEvaluation, saveGrade, setPracticeLimit, setPracticeSettings, setPracticeStatus, sendBack, setPaused, submitRubric, submitTopic } from '@/modules/conversation';
+import { createRubricDraft, createTopicDraft, discardDraft, getVersionJson, publishRubric, publishTopic, erasePracticePerson, grantPractice, generateTips, retryEvaluation, saveGrade, setPracticeLimit, setPracticeSettings, setPracticeStatus, sendBack, setPaused, submitRubric, submitTopic } from '@/modules/conversation';
 
 /** Operations act as their practice-coach user, which carries the author, reviewer and operator roles. */
 async function actor() {
@@ -38,6 +38,9 @@ export async function viewAction(kind: 'topic' | 'rubric', id: string): Promise<
 }
 export async function retryAssessmentAction(sessionId: string): Promise<Result> {
   try { await retryEvaluation(await actor(), sessionId); revalidatePath(`/ops/conversations/${sessionId}`); return { ok: true }; } catch (e) { return fail(e); }
+}
+export async function generateTipsAction(sessionId: string): Promise<Result> {
+  try { await generateTips(await actor(), sessionId); revalidatePath(`/ops/conversations/${sessionId}`); return { ok: true }; } catch (e) { return fail(e); }
 }
 export async function setPausedAction(paused: boolean, note: string): Promise<Result> {
   try { await setPaused(await actor(), paused, note); revalidatePath('/ops/conversations'); revalidatePath('/converse'); return { ok: true }; } catch (e) { return fail(e); }

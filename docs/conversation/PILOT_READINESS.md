@@ -190,7 +190,7 @@ Must items first within each section. "Fix" is what remains.
 | A2 | ❌ | The eval set has never been run on a live model | After B2, run `npm run cv:eval` |
 | A3 | ⚠️ | Partner model chosen: `gemini-3.5-flash-lite` (Google: stable, retirement no earlier than 21 Jul 2027). `gemini-2.5-flash` stops working on 1 Dec 2026, so it is not used. The assessor model is undecided | Choose the assessor; note its retirement date; check monthly |
 | A4 | ⚠️ | The partner always has the pack's own question to fall back on; the assessment retries and then waits for an operator | Acceptable |
-| A5 | ✅ | `converse_v2`, `conv_assess_v2` stored with every conversation and assessment | none |
+| A5 | ✅ | `converse_v2`, `conv_assess_v3`, `conv_tips_v1` stored with every conversation and assessment | none |
 | A6 | ✅ | One usage row per call with conversation, job, prompt, purpose; cost per conversation, week and month | none |
 | A7 | ⚠️ | Prices are in code and an environment setting; Gemini 3.5 Flash-Lite is entered ($0.30 / $0.03 cached / $2.50); Sarvam prices are not | Enter the Sarvam prices |
 | A8 | ⚠️ | The tenant's daily call budget now limits calls (see S6). There is still no rupee budget, no warning banner and no provider low-balance alert; that guard is undecided | Decision D4 |

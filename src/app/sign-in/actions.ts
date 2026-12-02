@@ -9,7 +9,7 @@ import {randomBytes} from 'node:crypto';
 import {otpProvider} from '@/modules/adapters/messaging';
 const val=(f:FormData,k:string)=>String(f.get(k)||'').trim();
 async function personalSession(id:string,role:'EMPLOYER'|'PARTNER'|'CANDIDATE',version?:number){
- (await cookies()).delete('nd_admin');await setIdentity(id,role,'nd_identity',version);
+ (await cookies()).delete('nd_admin');(await cookies()).delete('nd_staff');await setIdentity(id,role,'nd_identity',version);
 }
 export async function issueInvitation(role:string,id:string){
  const actor=await requireRole(['ADMIN','OPERATIONS']);
@@ -68,4 +68,4 @@ export async function candidateSignIn(f:FormData){
  // which resumes at the few details matching still needs.
  await personalSession(candidate.id,'CANDIDATE');redirect(candidate.status==='PROFILE_INCOMPLETE'?'/wa':'/wa/profile');
 }
-export async function signOut(){const c=await cookies();c.delete('nd_identity');c.delete('nd_admin');redirect('/sign-in');}
+export async function signOut(){const c=await cookies();c.delete('nd_identity');c.delete('nd_admin');c.delete('nd_staff');redirect('/sign-in');}

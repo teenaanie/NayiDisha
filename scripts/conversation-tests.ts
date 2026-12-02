@@ -26,9 +26,11 @@ import { mailMode } from '../src/modules/conversation/mail';
 import { cleanTiming } from '../src/modules/conversation/service';
 import { csvCell } from '../src/modules/conversation/csv';
 import { redactForProvider } from '../src/modules/conversation/redact';
+import * as tipsApi from '../src/modules/conversation/tips';
+import { validateTips } from '../src/modules/conversation/tips';
 import { containsWords } from '../src/modules/conversation/evaluator';
 import { runnableKinds } from '../src/modules/roleplay/service/jobs';
-import { overrideProvider, ProviderError, providerFor, renderTemplate, resetBreakers, type CompletionRequest, type ModelProvider } from '../src/modules/roleplay/providers';
+import { breakerState, completeWithRetry, overrideProvider, ProviderError, providerFor, renderTemplate, resetBreakers, type CompletionRequest, type ModelProvider } from '../src/modules/roleplay/providers';
 import { costUsd } from '../src/modules/ai-usage/prices';
 
 const out: Check[] = [];
@@ -269,6 +271,26 @@ async function unit2() {
   ok('U-EVA3', 'A score of 6, or 2.5, is fatal', !check1((c) => { c.dimensions[0].score = 6; }).ok && !check1((c) => { c.dimensions[0].score = 2.5; }).ok);
   ok('U-EVA4', 'A duplicate or unknown dimension is fatal', !check1((c) => { c.dimensions[1].id = c.dimensions[0].id; }).ok && !check1((c) => { c.dimensions[1].id = 'x'; }).ok);
   const q = turns[0].text.split(' ').slice(0, 6).join(' ');
+  { const qq = turns[0].text.split(' ').slice(0, 6).join(' ');
+    const r = check1((c) => { c.improvements = [{ dimension_id: c.dimensions[0].id, issue: 'Ask something back.', turn_ref: 'T1', quote: qq, better: qq + ', what about you?' }, ...c.improvements]; });
+    {
+    const tt: EvalTurn[] = [
+      { ref: 'T1', speaker: 'learner', text: 'I am go to college every day by bus and I am very like my college', disputed: false },
+      { ref: 'T2', speaker: 'partner', text: 'That sounds good, tell me more about it please', disputed: false },
+      { ref: 'T3', speaker: 'learner', text: 'Yes', disputed: false },
+      { ref: 'T4', speaker: 'learner', text: 'My friends and I always study together before the big exams every year', disputed: true },
+    ];
+    const good = { turn_ref: 'T1', quote: 'I am go to college every day by bus', better: 'I go to college every day by bus', reason: 'Grammar', why: 'Use "go", not "am go".' };
+    const v = (over: object | object[]) => validateTips({ tips: Array.isArray(over) ? over : [{ ...good, ...over }] }, tt, 40);
+    ok('U-TIP1', 'A good tip is kept, with its turn number', v({}).tips.length === 1 && v({}).tips[0].sequence === 1);
+    ok('U-TIP2', 'Quotes that are not the learner\'s exact words, or sit on the partner, a short turn or a flagged turn, are dropped', ['I am going to college every day by bus', 'That sounds good tell me more'].every((q) => v({ quote: q }).tips.length === 0) && v({ turn_ref: 'T2' }).tips.length === 0 && v({ turn_ref: 'T3' }).tips.length === 0 && v({ turn_ref: 'T4', quote: 'My friends and I always study together' }).tips.length === 0);
+    ok('U-TIP3', 'A better version that is the same, a question, far longer, or loses the learner\'s words is dropped', v({ better: good.quote }).tips.length === 0 && v({ better: good.quote + ', do you?' }).tips.length === 0 && v({ better: good.quote + ' and then I do many other very different things in the evening with all my friends' }).tips.length === 0 && v({ better: 'Travelling daily to campus using public transport' }).tips.length === 0);
+    ok('U-TIP4', 'An unknown reason or a missing explanation is dropped', v({ reason: 'Vibes' }).tips.length === 0 && v({ why: '' }).tips.length === 0);
+    const many = Array.from({ length: 3 }, (_, i) => ({ ...good, quote: ['I am go to college every day', 'every day by bus and I am', 'I am very like my college'][i], better: ['I go to college every day', 'every day by bus and I am', 'I like my college very much'][i] }));
+    ok('U-TIP5', 'At most two tips per answer', v(many).tips.filter((t) => t.sequence === 1).length <= 2);
+    ok('U-TIP6', 'Output that is not {"tips":[...]} is an error to retry, and an empty list is fine', validateTips({}, tt, 40).errors.length === 1 && validateTips({ tips: [] }, tt, 40).errors.length === 0);
+  }
+  ok('U-EVA5B', 'An improvement that only turns a statement into a question is dropped (the rest are kept)', r.ok && r.dropped.some((d) => /question/.test(d)) && !r.candidate!.improvements.some((i) => /what about you/.test(i.better))); }
   ok('U-EVA5', 'A quote copied exactly is accepted, ignoring case and punctuation', check1((c) => { c.strengths = [{ text: 'You explained clearly.', turn_ref: 'T1', quote: q.toUpperCase() + '.' }]; }).ok);
   const dropped = check1((c) => { c.strengths = [{ text: 'You explained clearly.', turn_ref: 'T1', quote: q }, { text: 'Invented.', turn_ref: 'T1', quote: 'I studied rocket science in Paris' }]; });
   ok('U-EVA6', 'A made-up quote is dropped, the good finding stays', dropped.ok && dropped.candidate!.strengths.length === 1 && dropped.dropped.length === 1, dropped.dropped.join('|'));
@@ -285,7 +307,7 @@ async function unit2() {
   ok('U-EVA13', 'Findings are cut to the rubric limits', check1((c) => { c.strengths = Array.from({ length: 6 }, () => ({ text: 'You explained clearly.', turn_ref: 'T1', quote: q })); }).candidate!.strengths.length === rubric.report.max_strengths);
   ok('U-EVA14', 'Non-objects and nulls fail without throwing', !validateCandidate(null, rubric, turns).ok && !validateCandidate('x', rubric, turns).ok && !validateCandidate([], rubric, turns).ok);
   ok('U-EVA15', 'normalise ignores case, punctuation and spacing', normalise("  It's  GOOD,  really! ") === "it's good really");
-  ok('U-EVA16', 'The evaluator prompt is versioned (id@digest)', /^conv_assess_v2@[0-9a-f]{12}$/.test(ASSESS_PROMPT_VERSION), ASSESS_PROMPT_VERSION);
+  ok('U-EVA16', 'The evaluator prompt is versioned (id@digest)', /^conv_assess_v3@[0-9a-f]{12}$/.test(ASSESS_PROMPT_VERSION), ASSESS_PROMPT_VERSION);
 
   // ---- the evaluate() call: repair, rejection, injection ---------------------------------------------------
   const fake = (fn: (req: CompletionRequest, n: number) => string): ModelProvider => { let n = 0; return { id: 'fake', model: 'fake-1', live: false, async complete(req) { return { text: fn(req, ++n), provider: 'fake', model: 'fake-1', request_id: null, usage: null, latency_ms: 1 }; } }; };
@@ -358,6 +380,18 @@ async function partnerUnit() {
   const down = await partnerReply(base);
   ok('U-PAR5', 'A provider outage gives the fallback line, no throw', down.origin === 'fallback' && down.text.length > 0);
   overrideProvider('converse', null); resetBreakers();
+
+  {
+    // A refused request (a 4xx) must not count against the provider, or one bad setting pauses every learner.
+    resetBreakers();
+    const refusing: ModelProvider = { id: 'refusing', model: 'x', live: false, async complete() { throw new ProviderError('Provider returned HTTP 400', false); } };
+    for (let i = 0; i < 8; i++) await completeWithRetry({ task: 'assess_conv', template: 't', data: {}, temperature: 0, maxTokens: 10 } as never, refusing).catch(() => {});
+    const st = breakerState('refusing');
+    const flaky: ModelProvider = { id: 'flaky', model: 'x', live: false, async complete() { throw new ProviderError('Provider returned HTTP 503', true, 1); } };
+    for (let i = 0; i < 3; i++) await completeWithRetry({ task: 'assess_conv', template: 't', data: {}, temperature: 0, maxTokens: 10 } as never, flaky, 3).catch(() => {});
+    ok('U-BRK1', 'Refused requests (HTTP 400) never open the circuit breaker, but real outages (503) still do', st.failures === 0 && st.openUntil === 0 && breakerState('flaky').openUntil > Date.now());
+    resetBreakers();
+  }
 
   const mock = await partnerReply(base);
   ok('U-PAR6', 'The offline mock partner produces a valid live-path reply', mock.origin === 'live' && validateReply(mock.text, dir).length === 0, mock.text);
@@ -567,6 +601,27 @@ async function integration() {
   const rep = await assess.getReport(asha, sidA);
   const r = rep.report!;
   ok('I-ASS3', 'The job produces a ready report and the session is "reported"', rep.report_status === 'ready' && rep.state === 'reported' && r.status === 'ready' && r.dimensions!.length === 6);
+  {
+    // Sentence tips: a separate job after the report. Report first, tips later; a failure leaves the report untouched.
+    const done = await assess.getReport(asha, sidA);
+    const tl = done.report!.turn_tips ?? [];
+    const learnerTurns = (await svc.getSession(asha, sidA)).transcript.filter((t) => t.speaker === 'learner');
+    ok('I-TIP1', 'A ready report is followed by its sentence tips (a job of its own, after the report): stored, nothing still pending', done.report_status === 'ready' && done.report!.tips_state === 'ready' && tl.length > 0 && 'tips_pending' in done && done.tips_pending === false);
+    ok('I-TIP2', 'Each tip is the learner\'s exact words on a real learner turn, a different better version, a reason and a short why', tl.every((t) => learnerTurns.some((lt) => lt.sequence === t.sequence && containsWords(lt.text, t.quote)) && t.better !== t.quote && t.why.length > 4));
+    ok('I-TIP3', 'The tips do not change the report: it was already ready with its score', done.report!.result!.percent >= 0 && done.report!.dimensions!.length === 6);
+    // The tips step keeps failing (the report step works): the job gives up, tips are marked failed, the report stays.
+    const realMock = providerFor('assess_conv');
+    overrideProvider('assess_conv', { id: 'tipsdown', model: 'x', live: false, async complete(req) { if ('min_words_in_a_turn' in ((req.data.rules_json ?? {}) as object)) throw new ProviderError('down', false); return realMock.complete(req); } });
+    const sidT = await talk(vikram, 'CV_STUDY', GOOD);
+    await svc.finishSession(vikram, sidT);
+    for (let i = 0; i < 4; i++) { await sql`UPDATE rp.job SET run_after = now() WHERE kind = 'conv_evaluate' AND status = 'queued'`; await drainEval(); }
+    overrideProvider('assess_conv', null); resetBreakers();
+    const failedT = await assess.getReport(vikram, sidT);
+    ok('I-TIP4', 'When the tips cannot be made the report stays ready, the tips are marked failed and nothing waits', failedT.report_status === 'ready' && failedT.report!.tips_state === 'failed' && !failedT.report!.turn_tips && 'tips_pending' in failedT && failedT.tips_pending === false);
+    await tipsApi.generateTips(ops, sidT); await drainEval();
+    ok('I-TIP5', 'Operations can ask for the tips again, and they are made', (await assess.getReport(vikram, sidT)).report!.tips_state === 'ready');
+    ok('I-TIP6', 'A learner cannot ask for tips', (await throws(() => tipsApi.generateTips(asha, sidT)))?.status === 403);
+  }
   ok('I-ASS4', 'The score is a whole percent, a band, and every dimension is 1 to 5', Number.isInteger(r.result!.percent) && r.result!.percent >= 0 && r.result!.percent <= 100 && r.result!.band_label.length > 0 && r.dimensions!.every((d) => d.score >= 1 && d.score <= 5));
   const learnerText = (await svc.getSession(asha, sidA)).transcript.filter((t) => t.speaker === 'learner').map((t) => normalise(t.text)).join(' | ');
   ok('I-HAB5', 'The report carries the speaking habits (measured in code) and the new numbers', Array.isArray(r.habits) && typeof r.metrics.filler_per_100_words === 'number' && r.metrics.timed_turns !== undefined);
@@ -601,6 +656,8 @@ async function integration() {
   const sidD = await talk(asha, 'CV_CHALLENGE', GOOD.slice(0, 2));
   await svc.finishSession(asha, sidD); await drainEval();
   ok('I-THIN3', 'Two answers are too few (fewer than four learner turns)', (await assess.getReport(asha, sidD)).report_status === 'insufficient_evidence');
+  { const mine = await svc.listMySessions(asha); const row = mine.find((m) => m.session_id === sidD);
+    ok('I-LIST1', 'The learner list marks a report with no score as "insufficient" so it is not called ready', row?.report_state === 'insufficient' && mine.some((m) => m.report_state === null && m.state === 'reported')); }
   ok('I-THIN4', 'An unfinished conversation has no report yet', (await assess.getReport(asha, (await svc.startSession(asha, { topic_id: 'CV_CHALLENGE' })).session.session_id)).report_status === 'not_finished');
 
   // The owner's rule: no assessment before 3 minutes of talking, however much was said.

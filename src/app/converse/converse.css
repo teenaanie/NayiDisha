@@ -23,6 +23,7 @@
 .cv-bar > span { width:22px; height:8px; border-radius:2px; background: var(--surface-3); }
 .cv-bar > span.on { background: var(--accent); }
 .cv-quote { border-left: 3px solid var(--line-strong); margin: 6px 0; padding: 2px 10px; color: var(--ink-2); }
+.cv-tip { border-left: 3px solid var(--ok); margin: 6px 0; padding: 2px 10px; line-height: 1.4; }
 .cv-better { border-left: 3px solid var(--ok); margin: 6px 0; padding: 2px 10px; }
 .cv-chip { display:inline-block; padding:2px 8px; border-radius: 999px; background: var(--surface-2); font-size:.8rem; margin: 2px 4px 2px 0; }
 .cv-section + .cv-section { margin-top: 14px; }

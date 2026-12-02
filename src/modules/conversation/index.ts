@@ -13,3 +13,4 @@ export * from './content';
 export * from './controls';
 export * from './public';
 export * from './grading';
+export { generateTips, TIPS_PROMPT_VERSION } from './tips';
