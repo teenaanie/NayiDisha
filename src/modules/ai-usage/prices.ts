@@ -36,6 +36,8 @@ const DEFAULTS: Record<string, Price> = {
   'claude-haiku-4-5': { input: 1, output: 5 },
   // Gemini 3.5 Flash-Lite (generally available 21 Jul 2026): $0.30 in, $2.50 out (thinking tokens bill as output), $0.03 cached. Checked 1 Dec 2026.
   'gemini-3.5-flash-lite': { input: 0.3, output: 2.5, cachedInput: 0.03 },
+  // Gemini 3.1 Flash-Lite: $0.25 in, $1.50 out (thinking tokens bill as output), per Google's pricing page, read 2 Dec 2026.
+  'gemini-3.1-flash-lite': { input: 0.25, output: 1.5 },
   'gemini-2.5-flash-lite': { input: 0.1, output: 0.4 },
   'gemini-2.5-flash': { input: 0.3, output: 2.5 },
   // Prompts up to 200k tokens (training runs stay below that per call). Gemini 2.5 Pro is closed
