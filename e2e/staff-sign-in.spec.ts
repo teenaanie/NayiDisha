@@ -26,6 +26,15 @@ test('the main page shows only a sign-in; only listed people get in; the list is
   await expect(page.getByText('Multi-Industry Frontline Hiring Platform')).toHaveCount(0);   // nothing about operations before sign-in
   await expect(page.getByRole('link', { name: 'Conversation AI: click here' })).toHaveAttribute('href', '/practice');
 
+  // A clean sign-in screen: no sidebar, search, account menu or demo banner, here and on the other sign-in pages.
+  for (const path of ['/', '/sign-in', '/practice']) {
+    await page.goto(`${BASE}${path}`);
+    await expect(page.locator('.nd-sidebar')).toHaveCount(0);
+    await expect(page.locator('.nd-topbar')).toHaveCount(0);
+    await expect(page.locator('.demo-banner')).toHaveCount(0);
+  }
+  await page.goto(`${BASE}/`);
+
   // Not on the list: the same "code is on its way" answer, no email, and no code can work.
   await page.getByLabel('Your work email').fill(STRANGER);
   await page.getByRole('button', { name: 'Send me a code' }).click();
@@ -49,6 +58,8 @@ test('the main page shows only a sign-in; only listed people get in; the list is
   await page.getByLabel('Your code').fill(code);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'Multi-Industry Frontline Hiring Platform' })).toBeVisible({ timeout: 20_000 });
+
+  await expect(page.locator('.nd-sidebar')).toBeVisible();   // once signed in, the workspace menu is back
 
   // The list: add a colleague; you cannot switch yourself off; the last super admin is protected.
   await page.goto(`${BASE}/ops/staff`);
