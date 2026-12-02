@@ -58,3 +58,10 @@ To let people sign in with an email code, you need to do three things (nothing h
 3. Approve migration `029` (it only adds three tables) to run against production, after the code is deployed.
 
 Then, as operations, open **Conversations → Practice accounts** to set the default number of conversations (3), the daily cap on new sign-ups (200), and to add conversations for a person, switch someone off, or erase them. To test on your Mac: run the app with `MAIL_PROVIDER=outbox`, ask for a code at `/practice`, and read it from the `rp.mail_outbox` table (the email is not sent anywhere).
+
+## Part 4. Staff sign-in on the main page, sentence tips
+
+**Staff sign-in.** The main page (`/`) shows only a sign-in and a "Conversation AI: click here" button (to `/practice`). Staff enter their email and get a 6-digit code. Only addresses on the list can get in; anyone else sees the same "code on its way" message and no email is sent. The list is kept at **Operations, Staff access** (`/ops/staff`). Only a super admin can add, switch off or remove people, nobody can switch off or remove themselves, and the last super admin cannot be removed. Everyone listed has full administrator access, as the demo password gave. The first super admin is added by migration 030 (`teena.anie9@gmail.com`).
+It needs email to work in production: `MAIL_PROVIDER=resend`, `RESEND_API_KEY`, `MAIL_FROM` and `PRACTICE_SECRET` (the same settings as practice accounts). The old demo password page `/demo` is no longer linked; remove it only after one real code sign-in has worked in production, or an email problem would lock you out.
+
+**Sentence tips.** A short time after a report is ready, each answer that has a real problem shows "You said / Try" under it in the conversation history (learner, manager and operations see the same). Tips are made by a separate step, so the report is never held up; if they cannot be made the report is unchanged and Operations can press "Make the sentence tips" on the conversation. Every tip is checked in code: it quotes the learner's exact words, keeps their meaning and length, and is never a statement turned into a question.

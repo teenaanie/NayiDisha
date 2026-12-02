@@ -28,7 +28,7 @@ const routes: [string, RegExp, Handler][] = [
   ['GET', /^sessions\/([^/]+)\/report$/, async (a, m) => {
     const r = await conv.getReport(a, m[1]);
     // A report still being made is picked up again here, so a lost background run never leaves it pending for good.
-    if (r.report_status === 'pending') conv.runAssessmentsAfterResponse();
+    if (r.report_status === 'pending' || ('tips_pending' in r && r.tips_pending)) conv.runAssessmentsAfterResponse();
     return { body: r };
   }],
   ['GET', /^voice$/, async (a) => ({ body: await voice.voiceCaps(a) })],

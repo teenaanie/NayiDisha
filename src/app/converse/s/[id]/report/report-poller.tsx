@@ -19,3 +19,20 @@ export function ReportPoller({ id }: { id: string }) {
   }, [id, router]);
   return null;
 }
+
+/** Sentence tips arrive a little after the report: ask until they are there (or have failed), then refresh. */
+export function TipsPoller({ id }: { id: string }) {
+  const router = useRouter();
+  useEffect(() => {
+    let stopped = false;
+    const started = Date.now();
+    const tick = async () => {
+      if (stopped || Date.now() - started > 3 * 60_000) return;
+      try { const r = await call('GET', `sessions/${id}/report`); if (!r.data.tips_pending) { router.refresh(); return; } } catch { /* try again */ }
+      setTimeout(tick, 3000);
+    };
+    const t = setTimeout(tick, 2000);
+    return () => { stopped = true; clearTimeout(t); };
+  }, [id, router]);
+  return null;
+}

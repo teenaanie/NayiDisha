@@ -43,3 +43,11 @@ export function mockEvaluator(d: MockData): string {
   }] : [];
   return JSON.stringify({ dimensions, strengths, improvements, grammar_patterns: [], next_goal: 'Next time, give one example after each main point you make.' });
 }
+
+/** The offline tips step: one tip on the first long answer, built from its own words so it passes validation. Not a language model. */
+export function mockTips(d: { transcript_json: { ref: string; speaker: string; text: string; unreliable?: boolean }[]; rules_json: { min_words_in_a_turn: number } }): string {
+  const t = d.transcript_json.find((x) => x.speaker === 'learner' && !x.unreliable && wordCount(x.text) >= d.rules_json.min_words_in_a_turn);
+  if (!t) return JSON.stringify({ tips: [] });
+  const quote = firstWords(t.text, 8);
+  return JSON.stringify({ tips: [{ turn_ref: t.ref, quote, better: `${quote}, for example`, reason: 'More detail', why: 'Add a short example after your main point.' }] });
+}

@@ -233,6 +233,9 @@ export async function completeWithRetry(req: CompletionRequest, provider = resol
     }
     catch (e) {
       last = e;
+      // A request the provider refuses for good (a 4xx such as a bad setting) says nothing about its health, so it must not
+      // pause every other learner: on 1 Dec 2026 one such error made two unrelated conversations fail without a model call.
+      if (e instanceof ProviderError && !e.retryable) break;
       const s = breakerState(provider.id);
       const failures = s.failures + 1;
       breaker.set(provider.id, { failures, openUntil: failures >= BREAKER_THRESHOLD ? Date.now() + BREAKER_COOLDOWN_MS : 0 });

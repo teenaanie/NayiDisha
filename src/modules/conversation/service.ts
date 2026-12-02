@@ -229,11 +229,12 @@ export async function getSession(actor: Actor, id: string) {
 }
 
 export async function listMySessions(actor: Actor) {
-  const rows = await sql<{ id: string; topic_id: string; title: string; state: string; started_at: Date; elapsed_ms: string; learner_turn_count: number }[]>`
-    SELECT s.id, s.topic_id, v.bundle->'topic'->>'title' AS title, s.state, s.started_at, s.elapsed_ms, s.learner_turn_count
+  const rows = await sql<{ id: string; topic_id: string; title: string; state: string; started_at: Date; elapsed_ms: string; learner_turn_count: number; ev_status: string | null }[]>`
+    SELECT s.id, s.topic_id, v.bundle->'topic'->>'title' AS title, s.state, s.started_at, s.elapsed_ms, s.learner_turn_count, e.status AS ev_status
       FROM rp.conv_session s JOIN rp.conv_topic_version v ON v.id = s.topic_version_id AND v.tenant_id = s.tenant_id
+      LEFT JOIN LATERAL (SELECT status FROM rp.conv_evaluation WHERE session_id = s.id AND status IN ('succeeded','insufficient') ORDER BY attempt DESC LIMIT 1) e ON TRUE
      WHERE s.tenant_id = ${actor.tenant_id} AND s.learner_id = ${actor.user_id} ORDER BY s.started_at DESC LIMIT 50`;
-  return rows.map((r) => ({ session_id: r.id, topic_id: r.topic_id, topic_title: r.title, state: r.state, started_at: r.started_at, elapsed_ms: Number(r.elapsed_ms), learner_turn_count: r.learner_turn_count }));
+  return rows.map((r) => ({ session_id: r.id, topic_id: r.topic_id, topic_title: r.title, state: r.state, started_at: r.started_at, elapsed_ms: Number(r.elapsed_ms), learner_turn_count: r.learner_turn_count, report_state: r.state === 'reported' && r.ev_status === 'insufficient' ? 'insufficient' as const : null }));
 }
 
 export interface TurnInput { client_message_id: string; text: string; input_mode?: 'voice' | 'text'; speech_provider?: string; timing?: { delay_ms?: unknown; speak_ms?: unknown } }
@@ -371,6 +372,12 @@ export function runAssessmentsAfterResponse() {
 }
 
 // The handler lives in assess.ts, loaded on first use so this file never imports it at load time.
+// Sentence tips ride on the same job kind (the database only allows the kinds it knows) and are told apart by `tips_for`.
 registerHandler('conv_evaluate',
-  async (job) => (await import('./assess')).processEvaluate(job),
-  async (job, error) => (await import('./assess')).evaluationExhausted(job, error));
+  async (job) => job.payload.tips_for ? (await import('./tips')).processTips(job) : (await import('./assess')).processEvaluate(job),
+  async (job, error) => job.payload.tips_for ? (await import('./tips')).tipsExhausted(job) : (await import('./assess')).evaluationExhausted(job, error));
+/** A queued assessment waits for something to run it. Opening a list is such a moment: if one is waiting (or its lease ran out), run it now. */
+export async function nudgeWaitingAssessments(tenantId: string) {
+  const [w] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM rp.job WHERE tenant_id = ${tenantId} AND kind = 'conv_evaluate' AND ((status = 'queued' AND run_after <= now()) OR (status = 'running' AND lease_until < now()))`;
+  if (w?.n) runAssessmentsAfterResponse();
+}

@@ -2,7 +2,7 @@ import type { CompletionRequest } from './index';
 import { mockJudge } from '../evaluation/mock-judge';
 import { mockCoach } from '../coaching/mock-coach';
 import { mockPartner } from '../../conversation/mock-partner';
-import { mockEvaluator } from '../../conversation/mock-evaluator';
+import { mockEvaluator, mockTips } from '../../conversation/mock-evaluator';
 
 /**
  * The mock model. Deterministic, offline and clearly not a language model:
@@ -68,6 +68,6 @@ export async function mockComplete(req: CompletionRequest): Promise<string> {
     case 'converse':
       return mockPartner(req.data as never);
     case 'assess_conv':
-      return mockEvaluator(req.data as never);
+      return 'min_words_in_a_turn' in ((req.data.rules_json ?? {}) as object) ? mockTips(req.data as never) : mockEvaluator(req.data as never);
   }
 }

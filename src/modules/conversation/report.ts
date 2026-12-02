@@ -26,7 +26,13 @@ export interface Report {
   /** Fillers, repeats, pauses and pace: measured in code, never written by the model. Absent on reports made before this existed. */
   habits?: Habit[];
   notes: string[];
+  /** Sentence tips, made by a separate step after the report (absent until then, and for reports made before tips existed). */
+  turn_tips?: TurnTip[];
+  tips_state?: 'ready' | 'failed';
+  tips_prompt?: string;
 }
+/** A better way to say part of one learner answer. `sequence` is the turn it belongs to. */
+export interface TurnTip { sequence: number; quote: string; better: string; reason: 'Grammar' | 'Word choice' | 'Clearer' | 'More natural' | 'More detail'; why: string }
 export interface Habit { title: string; detail: string; tip: string; good?: boolean }
 
 const PUBLIC_METRICS = ['learner_turns', 'learner_words', 'words_per_turn', 'longest_turn_words', 'talk_share', 'unique_words', 'questions_asked', 'linkers_used', 'turns_over_15_words', 'subtopics_covered_count',
