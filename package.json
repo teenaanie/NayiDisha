@@ -19,6 +19,7 @@
     "test:roleplay": "tsx --env-file-if-exists=.env.local scripts/roleplay-tests.ts",
     "rp:contracts": "tsx scripts/roleplay-contracts.ts",
     "cv:seed": "tsx --env-file-if-exists=.env.local scripts/conversation-seed.ts",
+    "ht:seed": "tsx --env-file-if-exists=.env.local scripts/hindi-seed.ts",
     "test:conversation": "tsx --env-file-if-exists=.env.local scripts/conversation-tests.ts",
     "cv:eval": "tsx --env-file-if-exists=.env.local scripts/conversation-eval.ts",
     "cv:load": "tsx --env-file-if-exists=.env.local scripts/conversation-load.ts",

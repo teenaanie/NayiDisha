@@ -1,0 +1,20 @@
+/* Hindi Tutor: large, calm, child-friendly. Devanagari is shown big; Roman and English sit beneath it. */
+.ht-wrap{max-width:760px;margin:0 auto;padding:0 4px}
+.ht-head{text-align:center;margin:4px 0 20px}
+.ht-head h1{margin:0 0 4px}
+.ht-hindi{font-size:30px;line-height:1.35;font-weight:600;margin:0}
+.ht-roman{font-size:18px;color:var(--muted,#667);margin:2px 0}
+.ht-english{font-size:16px;margin:2px 0}
+.ht-card{border:1px solid var(--line,#dde);border-radius:14px;padding:16px;background:#fff;margin-bottom:12px}
+.ht-coach{background:#f3faf5;border-color:#bfe0c8}
+.ht-you{background:#f7f7fb;margin-left:24px}
+.ht-chip{display:inline-block;border:1px solid var(--line,#ccd);border-radius:999px;padding:8px 14px;margin:4px 6px 4px 0;background:#fff;cursor:pointer;font-size:18px}
+.ht-chip:hover{background:#eef6ff}
+.ht-big{font-size:18px;padding:12px 20px}
+.ht-timer{font-variant-numeric:tabular-nums;font-size:22px;font-weight:600}
+.ht-live{color:#b00;font-weight:600}
+.ht-label{display:inline-block;border-radius:999px;padding:2px 10px;font-size:14px;background:#eef;margin-left:6px}
+.ht-label.own{background:#dff3e4}.ht-label.hint{background:#fff1cc}.ht-label.model{background:#ffe2d6}.ht-label.none{background:#eee}
+.ht-note{border-left:3px solid #6aa;padding:4px 10px;margin:6px 0;background:#f7fcfc}
+.ht-table td,.ht-table th{padding:6px 8px;text-align:left;vertical-align:top}
+@media (max-width:520px){.ht-hindi{font-size:26px}.ht-you{margin-left:8px}}
