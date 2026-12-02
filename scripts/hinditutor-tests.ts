@@ -90,6 +90,7 @@ async function integration() {
   const { sql } = await import('../src/lib/db');
   const svc = await import('../src/modules/hinditutor/service');
   const access = await import('../src/modules/hinditutor/access');
+  const cost = await import('../src/modules/hinditutor/cost');
   const { seedRoleplay } = await import('../src/modules/roleplay/service/seed');
   const { actorFor } = await import('../src/modules/roleplay/service/context');
   const { drain } = await import('../src/modules/roleplay/service/jobs');
@@ -200,6 +201,43 @@ async function integration() {
   await svc.finishSession(A, s3.session.session_id);
   ok('I-HT30', 'A session with no answers at all is closed without a report', (await svc.getReport(A, s3.session.session_id)).report_status === 'none');
   ok('I-HT31', 'A bad client_message_id and an empty answer are refused or treated as no answer, never crash', (await throws(() => svc.submitTurn(A, sid2, { client_message_id: 'x', text: 'a' })))?.status === 400);
+
+  // ---- what it costs, and monitoring any conversation (operations) ----
+  const ins = (session: string | null, feature: string, model: string, o: { input?: number; output?: number; chars?: number; secs?: number; ok?: boolean; purpose?: string } = {}) =>
+    sql`INSERT INTO app.ai_usage (provider, model, feature, input_tokens, cached_tokens, output_tokens, characters, audio_seconds, ok, latency_ms, tenant_id, session_id, purpose)
+        VALUES ('x', ${model}, ${feature}, ${o.input ?? 0}, 0, ${o.output ?? 0}, ${o.chars ?? 0}, ${o.secs ?? 0}, ${o.ok ?? true}, 900, ${nd.id}, ${session}, ${o.purpose ?? 'live'})`;
+  const usd = (n: number) => n / (Number(process.env.AI_USD_INR) || 88);
+  await sql`DELETE FROM app.ai_usage WHERE feature LIKE 'hindi.%'`;
+  await ins(sid, 'hindi.tts', 'bulbul:v3', { chars: 1000 });                       // ₹3
+  await ins(sid, 'hindi.stt', 'saaras:v3', { secs: 3600 });                        // ₹30
+  await ins(sid, 'hindi.coach', 'gemini-3.1-flash-lite', { input: 1_000_000 });    // $0.25
+  await ins(sid, 'hindi.coach', 'gemini-3.1-flash-lite', { input: 5000, ok: false });   // a failed call costs nothing
+  await ins(sid, 'hindi.report', 'gemini-3.1-flash-lite', { output: 1_000_000, purpose: 'eval' });   // $1.50, a test: kept apart
+  await ins(sid, 'hindi.report', 'some-new-model', { input: 1000 });               // no price
+  await ins(sid2, 'hindi.tts', 'bulbul:v3', { chars: 2000 });
+  const sc = await cost.sessionCost(ops, sid);
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+  ok('I-HT34', 'Cost per call: every AI call of one conversation is listed with its own cost (speech in rupees, models in dollars), failed calls cost nothing, a call with no price is flagged', sc.calls.length === 6 && near(sc.calls.find((c) => c.feature === 'hindi.tts')!.cost_usd!, usd(3)) && near(sc.calls.find((c) => c.feature === 'hindi.stt')!.cost_usd!, usd(30)) && near(sc.calls.find((c) => c.model === 'gemini-3.1-flash-lite' && c.ok && c.feature === 'hindi.coach')!.cost_usd!, 0.25) && sc.failed_calls === 1 && sc.unpriced_calls === 1);
+  ok('I-HT35', 'Live spend is kept apart from tests and re-runs', near(sc.live_cost_usd, usd(33) + 0.25) && near(sc.other_cost_usd, 1.5));
+  const ov = await cost.costOverview(ops, 30);
+  ok('I-HT36', 'The overview totals live spend, cost per conversation and per call, by kind and by day', near(ov.live_cost_usd, usd(33) + 0.25 + usd(6)) && ov.conversations_with_cost === 2 && near(ov.cost_per_conversation_usd!, ov.live_cost_usd / 2) && ov.by_feature.some((l) => l.feature === 'hindi.tts' && l.calls === 2) && ov.by_day.length === 1 && ov.unpriced_calls === 1);
+  const bySession = await cost.costBySession(ops, [sid, sid2]);
+  ok('I-HT37', 'Each conversation in the list shows its live cost', near(bySession.get(sid)!, usd(33) + 0.25) && near(bySession.get(sid2)!, usd(6)));
+  ok('I-HT38', 'Only operations can read cost; a parent or learner cannot', (await throws(() => cost.sessionCost(asha, sid)))?.status === 403 && (await throws(() => cost.costOverview(asha)))?.status === 403 && (await throws(() => cost.costBySession(asha, [sid])))?.status === 403);
+  const live = await svc.startSession(B, { child_id: (await svc.addChild(B, { name: 'Meera' })).id });
+  await svc.submitTurn(B, live.session.session_id, { client_message_id: 'm-turn-0001', text: 'मीरा', input_mode: 'voice', speech_provider: 'sarvam:saaras_v3' });
+  const mon = await svc.operatorSession(ops, live.session.session_id);
+  ok('I-HT39', 'Operations can monitor a conversation that is still going on, from any parent, with the step, how the coach asked and how it went', mon.state === 'active' && mon.parent_email === PB && mon.child === 'Meera' && mon.turns.length === 3 && mon.turns[1].outcome === 'full' && mon.turns[1].speech_provider === 'sarvam:saaras_v3' && mon.turns[2].rung === 'ask' && mon.report === null);
+  const fin2 = await svc.operatorSession(ops, sid);
+  ok('I-HT40', 'A finished conversation shows its report too', fin2.state === 'completed' && fin2.report?.progress.length === 4 && fin2.turns.length === turnsBefore);
+  ok('I-HT41', 'Monitoring is recorded in the audit log, and a parent or learner cannot monitor anyone', (await sql`SELECT 1 FROM rp.audit_event WHERE action = 'ht.session.monitored' AND subject_id = ${sid}`).length >= 1 && (await throws(() => svc.operatorSession(asha, sid)))?.status === 403 && (await throws(() => svc.operatorSession(ops, 'not-a-uuid')))?.status === 404);
+  await sql`DELETE FROM app.ai_usage WHERE feature LIKE 'hindi.%'`;
+
+  // ---- identity does not depend on the secret that made the stored hash ----
+  await sql`INSERT INTO rp.ht_parent (tenant_id, email, email_hash, name) VALUES (${nd.id}, 'hash.test@example.com', 'a-hash-made-with-some-other-secret', 'Hash Test')`;
+  await access.requestParentCode({ email: 'hash.test@example.com' });
+  const hv = await access.verifyParentCode({ email: 'hash.test@example.com', code: await codeFor('hash.test@example.com') });
+  ok('I-HT42', 'A parent added from outside the app (a different secret made the stored hash) can still sign in and is recognised', !!(await access.contextForParent(hv.parent_id)));
 
   // ---- keeping data under her control ----
   const before = (await sql`SELECT 1 FROM rp.ht_turn t JOIN rp.ht_session s ON s.id = t.session_id WHERE s.child_id = ${kid.id}`).length;

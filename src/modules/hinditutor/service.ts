@@ -337,6 +337,28 @@ export function runReportsAfterResponse() {
   try { after(() => drain({ kinds: ['ht_report'], budgetMs: 25_000 }).catch(() => {})); } catch { /* no request context (a script or a test) */ }
 }
 
+/** Operations: one conversation in full, live or finished, with how each step went. Reading it is recorded in the audit log. */
+export async function operatorSession(actor: Actor, id: string) {
+  requireRole(actor, 'operator');
+  if (!UUID.test(id)) throw notFound('Session');
+  const [s] = await sql<(HtSessionRow & { child: string; interests: string | null; parent_email: string; parent_name: string | null })[]>`
+    SELECT s.*, c.display_name AS child, c.interests, p.email AS parent_email, p.name AS parent_name
+      FROM rp.ht_session s JOIN rp.ht_child c ON c.id = s.child_id JOIN rp.ht_parent p ON p.id = s.parent_id WHERE s.id = ${id} AND s.tenant_id = ${actor.tenant_id}`;
+  if (!s) throw notFound('Session');
+  const pack = await packOf(s);
+  const turns = await sql<(HtTurnRow & { speech_provider: string | null })[]>`SELECT id, sequence, speaker, text, coach, input_mode, step_id, rung, outcome, speech_provider, elapsed_ms, created_at FROM rp.ht_turn WHERE session_id = ${s.id} ORDER BY sequence`;
+  const [r] = await sql<{ report: HtReport; enriched: boolean }[]>`SELECT report, enriched FROM rp.ht_report WHERE session_id = ${s.id}`;
+  await audit(actor, 'ht.session.monitored', 'ht_session', s.id, { state: s.state });
+  const elapsed = s.state === 'active' ? Date.now() - new Date(s.started_at).getTime() : Number(s.elapsed_ms);
+  return {
+    session_id: s.id, state: s.state, day: s.day, title: pack.pack.title, child: s.child, interests: s.interests, parent_email: s.parent_email, parent_name: s.parent_name,
+    started_at: s.started_at, completed_at: s.completed_at, last_activity_at: s.last_activity_at, elapsed_ms: elapsed, prompt_version: s.prompt_version, engine_version: s.engine_version,
+    steps: pack.steps.map((x) => ({ id: x.id, kind: x.kind })), director: { step: s.director.step, rung: s.director.rung, help_asked: s.director.help_asked, over: s.director.over },
+    turns: turns.map((t) => ({ turn_id: t.id, sequence: t.sequence, speaker: t.speaker, text: t.text, coach: t.coach, input_mode: t.input_mode, step_id: t.step_id, rung: t.rung, outcome: t.outcome, speech_provider: t.speech_provider, elapsed_ms: Number(t.elapsed_ms) })),
+    report: r?.report ?? null, wording_polished: r?.enriched ?? false,
+  };
+}
+
 /** Operations: every session, newest first. */
 export async function listAllSessions(actor: Actor, limit = 50) {
   requireRole(actor, 'operator');
