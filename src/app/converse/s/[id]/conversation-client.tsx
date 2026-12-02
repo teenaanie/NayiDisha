@@ -73,6 +73,8 @@ export function ConversationClient({ initial, caps }: { initial: Session; caps: 
     // A pause of about two seconds after speaking ends the answer; no button is needed. Maya's voice is a woman's.
     autoStopMs: SILENCE_MS, noSpeechMs: NO_SPEECH_MS - 2000, femaleVoice: true,
     onSpeech: () => { const t = Date.now(); if (firstWordAt.current === null) firstWordAt.current = t; lastWordAt.current = t; },
+    // How each spoken reply went on this phone, for the team (no words, no personal data): played, blocked, stuck or failed.
+    onPlayback: (outcome, via) => { void call('POST', `sessions/${initial.session_id}/audio`, { outcome, via }).catch(() => {}); },
   });
   const voiceRef = useRef(voice); voiceRef.current = voice;
 
@@ -141,6 +143,7 @@ export function ConversationClient({ initial, caps }: { initial: Session; caps: 
   submitRef.current = submit;
 
   const begin = async () => {
+    voiceRef.current.unlockAudio();   // from the tap itself, so a phone lets Maya's later replies play
     setStarted(true);
     const last = [...sRef.current.transcript].reverse().find((t) => t.speaker === 'partner');
     if (last) await speakThenListen(last);
@@ -200,7 +203,7 @@ export function ConversationClient({ initial, caps }: { initial: Session; caps: 
       </div> : <div className="cv-stage">
         <p className="cv-state" role="status">{status}</p>
         {mode === 'voice' && mounted && voice.supported && voice.listening && <span className="cv-live-dot" aria-hidden="true">● Listening</span>}
-        {mode === 'voice' && mounted && voice.supported && !voice.listening && canTalk && <button type="button" className="btn btn-sm" onClick={() => { setAuto(true); void listen(); }}>Listen again</button>}
+        {mode === 'voice' && mounted && voice.supported && !voice.listening && canTalk && <button type="button" className="btn btn-sm" onClick={() => { voiceRef.current.unlockAudio(); setAuto(true); void listen(); }}>Listen again</button>}
       </div>}
       {started && <div className="cv-finish">
         {confirmFinish && <div className="note warn mb" role="alert">You have given only {answers} answer{answers === 1 ? '' : 's'}. With fewer than {MIN_ANSWERS}, the report has measurements but no score. <div className="btnrow mt"><button className="btn btn-sm btn-primary" onClick={finish}>Finish anyway</button><button className="btn btn-sm" onClick={() => setConfirmFinish(false)}>Keep talking</button></div></div>}
@@ -208,6 +211,7 @@ export function ConversationClient({ initial, caps }: { initial: Session; caps: 
         <span className="small muted"> {over ? `${partner} has said goodbye.` : 'End the conversation whenever you are ready.'}</span>
       </div>}
 
+      {started && voice.audioBlocked && <div className="note warn mb" role="status">Your phone did not play {partner}&apos;s voice, so read her reply above. <button type="button" className="btn btn-sm btn-primary" onClick={() => { voiceRef.current.unlockAudio(); const last = [...sRef.current.transcript].reverse().find((t) => t.speaker === 'partner'); if (last) void voiceRef.current.say(last.turn_id, last.text, true); }}>Tap to hear {partner}</button></div>}
       {notice && <p role="status" className="small">{notice}</p>}
       {voice.error && <p role="alert" className="small">{voice.error}</p>}
       {error && <div role="alert" className="note warn mt">{error} {retry && <button className="btn btn-sm" onClick={() => submit(retry.text, retry.inputMode, retry.provider, retry)}>Send again</button>}</div>}

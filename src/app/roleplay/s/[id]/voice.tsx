@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiFailure } from '../../api';
 import { createVad, MIN_SPEECH_MS } from './vad';
+import { playOn, unlockPlayer, type PlayOutcome } from './play-audio';
 
 /**
  * Voice for the practice screen.
@@ -68,7 +69,9 @@ async function toWav16kMono(blob: Blob): Promise<Blob | null> {
  * recording by itself, and a recording with no speech in it is never sent for transcription (a recogniser given silence or room noise
  * can invent sentences). `opts.onSpeech` is called for each moment of speech heard, so a screen can time the answer.
  */
-export interface VoiceOptions { autoStopMs?: number; noSpeechMs?: number; onSpeech?: () => void; femaleVoice?: boolean }
+export interface VoiceOptions { autoStopMs?: number; noSpeechMs?: number; onSpeech?: () => void; femaleVoice?: boolean;
+  /** Told how each spoken reply went (played, blocked by the phone, stuck, failed), so a screen can report it. */
+  onPlayback?: (outcome: PlayOutcome, via: 'server' | 'browser') => void }
 const FEMALE_VOICE = /female|woman|zira|samantha|heera|veena|kalpana|neerja|karen|moira|tessa|susan|hazel|aria|jenny|sonia|libby|victoria|fiona|allison|ava/i;
 const pickFemale = (lang: string) => { const v = window.speechSynthesis.getVoices().filter((x) => FEMALE_VOICE.test(x.name)); return v.find((x) => x.lang.replace('_', '-') === lang) ?? v.find((x) => x.lang.startsWith(lang.slice(0, 2))) ?? null; };
 export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: string, meta: VoiceMeta | null) => void, base = 'v1', opts: VoiceOptions = {}) {
@@ -84,6 +87,14 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
   const rec = useRef<Recognition | null>(null);
   const stopRecording = useRef<(() => void) | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
+  const [audioBlocked, setAudioBlocked] = useState(false);
+  /** One player for every reply: a phone lets a player that a tap has started keep playing, but blocks a new one made later. */
+  const player = () => (audio.current ??= new Audio());
+  /** Call straight from a tap (before any await) so the replies that follow may be heard. */
+  const unlockAudio = () => {
+    void unlockPlayer(player());
+    try { if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } } catch { /* no browser voice */ }
+  };
 
   const supported = caps.recognition === 'server'
     ? typeof window !== 'undefined' && !!navigator.mediaDevices && typeof MediaRecorder !== 'undefined'
@@ -267,16 +278,15 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
     if (!readAloud && !onRequest) return;
     const mine = ++sayId.current;   // a newer request (or Stop) ends the sentences still queued from this one
     if (caps.speech === 'server') {
-      try {
-        const r = await api('POST', `sessions/${sessionId}/speech`, { turn_id: turnId }, { base });
-        audio.current?.pause();
-        const a = new Audio(`data:audio/wav;base64,${r.data.audio_base64}`);
-        audio.current = a;
-        const ended = new Promise<void>((resolve) => { a.onended = () => resolve(); a.onerror = () => resolve(); setTimeout(resolve, 90_000); });
-        await a.play();
-        await ended;
-        return;
-      } catch { /* fall back to the browser voice */ }
+      let wav: string | null = null;
+      try { wav = (await api('POST', `sessions/${sessionId}/speech`, { turn_id: turnId }, { base })).data.audio_base64; } catch { /* fall back to the browser voice */ }
+      if (wav && sayId.current === mine) {
+        const out = await playOn(player(), `data:audio/wav;base64,${wav}`, { estimateMs: Math.max(3000, text.length * 90) });
+        optsRef.current.onPlayback?.(out, 'server');
+        if (out === 'played') { setAudioBlocked(false); return; }
+        // The phone refused or stalled: the text is on the screen and a button offers to play it from a tap, so go on.
+        if (out === 'blocked' || out === 'timeout') { setAudioBlocked(true); return; }
+      }
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       // One sentence at a time: phones (Chrome on Android especially) can stop a long utterance after its first sentence or two.
@@ -292,10 +302,11 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
           window.speechSynthesis.speak(u);
         });
       }
+      if (sayId.current === mine) optsRef.current.onPlayback?.('played', 'browser');
     }
   };
 
-  return { consent, grant, supported, listening, working, error, start, stop, readAloud, setReadAloud, say, secondsLeft, previewing };
+  return { consent, grant, supported, listening, working, error, start, stop, readAloud, setReadAloud, say, secondsLeft, previewing, audioBlocked, unlockAudio };
 }
 
 export function VoiceConsent({ notice, onAllow, onDecline }: { notice: string; onAllow: () => void; onDecline: () => void }) {

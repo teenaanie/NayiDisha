@@ -40,6 +40,7 @@ const routes: [string, RegExp, Handler][] = [
     if (!(audio instanceof Blob)) throw new ApiError(400, 'NO_AUDIO', 'No recording was received.');
     return { body: await voice.transcribe(a, m[1], audio) };
   }],
+  ['POST', /^sessions\/([^/]+)\/audio$/, async (a, m, req, body) => ({ body: await voice.reportAudio(a, m[1], body ?? {}, req.headers.get('user-agent')) })],
   ['POST', /^sessions\/([^/]+)\/speech$/, async (a, m, _r, body) => ({ body: await voice.speak(a, m[1], String(body?.turn_id ?? '')) })],
 ];
 
