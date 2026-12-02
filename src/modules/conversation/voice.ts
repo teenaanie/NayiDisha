@@ -77,3 +77,22 @@ export async function speak(actor: Actor, sessionId: string, turnId: string) {
     throw new ApiError(502, 'SPEECH_FAILED', 'The reply could not be read aloud.', true);
   }
 }
+
+const OUTCOMES = ['played', 'blocked', 'timeout', 'error'];
+const VIA = ['server', 'browser'];
+
+/** The kind of phone or computer, from the browser's own description: only a few fixed labels are ever stored. */
+export function deviceKind(userAgent: string | null): string {
+  const ua = userAgent ?? '';
+  const system = /iPhone|iPad|iPod/i.test(ua) ? 'ios' : /Android/i.test(ua) ? 'android' : 'computer';
+  const browser = /CriOS|EdgiOS|FxiOS/i.test(ua) ? (/FxiOS/i.test(ua) ? 'firefox' : 'chrome') : /Edg\//i.test(ua) ? 'edge' : /Chrome|Chromium/i.test(ua) ? 'chrome' : /Safari/i.test(ua) ? 'safari' : /Firefox/i.test(ua) ? 'firefox' : 'other';
+  return `${system}_${browser}`;
+}
+
+/** How a spoken reply went on the learner's device. Stored as a count with fixed labels only, so it holds no words. */
+export async function reportAudio(actor: Actor, sessionId: string, body: { outcome?: unknown; via?: unknown }, userAgent: string | null) {
+  const { s } = await loadSession(actor, sessionId);
+  if (typeof body?.outcome !== 'string' || !OUTCOMES.includes(body.outcome) || typeof body?.via !== 'string' || !VIA.includes(body.via)) throw new ApiError(400, 'BAD_REPORT', 'Unknown playback report.');
+  await metric('conv_audio', 1, { outcome: body.outcome, via: body.via, device: deviceKind(userAgent) }, s.tenant_id);
+  return { ok: true };
+}

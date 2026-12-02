@@ -21,6 +21,8 @@ import { mockEvaluator } from '../src/modules/conversation/mock-evaluator';
 import { buildReport, insufficientReport, speakingHabits } from '../src/modules/conversation/report';
 import { createVad } from '../src/app/roleplay/s/[id]/vad';
 import { joinWavs, partnerSpeaker } from '../src/modules/adapters/sarvam';
+import { playOn, silentWavDataUrl, unlockPlayer } from '../src/app/roleplay/s/[id]/play-audio';
+import { deviceKind } from '../src/modules/conversation/voice';
 import * as pub from '../src/modules/conversation/public';
 import { mailMode } from '../src/modules/conversation/mail';
 import { cleanTiming } from '../src/modules/conversation/service';
@@ -214,6 +216,37 @@ const GOOD = [
 ];
 
 async function unit2() {
+  // ---- playing Maya's voice on a phone: a blocked or stuck player must end the wait, never freeze the conversation ---------------------
+  {
+    type Mode = 'ok' | 'blocked' | 'hangs' | 'never_ends' | 'errors';
+    const fake = (mode: Mode, duration = 0.05) => {
+      const a = { src: '', duration, onended: null as (() => void) | null, onerror: null as (() => void) | null, paused: 0,
+        play() {
+          if (mode === 'blocked') return Promise.reject(Object.assign(new Error('blocked'), { name: 'NotAllowedError' }));
+          if (mode === 'hangs') return new Promise<void>(() => {});
+          if (mode === 'errors') { setTimeout(() => a.onerror?.(), 5); return Promise.resolve(); }
+          if (mode === 'ok') setTimeout(() => a.onended?.(), duration * 1000);
+          return Promise.resolve();
+        },
+        pause() { a.paused++; } };
+      return a;
+    };
+    const fast = { startMs: 60, slackMs: 60, estimateMs: 50 };
+    const t0 = Date.now();
+    ok('U-PLAY1', 'A reply that plays to the end is reported as played', (await playOn(fake('ok'), 'data:x', fast)) === 'played');
+    ok('U-PLAY2', 'A phone that refuses to start the sound is reported as blocked, at once', (await playOn(fake('blocked'), 'data:x', fast)) === 'blocked');
+    const stuck = fake('hangs'); const t1 = Date.now();
+    const stuckOut = await playOn(stuck, 'data:x', fast);
+    ok('U-PLAY3', 'A player whose play() never answers ends the wait after the start deadline (the endless wait) and is stopped', stuckOut === 'timeout' && Date.now() - t1 < 1000 && stuck.paused >= 2, `${stuckOut} ${Date.now() - t1}ms`);
+    const t2 = Date.now();
+    ok('U-PLAY4', 'A player that starts but never reaches the end is given up on shortly after the length of the sound', (await playOn(fake('never_ends', 0.05), 'data:x', fast)) === 'timeout' && Date.now() - t2 < 1000);
+    ok('U-PLAY5', 'A broken audio file is reported as an error, so the browser voice can take over', (await playOn(fake('errors'), 'data:x', fast)) === 'error');
+    ok('U-PLAY6', 'Unlocking from a tap says whether the phone allowed it, and never throws or hangs', (await unlockPlayer(fake('ok'), { startMs: 60 })) === true && (await unlockPlayer(fake('blocked'))) === false && (await unlockPlayer(fake('hangs'), { startMs: 60 })) === false);
+    ok('U-PLAY7', 'The silent clip used for unlocking is a real WAV', Buffer.from(silentWavDataUrl().split(',')[1], 'base64').toString('ascii', 0, 4) === 'RIFF' && silentWavDataUrl().startsWith('data:audio/wav;base64,'));
+    ok('U-PLAY8', 'The playback tests finish quickly (no real waits of seconds)', Date.now() - t0 < 4000, `${Date.now() - t0}ms`);
+    const ua = { iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1', iosChrome: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0 Mobile/15E148 Safari/604.1', android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36', mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15' };
+    ok('U-PLAY9', 'The device label is one of a few fixed words (no raw browser text is stored)', deviceKind(ua.iphone) === 'ios_safari' && deviceKind(ua.iosChrome) === 'ios_chrome' && deviceKind(ua.android) === 'android_chrome' && deviceKind(ua.mac) === 'computer_safari' && deviceKind(null) === 'computer_other', [ua.iphone, ua.iosChrome, ua.android, ua.mac, ''].map(deviceKind).join(','));
+  }
   // ---- reasoning effort sent to Gemini 3: "none" is a 400 there ---------------------------------------------------------------------
   {
     const sent: Record<string, unknown>[] = []; const realFetch = globalThis.fetch;
@@ -768,6 +801,14 @@ async function integration() {
     const spoken = await voiceSvc.speak(asha, sidV, partnerTurn.turn_id);
     ok('I-VOI8', 'The partner\'s line can be read aloud', spoken.audio_base64.length > 0 && spoken.format === 'wav');
     ok('I-VOI9', 'Only the partner\'s own words can be spoken, not the learner\'s, and a bad id is a 404', (await throws(() => voiceSvc.speak(asha, sidV, learnerTurn.turn_id)))?.status === 404 && (await throws(() => voiceSvc.speak(asha, sidV, 'nope')))?.status === 404);
+
+    // How a reply played on the learner's device: counted with fixed labels only, for the owner's own session.
+    await sql`DELETE FROM rp.metric_event WHERE name = 'conv_audio'`;
+    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+    await voiceSvc.reportAudio(asha, sidV, { outcome: 'blocked', via: 'server' }, iphone);
+    const [aud] = await sql<{ n: number; tags: Record<string, string> }[]>`SELECT count(*)::int n, max(tags::text)::jsonb AS tags FROM rp.metric_event WHERE name = 'conv_audio'`;
+    ok('I-AUD1', 'A playback report is stored as a count with fixed labels (outcome, how it was spoken, device) and no words', aud.n === 1 && aud.tags.outcome === 'blocked' && aud.tags.via === 'server' && aud.tags.device === 'ios_safari' && Object.keys(aud.tags).length === 3, JSON.stringify(aud));
+    ok('I-AUD2', 'An unknown outcome is refused, and another learner cannot report on this conversation', (await throws(() => voiceSvc.reportAudio(asha, sidV, { outcome: 'free text from the page', via: 'server' }, iphone)))?.status === 400 && (await throws(() => voiceSvc.reportAudio(vikram, sidV, { outcome: 'played', via: 'server' }, iphone)))?.status === 404);
 
     const ctlV = await import('../src/modules/conversation/controls');
     await ctlV.setPaused(ops, true, 'speech check');
