@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { sql } from '@/lib/db';
 import { fmtDateTime } from '@/lib/clock';
 import {WorkspaceShell} from './workspace-shell';
+import {isCleanScreen} from './clean-screen';
 import {identity} from '@/lib/auth';
 import {headers} from 'next/headers';
 import './ops/operations.css';
@@ -37,7 +38,8 @@ export default async function RootLayout({children}:{children:React.ReactNode}) 
   // middleware.ts puts the pathname on every request so a server component can
   // branch on it. The standalone applicant journey shows no demo clock banner —
   // a job seeker is not an audience for the demo controls.
-  const standalone=(await headers()).get('x-page-path')?.startsWith('/apply')??false;
+  const pagePath=(await headers()).get('x-page-path')??'';
+  const standalone=pagePath.startsWith('/apply')||isCleanScreen(pagePath,viewer?.role||null);
   return (
     <html lang="en" data-theme="light">
       <body className="nd-theme">
