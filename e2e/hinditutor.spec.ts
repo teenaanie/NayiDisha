@@ -55,10 +55,12 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 }
 
 test('operations list the parents; only a listed parent gets a code; the sign-in screen is clean', async ({ admin, browser }) => {
-  await admin.goto('/ops/hinditutor');
-  await expect(admin.getByRole('heading', { name: 'Hindi Tutor' })).toBeVisible();
+  await admin.goto('/ops/hinditutor/parents');
+  await expect(admin.getByRole('heading', { name: 'Hindi Tutor: parents' })).toBeVisible();
   for (const email of [PARENT, OTHER]) { await admin.getByLabel("Parent's email").fill(email); await admin.getByRole('button', { name: 'Add to the list' }).click(); await expect(admin.getByRole('cell', { name: email })).toBeVisible(); }
   // The seven days from the document are published as the course.
+  await admin.getByRole('link', { name: 'Lessons' }).click();
+  await expect(admin.getByRole('heading', { name: 'Hindi Tutor: lessons' })).toBeVisible();
   for (const t of ['Say hello and introduce yourself', 'Say how you feel', 'Talk about things she likes', 'Ask for something politely', 'Talk about school', 'Ask for help when she does not understand', 'Bring the week together']) await expect(admin.getByRole('cell', { name: t }).first()).toBeVisible();
 
   const ctx = await browser.newContext(); const page = await ctx.newPage();
@@ -75,7 +77,7 @@ test('operations list the parents; only a listed parent gets a code; the sign-in
   await ctx.close();
 });
 
-test('a parent signs in, adds a child, and she completes day 1 with a report and a note under each line', async ({ browser }) => {
+test('a parent signs in, adds a child, and she completes day 1 with a report and a note under each line', async ({ browser, admin }) => {
   const ctx = await browser.newContext(); await ctx.addInitScript(QUICK_SPEECH);
   const page = await ctx.newPage();
   await signIn(page, PARENT);
@@ -100,6 +102,7 @@ test('a parent signs in, adds a child, and she completes day 1 with a report and
   await expect(page.locator('.ht-coach').first()).toContainText('Namaste! Main Didi hoon');
   await expect(page.locator('.ht-coach').first()).toContainText('Hello! I am Didi');
   await page.getByRole('button', { name: 'Start talking' }).click();
+  const sessionId = page.url().split('/').pop()!;
   const say = async (text: string, replies: number) => {
     await page.getByLabel(/Type your answer/).fill(text);
     await page.getByRole('button', { name: 'Send' }).click();
@@ -142,8 +145,30 @@ test('a parent signs in, adds a child, and she completes day 1 with a report and
   await expect(op.getByRole('heading', { name: 'Report not found' })).toBeVisible();
   await other.close();
 
+  // Operations: the conversation is on the overview, can be opened (it was still live a moment ago), and shows cost call by call.
+  await db(async (sql) => {
+    const [t] = await sql<{ id: string }[]>`SELECT id FROM rp.tenant WHERE slug = 'nayidisha'`;
+    for (const [feature, model, chars, secs, inp] of [['hindi.tts', 'bulbul:v3', 1000, 0, 0], ['hindi.stt', 'saaras:v3', 0, 3600, 0], ['hindi.coach', 'gemini-3.1-flash-lite', 0, 0, 1_000_000]] as const)
+      await sql`INSERT INTO app.ai_usage (provider, model, feature, input_tokens, cached_tokens, output_tokens, characters, audio_seconds, ok, latency_ms, tenant_id, session_id, purpose) VALUES ('x', ${model}, ${feature}, ${inp}, 0, 0, ${chars}, ${secs}, true, 800, ${t.id}, ${sessionId}, 'live')`;
+  });
+  await admin.goto('/ops/hinditutor');
+  await expect(admin.getByRole('row', { name: /Priya.*ht\.parent@example\.com.*Finished/ })).toBeVisible();
+  await expect(admin.getByText('Per AI call')).toBeVisible();
+  await admin.getByRole('row', { name: /Priya.*Finished/ }).getByRole('link', { name: 'Open' }).click();
+  await expect(admin.getByRole('heading', { name: /Priya · Day 1/ })).toBeVisible();
+  await expect(admin.getByRole('table', { name: 'Transcript' })).toContainText('मेरा नाम प्रिया है');
+  await expect(admin.getByRole('table', { name: 'Transcript' })).toContainText('full answer');
+  await expect(admin.getByRole('table', { name: 'Transcript' })).toContainText('no relevant answer');   // "hmm": measured, not guessed
+  await expect(admin.getByRole('heading', { name: 'What it cost' })).toBeVisible();
+  await expect(admin.getByRole('cell', { name: 'Coach voice' })).toBeVisible();
+  await expect(admin.getByRole('cell', { name: 'Speech to text' })).toBeVisible();
+  await expect(admin.getByText('Average per call')).toBeVisible();
+  await admin.getByRole('link', { name: 'Cost', exact: true }).click();
+  await expect(admin.getByRole('heading', { name: 'Hindi Tutor: cost' })).toBeVisible();
+  await expect(admin.getByRole('row', { name: /Coach voice/ })).toBeVisible();
+
   // A signed-in parent is nobody on the operations pages: the list of parents is not shown.
-  await page.goto(`${BASE}/ops/hinditutor`);
+  await page.goto(`${BASE}/ops/hinditutor/parents`);
   await expect(page.getByText('Parents who can sign in')).toHaveCount(0);
   await expect(page.getByText(OTHER)).toHaveCount(0);
   await ctx.close();

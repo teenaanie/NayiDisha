@@ -74,12 +74,12 @@ export async function verifyParentCode(input: { email: unknown; code: unknown })
   if (!same(row.code_hash, mac('ht-code', `${eh}:${code}`))) { await sql`UPDATE rp.ht_login_code SET attempts = attempts + 1 WHERE id = ${row.id}`; throw BAD(); }
   const [used] = await sql<{ id: string }[]>`UPDATE rp.ht_login_code SET used_at = now() WHERE id = ${row.id} AND used_at IS NULL RETURNING id`;
   if (!used) throw BAD();
-  const [p] = await sql<{ id: string; status: string; user_id: string | null; name: string | null }[]>`SELECT id, status, user_id, name FROM rp.ht_parent WHERE tenant_id = ${tid} AND email = ${email}`;
+  const [p] = await sql<{ id: string; status: string; user_id: string | null; name: string | null; email_hash: string }[]>`SELECT id, status, user_id, name, email_hash FROM rp.ht_parent WHERE tenant_id = ${tid} AND email = ${email}`;
   if (!p || p.status !== 'active') throw BAD();
   if (!p.user_id) {
     const display = p.name || email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 40) || 'Parent';
     await sql.begin(async (tx) => {
-      const [u] = await tx<{ id: string }[]>`INSERT INTO rp.app_user (tenant_id, subject, display_name) VALUES (${tid}, ${`ht:${eh}`}, ${display}) ON CONFLICT (tenant_id, subject) DO UPDATE SET display_name = rp.app_user.display_name RETURNING id`;
+      const [u] = await tx<{ id: string }[]>`INSERT INTO rp.app_user (tenant_id, subject, display_name) VALUES (${tid}, ${`ht:${p.email_hash}`}, ${display}) ON CONFLICT (tenant_id, subject) DO UPDATE SET display_name = rp.app_user.display_name RETURNING id`;
       await tx`INSERT INTO rp.membership (tenant_id, user_id, role) VALUES (${tid}, ${u.id}, 'learner') ON CONFLICT DO NOTHING`;
       await tx`UPDATE rp.ht_parent SET user_id = ${u.id} WHERE id = ${p.id}`;
     });
