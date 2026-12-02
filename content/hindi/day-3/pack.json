@@ -1,0 +1,273 @@
+{
+  "pack": {
+    "id": "HT_D3",
+    "version": "1.0.0",
+    "day": 3,
+    "title": "Talk about things she likes",
+    "goal": "Express a preference.",
+    "situation": "Finding something she and the coach both like.",
+    "evidence": "She uses the same sentence pattern with different words."
+  },
+  "persona": {
+    "name": "Didi",
+    "style": "A warm, patient older-sister coach. Speaks slowly, one short question at a time, Hindi first with a short English meaning. Never uses grammar words. Praises something specific the child said."
+  },
+  "phrases": [
+    {
+      "id": "p1",
+      "hindi": "मुझे ___ पसंद है।",
+      "roman": "Mujhe ___ pasand hai.",
+      "english": "I like ___."
+    },
+    {
+      "id": "p2",
+      "hindi": "मुझे ___ पसंद नहीं है।",
+      "roman": "Mujhe ___ pasand nahin hai.",
+      "english": "I do not like ___."
+    },
+    {
+      "id": "p3",
+      "hindi": "आपको क्या पसंद है?",
+      "roman": "Aapko kya pasand hai?",
+      "english": "What do you like?"
+    }
+  ],
+  "words": [
+    {
+      "hindi": "संगीत",
+      "roman": "sangeet",
+      "english": "music"
+    },
+    {
+      "hindi": "क्रिकेट",
+      "roman": "cricket",
+      "english": "cricket"
+    },
+    {
+      "hindi": "चॉकलेट",
+      "roman": "chocolate",
+      "english": "chocolate"
+    }
+  ],
+  "acks": [
+    {
+      "hindi": "वाह! बहुत अच्छा।",
+      "roman": "Waah! Bahut achchha.",
+      "english": "Wow! Very good."
+    },
+    {
+      "hindi": "अच्छा!",
+      "roman": "Achchha!",
+      "english": "Good!"
+    },
+    {
+      "hindi": "बहुत बढ़िया!",
+      "roman": "Bahut badhiya!",
+      "english": "Excellent!"
+    },
+    {
+      "hindi": "शाबाश!",
+      "roman": "Shabash!",
+      "english": "Well done!"
+    }
+  ],
+  "steps": [
+    {
+      "id": "greet",
+      "kind": "greet",
+      "ask": {
+        "hindi": "नमस्ते {name}! आप कैसी हैं?",
+        "roman": "Namaste {name}! Aap kaisi hain?",
+        "english": "Hello {name}! How are you?"
+      },
+      "expect": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "like",
+      "kind": "teach",
+      "ask": {
+        "hindi": "आपको क्या पसंद है? जैसे: संगीत, क्रिकेट, चॉकलेट।",
+        "roman": "Aapko kya pasand hai? Jaise: sangeet, cricket, chocolate.",
+        "english": "What do you like? For example: music, cricket, chocolate."
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "मुझे",
+            "mujhe"
+          ],
+          [
+            "पसंद",
+            "pasand"
+          ],
+          [
+            "है",
+            "hai"
+          ]
+        ],
+        "partial": [
+          "संगीत",
+          "sangeet",
+          "music",
+          "क्रिकेट",
+          "cricket",
+          "चॉकलेट",
+          "chocolate"
+        ]
+      },
+      "choices": [
+        {
+          "hindi": "मुझे संगीत पसंद है।",
+          "roman": "Mujhe sangeet pasand hai.",
+          "english": "I like music."
+        },
+        {
+          "hindi": "मुझे क्रिकेट पसंद है।",
+          "roman": "Mujhe cricket pasand hai.",
+          "english": "I like cricket."
+        }
+      ],
+      "starter": {
+        "hindi": "मुझे ...",
+        "roman": "Mujhe ...",
+        "english": "I ..."
+      },
+      "model": {
+        "hindi": "मुझे ___ पसंद है।",
+        "roman": "Mujhe ___ pasand hai.",
+        "english": "I like ___."
+      }
+    },
+    {
+      "id": "dislike",
+      "kind": "reuse",
+      "ask": {
+        "hindi": "क्या कुछ ऐसा है जो आपको पसंद नहीं है?",
+        "roman": "Kya kuchh aisa hai jo aapko pasand nahin hai?",
+        "english": "Is there something you do not like?"
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "मुझे",
+            "mujhe"
+          ],
+          [
+            "पसंद",
+            "pasand"
+          ],
+          [
+            "नहीं",
+            "nahin",
+            "nahi"
+          ]
+        ],
+        "partial": [
+          "संगीत",
+          "sangeet",
+          "music",
+          "क्रिकेट",
+          "cricket",
+          "चॉकलेट",
+          "chocolate"
+        ]
+      },
+      "choices": [
+        {
+          "hindi": "मुझे क्रिकेट पसंद नहीं है।",
+          "roman": "Mujhe cricket pasand nahin hai.",
+          "english": "I do not like cricket."
+        },
+        {
+          "hindi": "मुझे चॉकलेट पसंद नहीं है।",
+          "roman": "Mujhe chocolate pasand nahin hai.",
+          "english": "I do not like chocolate."
+        }
+      ],
+      "starter": {
+        "hindi": "मुझे ... पसंद नहीं ...",
+        "roman": "Mujhe ... pasand nahin ...",
+        "english": "I ... do not like ..."
+      },
+      "model": {
+        "hindi": "मुझे ___ पसंद नहीं है।",
+        "roman": "Mujhe ___ pasand nahin hai.",
+        "english": "I do not like ___."
+      }
+    },
+    {
+      "id": "ask-like",
+      "kind": "invite",
+      "ask": {
+        "hindi": "अब आप मुझसे पूछिए कि मुझे क्या पसंद है।",
+        "roman": "Ab aap mujhse poochhiye ki mujhe kya pasand hai.",
+        "english": "Now ask me what I like."
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "आपको",
+            "aapko"
+          ],
+          [
+            "क्या",
+            "kya"
+          ],
+          [
+            "पसंद",
+            "pasand"
+          ],
+          [
+            "है",
+            "hai"
+          ]
+        ],
+        "partial": [
+          "पसंद",
+          "pasand",
+          "like"
+        ]
+      },
+      "starter": {
+        "hindi": "आपको ...",
+        "roman": "Aapko ...",
+        "english": "You ..."
+      },
+      "model": {
+        "hindi": "आपको क्या पसंद है?",
+        "roman": "Aapko kya pasand hai?",
+        "english": "What do you like?"
+      }
+    },
+    {
+      "id": "bye",
+      "kind": "close",
+      "ask": {
+        "hindi": "बहुत अच्छा, {name}! मुझे भी संगीत पसंद है। फिर मिलते हैं। नमस्ते!",
+        "roman": "Bahut achchha, {name}! Mujhe bhi sangeet pasand hai. Phir milte hain. Namaste!",
+        "english": "Very good, {name}! I like music too. See you again. Goodbye!"
+      }
+    }
+  ],
+  "report": {
+    "today_i_can": "Tell someone something I like in Hindi.",
+    "try_again": {
+      "hindi": "मुझे ___ पसंद है।",
+      "roman": "Mujhe ___ pasand hai.",
+      "english": "I like ___."
+    },
+    "parent_activity": "For one minute, take turns saying one thing you like with \"मुझे ___ पसंद है।\"",
+    "next_default": "Next time, tell me one more thing you like and one thing you do not like."
+  },
+  "guardrails": [
+    "Keep every situation suitable for a child in Class 6.",
+    "Never ask for her address, phone number, school name or photos.",
+    "Accept short or mixed Hindi and English answers; never say she is wrong.",
+    "Stay inside the day's situation and phrases."
+  ]
+}

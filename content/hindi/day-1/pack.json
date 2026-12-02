@@ -1,0 +1,247 @@
+{
+  "pack": {
+    "id": "HT_D1",
+    "version": "1.0.0",
+    "day": 1,
+    "title": "Say hello and introduce yourself",
+    "goal": "Greet someone, say her name, and say she is learning Hindi.",
+    "situation": "Meeting her Hindi coach for the first time.",
+    "evidence": "She communicates her name and takes part in a greeting, with help if needed."
+  },
+  "persona": {
+    "name": "Didi",
+    "style": "A warm, patient older-sister coach. Speaks slowly, one short question at a time, Hindi first with a short English meaning. Never uses grammar words. Praises something specific the child said."
+  },
+  "phrases": [
+    {
+      "id": "p1",
+      "hindi": "नमस्ते!",
+      "roman": "Namaste!",
+      "english": "Hello!"
+    },
+    {
+      "id": "p2",
+      "hindi": "मेरा नाम ___ है।",
+      "roman": "Mera naam ___ hai.",
+      "english": "My name is ___."
+    },
+    {
+      "id": "p3",
+      "hindi": "मैं हिंदी सीख रही हूँ।",
+      "roman": "Main Hindi seekh rahi hoon.",
+      "english": "I am learning Hindi."
+    },
+    {
+      "id": "p4",
+      "hindi": "आपका नाम क्या है?",
+      "roman": "Aapka naam kya hai?",
+      "english": "What is your name?"
+    }
+  ],
+  "acks": [
+    {
+      "hindi": "वाह! बहुत अच्छा।",
+      "roman": "Waah! Bahut achchha.",
+      "english": "Wow! Very good."
+    },
+    {
+      "hindi": "अच्छा!",
+      "roman": "Achchha!",
+      "english": "Good!"
+    },
+    {
+      "hindi": "बहुत बढ़िया!",
+      "roman": "Bahut badhiya!",
+      "english": "Excellent!"
+    },
+    {
+      "hindi": "शाबाश!",
+      "roman": "Shabash!",
+      "english": "Well done!"
+    }
+  ],
+  "steps": [
+    {
+      "id": "greet",
+      "kind": "greet",
+      "ask": {
+        "hindi": "नमस्ते! मैं दीदी हूँ। आपका नाम क्या है?",
+        "roman": "Namaste! Main Didi hoon. Aapka naam kya hai?",
+        "english": "Hello! I am Didi. What is your name?"
+      },
+      "expect": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "name",
+      "kind": "teach",
+      "ask": {
+        "hindi": "आप अपना नाम हिंदी में बताइए।",
+        "roman": "Aap apna naam Hindi mein bataiye.",
+        "english": "Tell me your name in Hindi."
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "मेरा",
+            "mera"
+          ],
+          [
+            "नाम",
+            "naam"
+          ],
+          [
+            "है",
+            "hai",
+            "हैं"
+          ]
+        ],
+        "partial": [
+          "नाम",
+          "naam",
+          "name"
+        ]
+      },
+      "starter": {
+        "hindi": "मेरा नाम ...",
+        "roman": "Mera naam ...",
+        "english": "My name ..."
+      },
+      "model": {
+        "hindi": "मेरा नाम ___ है।",
+        "roman": "Mera naam ___ hai.",
+        "english": "My name is ___."
+      }
+    },
+    {
+      "id": "learning",
+      "kind": "reuse",
+      "ask": {
+        "hindi": "अब बताइए: आप क्या सीख रही हैं?",
+        "roman": "Ab bataiye: Aap kya seekh rahi hain?",
+        "english": "Now tell me: what are you learning?"
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "हिंदी",
+            "हिन्दी",
+            "hindi"
+          ],
+          [
+            "सीख",
+            "seekh"
+          ],
+          [
+            "रही",
+            "rahi"
+          ],
+          [
+            "हूँ",
+            "हूं",
+            "hoon",
+            "hun"
+          ]
+        ],
+        "partial": [
+          "हिंदी",
+          "हिन्दी",
+          "hindi"
+        ]
+      },
+      "choices": [
+        {
+          "hindi": "मैं हिंदी सीख रही हूँ।",
+          "roman": "Main Hindi seekh rahi hoon.",
+          "english": "I am learning Hindi."
+        },
+        {
+          "hindi": "हिंदी",
+          "roman": "Hindi",
+          "english": "Hindi"
+        }
+      ],
+      "starter": {
+        "hindi": "मैं हिंदी ...",
+        "roman": "Main Hindi ...",
+        "english": "I Hindi ..."
+      },
+      "model": {
+        "hindi": "मैं हिंदी सीख रही हूँ।",
+        "roman": "Main Hindi seekh rahi hoon.",
+        "english": "I am learning Hindi."
+      }
+    },
+    {
+      "id": "ask-name",
+      "kind": "invite",
+      "ask": {
+        "hindi": "अब आप मुझसे मेरा नाम पूछिए।",
+        "roman": "Ab aap mujhse mera naam poochhiye.",
+        "english": "Now ask me my name."
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "आपका",
+            "aapka",
+            "आप",
+            "aap"
+          ],
+          [
+            "नाम",
+            "naam"
+          ],
+          [
+            "क्या",
+            "kya"
+          ]
+        ],
+        "partial": [
+          "नाम",
+          "naam",
+          "name"
+        ]
+      },
+      "starter": {
+        "hindi": "आपका नाम ...",
+        "roman": "Aapka naam ...",
+        "english": "Your name ..."
+      },
+      "model": {
+        "hindi": "आपका नाम क्या है?",
+        "roman": "Aapka naam kya hai?",
+        "english": "What is your name?"
+      }
+    },
+    {
+      "id": "bye",
+      "kind": "close",
+      "ask": {
+        "hindi": "बहुत अच्छा, {name}! मेरा नाम दीदी है। फिर मिलते हैं। नमस्ते!",
+        "roman": "Bahut achchha, {name}! Mera naam Didi hai. Phir milte hain. Namaste!",
+        "english": "Very good, {name}! My name is Didi. See you again. Goodbye!"
+      }
+    }
+  ],
+  "report": {
+    "today_i_can": "Say hello and tell someone my name in Hindi.",
+    "try_again": {
+      "hindi": "मेरा नाम ___ है। मैं हिंदी सीख रही हूँ।",
+      "roman": "Mera naam ___ hai. Main Hindi seekh rahi hoon.",
+      "english": "My name is ___. I am learning Hindi."
+    },
+    "parent_activity": "For one minute, take turns saying \"नमस्ते! मेरा नाम ___ है।\" with your own names.",
+    "next_default": "Next time, say your whole introduction in one go: \"मेरा नाम ___ है। मैं हिंदी सीख रही हूँ।\""
+  },
+  "guardrails": [
+    "Keep every situation suitable for a child in Class 6.",
+    "Never ask for her address, phone number, school name or photos.",
+    "Accept short or mixed Hindi and English answers; never say she is wrong.",
+    "Stay inside the day's situation and phrases."
+  ]
+}

@@ -2,6 +2,7 @@ import type { CompletionRequest } from './index';
 import { mockJudge } from '../evaluation/mock-judge';
 import { mockCoach } from '../coaching/mock-coach';
 import { mockPartner } from '../../conversation/mock-partner';
+import { mockHindiCoach, mockHindiReport } from '../../hinditutor/mock';
 import { mockEvaluator, mockTips } from '../../conversation/mock-evaluator';
 
 /**
@@ -67,6 +68,10 @@ export async function mockComplete(req: CompletionRequest): Promise<string> {
       return JSON.stringify({ intents: [], is_question: false, other_question: '' });
     case 'converse':
       return mockPartner(req.data as never);
+    case 'hindi_coach':
+      return mockHindiCoach(req.data as never);
+    case 'hindi_report':
+      return mockHindiReport(req.data as never);
     case 'assess_conv':
       return 'min_words_in_a_turn' in ((req.data.rules_json ?? {}) as object) ? mockTips(req.data as never) : mockEvaluator(req.data as never);
   }
