@@ -145,6 +145,13 @@ async function integration() {
   ok('I-HT11', 'A published lesson is immutable: the same version again is refused', (await throws(() => svc.createPackDraft(meera, d8)))?.code === 'VERSION_NOT_NEWER');
   await sql`DELETE FROM rp.ht_pack_version WHERE pack_id = 'HT_D8'`;
 
+  // ---- reviewing a lesson (operations) ----
+  const pubs = await svc.publishedLessons(ops);
+  ok('I-HT43', 'Operations can read every published lesson in full, in day order (the latest version of each day)', pubs.length >= 7 && pubs.slice(0, 7).map((l) => l.bundle.pack.day).join() === '1,2,3,4,5,6,7' && pubs.every((l) => l.bundle.steps.length >= 4 && l.bundle.phrases.length >= 1));
+  const one = await svc.getPackVersion(ops, pubs[2].id);
+  ok('I-HT44', 'One lesson version opens with its status and every line the coach may say; a new version starts at the next patch number', one.bundle.pack.day === 3 && one.status === 'published' && one.bundle.steps[1].model!.hindi.includes('पसंद') && svc.nextVersion('1.0.0') === '1.0.1' && svc.nextVersion('1.2.9') === '1.2.10');
+  ok('I-HT45', 'A parent or learner cannot read lessons through this door, and an unknown id is a 404', (await throws(() => svc.getPackVersion(asha, pubs[2].id)))?.status === 403 && (await throws(() => svc.publishedLessons(asha)))?.status === 403 && (await throws(() => svc.getPackVersion(ops, 'nope')))?.status === 404);
+
   // ---- children ----
   const kid = await svc.addChild(A, { name: 'Priya', interests: 'music, cricket' });
   ok('I-HT12', 'A parent adds a child with a preferred name (it can be made up); it starts on day 1', kid.display_name === 'Priya' && kid.current_day === 1 && (await throws(() => svc.addChild(A, { name: '' })))?.status === 400);
