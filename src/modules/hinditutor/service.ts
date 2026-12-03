@@ -74,6 +74,23 @@ export async function discardPack(actor: Actor, id: string) {
   await sql`DELETE FROM rp.ht_pack_version WHERE id = ${id}`;
 }
 
+/** One lesson version in full, for review by an operator (and so a Hindi speaker can proofread it). */
+export async function getPackVersion(actor: Actor, id: string) {
+  requireRole(actor, 'operator');
+  const r = await loadPackRow(actor, id);
+  const [m] = await sql<{ published_at: Date | null; review_note: string | null; created_at: Date }[]>`SELECT published_at, review_note, created_at FROM rp.ht_pack_version WHERE id = ${r.id}`;
+  return { id: r.id, pack_id: r.pack_id, day: r.day, version: r.version, status: r.status, bundle: r.bundle, published_at: m.published_at, review_note: m.review_note };
+}
+/** The next patch version of a lesson, for a new draft started from it (1.0.0 becomes 1.0.1). */
+export const nextVersion = (v: string) => { const [a, b, c] = v.split('.').map(Number); return `${a}.${b}.${(c || 0) + 1}`; };
+
+/** The lessons a child would meet now: the latest published version of each day, in day order, in full. */
+export async function publishedLessons(actor: Actor) {
+  requireRole(actor, 'operator');
+  return sql<{ id: string; version: string; published_at: Date | null; bundle: DayPack }[]>`
+    SELECT DISTINCT ON (day) id, version, published_at, bundle FROM rp.ht_pack_version WHERE tenant_id = ${actor.tenant_id} AND status = 'published' ORDER BY day, published_at DESC`;
+}
+
 export interface CourseDay { day: number; pack_id: string; version: string; title: string; goal: string; situation: string; phrases: DayPack['phrases']; words: Trio[] }
 /** The course: the latest published version of every pack, in day order. A new day is a new published pack with the next day number. */
 export async function course(tenantId: string): Promise<CourseDay[]> {

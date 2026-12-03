@@ -63,6 +63,33 @@ test('operations list the parents; only a listed parent gets a code; the sign-in
   await expect(admin.getByRole('heading', { name: 'Hindi Tutor: lessons' })).toBeVisible();
   for (const t of ['Say hello and introduce yourself', 'Say how you feel', 'Talk about things she likes', 'Ask for something politely', 'Talk about school', 'Ask for help when she does not understand', 'Bring the week together']) await expect(admin.getByRole('cell', { name: t }).first()).toBeVisible();
 
+  // Reviewing a lesson: every phrase and every line the coach may say, in all three forms, nothing hidden.
+  await admin.getByRole('link', { name: 'Talk about things she likes' }).click();
+  await expect(admin.getByRole('heading', { name: 'Hindi Tutor: review a lesson' })).toBeVisible();
+  const lesson = admin.getByRole('article', { name: 'Day 3: Talk about things she likes' });
+  await expect(lesson.getByText('मुझे ___ पसंद है।').first()).toBeVisible();
+  await expect(lesson.getByText('Mujhe ___ pasand hai.').first()).toBeVisible();
+  await expect(lesson.getByText('I like ___.').first()).toBeVisible();
+  await expect(lesson.getByRole('region', { name: /Step 2: Practise/ })).toContainText('आपको क्या पसंद है? जैसे: संगीत, क्रिकेट, चॉकलेट।');
+  await expect(lesson.getByRole('region', { name: /Step 2: Practise/ })).toContainText('full answer');
+  await expect(lesson.getByRole('region', { name: /Step 2: Practise/ })).toContainText('Model sentence');
+  await expect(lesson.getByText('Wording in the report')).toBeVisible();
+  // Start a new version from it: the editor opens with this lesson and the next version number, and saves as a draft.
+  await admin.getByRole('link', { name: 'Start a new version from this' }).click();
+  await expect(admin.getByLabel(/Paste a lesson/)).toHaveValue(/"version": "1\.0\.1"/);
+  await expect(admin.getByLabel(/Paste a lesson/)).toHaveValue(/मुझे ___ पसंद है/);
+  await admin.getByRole('button', { name: 'Save as a draft' }).click();
+  await expect(admin.getByText('Saved as a draft.')).toBeVisible();
+  await expect(admin.getByRole('row', { name: /Talk about things she likes.*1\.0\.1.*draft/ })).toBeVisible();
+  await admin.getByRole('row', { name: /1\.0\.1.*draft/ }).getByRole('button', { name: 'Discard' }).click();
+  await expect(admin.getByRole('row', { name: /1\.0\.1.*draft/ })).toHaveCount(0);
+  // The whole course on one page, to proofread or print.
+  await admin.getByRole('link', { name: 'Read the whole course (to proofread or print)' }).click();
+  await expect(admin.getByRole('heading', { name: 'Hindi Tutor: the whole course' })).toBeVisible();
+  await expect(admin.getByRole('article')).toHaveCount(7);
+  await expect(admin.getByRole('article', { name: 'Day 6: Ask for help when she does not understand' })).toContainText('फिर से बोलिए, कृपया।');
+  await expect(admin.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible();
+
   const ctx = await browser.newContext(); const page = await ctx.newPage();
   await page.goto(`${BASE}/hinditutor`);
   await expect(page.getByRole('heading', { name: 'Hindi Tutor' })).toBeVisible();

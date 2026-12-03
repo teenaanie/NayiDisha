@@ -18,11 +18,11 @@ export function ParentActions({ id, status }: { id: string; status: 'active' | '
   return <span className="btnrow"><button className="btn btn-sm" disabled={pending} onClick={() => start(async () => { const r = await setParentStatusAction(id, status === 'active' ? 'disabled' : 'active'); if (r.error) setMsg(r.error); else router.refresh(); })}>{status === 'active' ? 'Switch off' : 'Switch on'}</button>{msg && <span role="alert" className="small"> {msg}</span>}</span>;
 }
 
-export function NewLesson() {
-  const router = useRouter(); const [text, setText] = useState(''); const [res, setRes] = useState<Result | null>(null); const [pending, start] = useTransition();
+export function NewLesson({ initial = '' }: { initial?: string }) {
+  const router = useRouter(); const [text, setText] = useState(initial); const [res, setRes] = useState<Result | null>(null); const [pending, start] = useTransition();
   return <form onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await createPackAction(text); setRes(r); if (r.ok) { setText(''); router.refresh(); } }); }}>
-    <label htmlFor="pk-json" className="small">Paste a lesson (the whole pack.json). A new day is a lesson with the next day number.</label>
-    <textarea id="pk-json" rows={8} value={text} onChange={(e) => setText(e.target.value)} style={{ width: '100%', fontFamily: 'monospace' }} spellCheck={false} />
+    <label htmlFor="pk-json" className="small">Paste a lesson (the whole pack.json), or start from an existing one with "Start a new version from this". A change needs a higher version number; a new day is a lesson with the next day number.</label>
+    <textarea id="pk-json" rows={initial ? 20 : 8} value={text} onChange={(e) => setText(e.target.value)} style={{ width: '100%', fontFamily: 'monospace' }} spellCheck={false} />
     <div className="btnrow mt"><button className="btn btn-primary" disabled={pending || !text.trim()}>{pending ? 'Checking…' : 'Save as a draft'}</button>{res?.ok && <span role="status" className="small">Saved as a draft.</span>}</div>
     {res?.error && <p role="alert" className="note warn mt">{res.error}</p>}
     {res?.errors && <ul role="alert" className="small">{res.errors.map((e, i) => <li key={i}><code>{e.path || '/'}</code> {e.message}</li>)}</ul>}
