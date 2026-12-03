@@ -142,6 +142,8 @@ test('a parent signs in, adds a child, and she completes day 1 with a report and
   await say('मेरा नाम प्रिया है', 4);
   await say('मैं हिंदी सीख रही हूँ', 5);
   await say('आपका नाम क्या है', 6);
+  await db(async (sql) => { await sql`UPDATE rp.ht_session SET started_at = now() - interval '280 seconds' WHERE state = 'active'`; });   // a quick learner is given another practice round until about four minutes: move the clock on
+  await say('नमस्ते', 7);
   await expect(page.locator('.ht-coach').last()).toContainText('फिर मिलते हैं');
   await page.getByRole('button', { name: 'Finish and see the report' }).click();
 
@@ -227,6 +229,8 @@ test('a child can answer by tapping a choice, and a short answer gets the whole 
   await expect(page.getByRole('button', { name: /मुझे क्रिकेट पसंद नहीं है/ })).toBeVisible();
   await page.getByRole('button', { name: /मुझे क्रिकेट पसंद नहीं है/ }).click();
   await expect(page.locator('.ht-coach')).toHaveCount(7, { timeout: 30_000 });
+  await db(async (sql) => { await sql`UPDATE rp.ht_session SET started_at = now() - interval '280 seconds' WHERE state = 'active'`; });   // a quick learner is given another practice round until about four minutes: move the clock on
+  await say('मुझे संगीत पसंद है', 8);
   await page.getByRole('button', { name: 'Finish and see the report' }).click();
   await expect(page).toHaveURL(/\/report$/);
   await expect(page.locator('.ht-note').first()).toContainText('मुझे चॉकलेट पसंद है।');       // her sentence note: the model sentence with her word

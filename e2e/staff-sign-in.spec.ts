@@ -101,6 +101,12 @@ test('an operations page opened while signed out shows the staff email sign-in, 
   await expect(page.locator('.demo-banner')).toHaveCount(0);
   await expect(page.getByText('Hindi Tutor: parents')).toHaveCount(0);
 
+  // The old password page is gone: /demo sends a signed-out visitor to the email sign-in and has no password field.
+  await page.goto(`${BASE}/demo`);
+  await expect(page).toHaveURL(`${BASE}/`);
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
+  await page.goto(`${BASE}/ops/hinditutor`);
+
   // A parent's address and a made-up address cannot open it either.
   await page.getByLabel('Your work email').fill(STRANGER);
   await page.getByRole('button', { name: 'Send me a code' }).click();

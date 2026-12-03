@@ -17,6 +17,9 @@ export const WINDOW_END_MS: Record<Step['kind'], number> = { greet: 45 * SECOND,
 export const CLOSE_AT_MS = 270 * SECOND;
 export const HARD_STOP_MS = 7 * 60 * SECOND;
 export const TARGET_END_MS = 5 * 60 * SECOND;
+/** A learner who answers quickly is not sent home early: until this time the coach practises the lesson again (a new round). */
+export const MIN_CLOSE_MS = 240 * SECOND;
+export const MAX_ROUNDS = 6;
 
 export type Rung = 'ask' | 'repeat' | 'choices' | 'starter' | 'model';
 export const RUNGS: Rung[] = ['ask', 'repeat', 'choices', 'starter', 'model'];
@@ -43,8 +46,10 @@ export interface DirectorState {
   over: boolean;
   /** The slot word she used in her last partial answer (filled into the model sentence). */
   slot: string | null;
+  /** 0 for the first pass through the lesson; each extra practice round adds one (absent in older sessions). */
+  round?: number;
 }
-export const initialState = (): DirectorState => ({ version: 0, step: 0, rung: 0, exchanges: 0, obs: [], help_asked: 0, help_first: false, over: false, slot: null });
+export const initialState = (): DirectorState => ({ version: 0, step: 0, rung: 0, exchanges: 0, obs: [], help_asked: 0, help_first: false, over: false, slot: null, round: 0 });
 
 export interface Move {
   /** The teaching line, in all three forms. */
@@ -107,11 +112,13 @@ export function opening(pack: DayPack, name: string): Move {
 function move(pack: DayPack, state: DirectorState, name: string, acknowledge: boolean): Move {
   const step = pack.steps[state.step];
   const rung = RUNGS[state.rung];
-  const { line, choices } = lineFor(step, rung, name, state, pack);
+  let { line, choices } = lineFor(step, rung, name, state, pack);
+  if ((state.round ?? 0) > 0 && rung === 'ask' && step.kind !== 'close') line = lead('एक बार और:', 'Ek baar aur:', 'Once more:', line);
   return { line, rung, step_id: step.id, choices, acknowledge, over: step.kind === 'close' };
 }
 
 const note = (state: DirectorState, step: Step, o: Partial<Observation>) => {
+  if ((state.round ?? 0) > 0) return;   // extra practice rounds are not measured: the first honest attempt is what the report shows
   const prev = state.obs.find((x) => x.step_id === step.id);
   if (prev) Object.assign(prev, o); else state.obs.push({ step_id: step.id, kind: step.kind, outcome: 'none', rung: null, label: null, text: null, sequence: null, ...o });
 };
@@ -165,6 +172,12 @@ export function respond(pack: DayPack, prev: DirectorState, text: string, sequen
     state.rung += 1;
     if (RUNGS[state.rung] === 'choices' && !step.choices) state.rung += 1;
     if (RUNGS[state.rung] === 'starter' && !step.starter) state.rung += 1;
+  }
+
+  // Finished the lesson early? Practise it again instead of ending after a couple of minutes.
+  if (pack.steps[state.step].kind === 'close' && elapsedMs < MIN_CLOSE_MS && (state.round ?? 0) < MAX_ROUNDS) {
+    const back = pack.steps.findIndex((x) => (x.kind === 'teach' || x.kind === 'reuse' || x.kind === 'invite') && WINDOW_END_MS[x.kind] > elapsedMs);
+    if (back >= 0) { state.round = (state.round ?? 0) + 1; state.step = back; state.rung = 0; state.exchanges = 0; state.slot = null; }
   }
 
   // Time: leave the step when its window is over (once she has had at least one go), and close when five minutes are nearly up.

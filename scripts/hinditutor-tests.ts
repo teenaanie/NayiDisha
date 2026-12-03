@@ -67,6 +67,13 @@ function unit() {
   const slow = respond(d3, { ...initialState(), step: 1, exchanges: 0 }, 'hello', 4, WINDOW_END_MS.teach + 1000, 'Priya');
   ok('U-HT18', 'A step whose time window is over is left after one go, so a slow learner gets fewer exchanges, not a rush', slow.state.step >= 2);
   ok('U-HT19', 'The same inputs give the same output (the director is pure)', JSON.stringify(respond(d3, initialState(), 'hello', 2, 5000, 'Priya')) === JSON.stringify(respond(d3, initialState(), 'hello', 2, 5000, 'Priya')));
+  // A quick learner is not sent home after two minutes: the coach practises the lesson again until about four minutes.
+  const d1 = byDay(1);
+  let q = initialState(); const qmoves = [opening(d1, 'Priya')]; let t = 5_000;
+  const quick = ['नमस्ते', 'मेरा नाम प्रिया है', 'मैं सीख रही हूँ', 'आपका नाम क्या है'];
+  for (let i = 0; i < 40 && !q.over; i++) { const r = respond(d1, q, quick[i % quick.length], 2 + i * 2, t, 'Priya'); q = r.state; qmoves.push(r.move); t += 8_000; }
+  ok('U-HT19b', 'A learner who answers quickly gets another practice round instead of an early goodbye, and the session still ends by five minutes', (q.round ?? 0) >= 1 && t >= 240_000 - 8_000 && t <= 300_000 + 8_000 && qmoves.some((m) => /एक बार और/.test(m.line.hindi)), `round=${q.round} ended at ${t / 1000}s`);
+  ok('U-HT19c', 'Practice rounds do not overwrite the first honest attempt in the report data', q.obs.length <= d1.steps.length);
 
   const m = d3.steps[1].model!;
   ok('U-HT20', 'A word from the pack is filled in all three forms; an unknown word only in Hindi; none shows an ellipsis', fillSlot(m, 'क्रिकेट', d3).english === 'I like cricket.' && fillSlot(m, 'पिज़्ज़ा', d3).hindi === 'मुझे पिज़्ज़ा पसंद है।' && fillSlot(m, 'पिज़्ज़ा', d3).roman.includes('…') && fillSlot(m, null, d3).hindi.includes('…'));
@@ -173,7 +180,11 @@ async function integration() {
   await say('मेरा नाम प्रिया है', 'a-turn-0003');
   await say('मैं हिंदी सीख रही हूँ', 'a-turn-0004');
   const r5 = await say('आपका नाम क्या है', 'a-turn-0005');
-  ok('I-HT19', 'After the four steps the coach says goodbye and the session is over', r5.over === true && /नमस्ते/.test(r5.coach_turn.text));
+  ok('I-HT19a', 'Finishing the four steps in well under a minute does not end the session: the coach practises again ("एक बार और")', r5.over === false && /एक बार और/.test(r5.coach_turn.text));
+  await sql`UPDATE rp.ht_session SET started_at = now() - interval '280 seconds' WHERE id = ${sid}`;
+  const r6 = await say('मेरा नाम प्रिया है', 'a-turn-0006');
+  const r5b = r6;
+  ok('I-HT19', 'Once the time is nearly up the coach says goodbye and the session is over', r5b.over === true && /नमस्ते/.test(r5b.coach_turn.text));
   const [{ n: turnsBefore }] = await sql<{ n: number }[]>`SELECT count(*)::int n FROM rp.ht_turn WHERE session_id = ${sid}`;
   const fin = await svc.finishSession(A, sid);
   ok('I-HT20', 'Finishing completes the session and moves her on to day 2', fin.state === 'completed' && (await svc.listChildren(A))[0].current_day === 2);
