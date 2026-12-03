@@ -6,20 +6,20 @@ import {Icon,SeedlingArt} from './ops/dashboard-icon';
 import {OpsShell} from './ops/shell';
 import {isCleanScreen} from './clean-screen';
 import {EMPLOYER_TABS,PARTNER_TABS,FINANCE_TABS,CANDIDATE_TABS,ROLEPLAY_TABS} from './subnav';
-const workspaces=[['/','Platform overview','home'],['/ops','Operations','settings'],['/employer','Employer','building'],['/partner','Partner','users'],['/finance','Finance','chart'],['/wa','Candidate journey','heart'],['/roleplay','Practice coach','spark'],['/converse','Conversation coach','spark'],['/demo','Demo identities','users'],['/sign-in','Sign in / out','lock']];
+const workspaces=[['/','Platform overview','home'],['/ops','Operations','settings'],['/ops/hinditutor','Hindi Tutor','spark'],['/employer','Employer','building'],['/partner','Partner','users'],['/finance','Finance','chart'],['/wa','Candidate journey','heart'],['/roleplay','Practice coach','spark'],['/converse','Conversation coach','spark'],['/demo','Demo identities','users'],['/sign-in','Sign in / out','lock']];
 const icons:Record<string,string>={'Dashboard':'home','My organisation':'building','Jobs':'job','Interviews & onboarding':'calendar','Credit requests':'file','Billing & credits':'lock','Outcomes':'chart','QR sites':'link','My candidates':'users','Job alerts':'bell','Rewards':'spark','Conduct rules':'shield','Partner balances':'users','Payout batches':'file','Reward ledger':'chart','My profile':'users','My applications':'file','WhatsApp journey':'heart','Alerts & messages':'bell','Profile & preferences':'settings','My data':'shield','Job suggestions':'spark','Sales practice':'chart','Practice':'spark','My attempts':'file','Review queue':'shield','Scenario builder':'settings','Team analytics':'chart','Demo accounts':'users'};
 export function WorkspaceShell({children,role}:{children:React.ReactNode;role:string|null}){
  const path=usePathname();const params=useSearchParams();const [open,setOpen]=useState(false);const [query,setQuery]=useState('');const searchRef=useRef<HTMLDivElement>(null);
  useEffect(()=>{setOpen(false);setQuery('');},[path]);
  useEffect(()=>{const close=(event:PointerEvent)=>{if(searchRef.current&&!searchRef.current.contains(event.target as Node))setQuery('');};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close);},[]);
- if(path.startsWith('/ops'))return <OpsShell role={role||'OPERATIONS'}>{children}</OpsShell>;
+
  // The standalone applicant journey renders without any workspace chrome — no
  // sidebar, topbar or breadcrumb. `nd-public` only hides the breadcrumb, so a
  // bare return is the only way to give the page the whole viewport.
  if(path==='/apply'||path.startsWith('/apply/'))return <>{children}</>;
- // Sign-in screens are clean: no sidebar, search, account menu or demo controls. The main page is one of them
- // until an administrator is signed in.
+ // Sign-in screens come first (an operations page is one until staff are signed in), then the operations shell.
  if(isCleanScreen(path,role))return <div className="nd-clean"><div className="nd-clean-brand"><span className="nd-sun">☀</span><strong>NayiDisha</strong><small>Jobs. Skills. Better Futures.</small></div>{children}</div>;
+ if(path.startsWith('/ops'))return <OpsShell role={role||'OPERATIONS'}>{children}</OpsShell>;
  const section=path.split('/')[1];
  const tabs=section==='employer'?EMPLOYER_TABS:section==='partner'?PARTNER_TABS:section==='finance'?FINANCE_TABS:section==='wa'?[...CANDIDATE_TABS,{href:'/wa/suggestions',label:'Job suggestions'}]:section==='roleplay'?ROLEPLAY_TABS:null;
  const workspace=section==='employer'?'Employer':section==='partner'?'Partner':section==='finance'?'Finance':section==='wa'?'Candidate':section==='roleplay'?'Practice coach':section==='converse'?'Conversation coach':'Platform';
