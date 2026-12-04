@@ -16,6 +16,8 @@ import type { DayPack } from './pack';
 
 export const LANGUAGE = 'hi-IN';
 const PACE = Number(process.env.HINDI_TTS_PACE ?? 0.85);
+/** 'codemix' keeps English words in Latin letters; 'transcribe' writes everything in Devanagari. Switchable without code if one hears her better. */
+const STT_MODE = process.env.HINDI_STT_MODE === 'transcribe' ? 'transcribe' : 'codemix';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const NOTICE = 'The words she says are saved as text with the report, and you (the parent) and the NayiDisha team can read them. An AI is the coach and also writes the report. No recording is kept.';
@@ -46,7 +48,7 @@ export async function transcribe(ctx: ParentContext, sessionId: string, audio: B
   await rateLimit(ctx.actor, 'turn');
   const started = Date.now();
   try {
-    const { transcript } = await sarvamSpeechToText(audio, 'hi', 'hindi.stt', { tenantId: s.tenant_id, sessionId: s.id, job: 'stt' }, { mode: 'codemix' });
+    const { transcript } = await sarvamSpeechToText(audio, 'hi', 'hindi.stt', { tenantId: s.tenant_id, sessionId: s.id, job: 'stt' }, { mode: STT_MODE });
     await metric('ht_stt_ms', Date.now() - started, { provider: 'sarvam' }, ctx.actor.tenant_id);
     return { transcript, asr_provider: `sarvam:${SARVAM_STT_MODEL.replace(/[^a-z0-9_.-]/gi, '_')}`, asr_confidence: null, language: LANGUAGE };
   } catch (e) {

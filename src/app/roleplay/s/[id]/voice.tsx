@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiFailure } from '../../api';
-import { createVad, MIN_SPEECH_MS } from './vad';
+import { createVad, cropWav, MIN_SPEECH_MS, speechSpan } from './vad';
 import { playOn, unlockPlayer, type PlayOutcome } from './play-audio';
 
 /**
@@ -70,6 +70,8 @@ async function toWav16kMono(blob: Blob): Promise<Blob | null> {
  * can invent sentences). `opts.onSpeech` is called for each moment of speech heard, so a screen can time the answer.
  */
 export interface VoiceOptions { autoStopMs?: number; noSpeechMs?: number; onSpeech?: () => void; femaleVoice?: boolean;
+  /** Send only the stretch of each recording where the learner was heard (needs hands-free answering), not the room noise around it. */
+  trimToSpeech?: boolean;
   /** Told how each spoken reply went (played, blocked by the phone, stuck, failed), so a screen can report it. */
   onPlayback?: (outcome: PlayOutcome, via: 'server' | 'browser') => void }
 const FEMALE_VOICE = /female|woman|zira|samantha|heera|veena|kalpana|neerja|karen|moira|tessa|susan|hazel|aria|jenny|sonia|libby|victoria|fiona|allison|ava/i;
@@ -165,14 +167,15 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
       };
       const hands = optsRef.current.autoStopMs ? createVad({ autoStopMs: optsRef.current.autoStopMs, noSpeechMs: optsRef.current.noSpeechMs ?? 8000, tickMs: 100 }) : null;
       const skipSilent = !!hands && !!analyser;
-      let pieceVoicedMs = 0;
+      let pieceVoicedMs = 0; let pieceFirst: number | null = null; let pieceLast: number | null = null;   // when in this piece she was heard, ms from its start
       const pieces: Promise<string | null>[] = [];   // transcript per piece, in order; null = failed
       let finishing = false;
       let providerName = 'sarvam';   // the server names the exact model in each response
-      const transcribePiece = async (blob: Blob): Promise<string | null> => {
+      const transcribePiece = async (blob: Blob, span: { from: number; to: number } | null): Promise<string | null> => {
         let wav: Blob | null = blob;
         try { wav = await toWav16kMono(blob); } catch { /* browser cannot decode its own recording: send it as recorded */ }
         if (!wav) return '';   // silence
+        if (span && wav !== blob && optsRef.current.trimToSpeech) { try { wav = new Blob([cropWav(await wav.arrayBuffer(), span.from, span.to)], { type: 'audio/wav' }); } catch { /* send it whole */ } }
         const f = new FormData(); f.append('audio', wav, wav === blob ? 'answer.webm' : 'answer.wav');
         try {
           const res = await fetch(`/${base}/sessions/${sessionId}/transcribe`, { method: 'POST', body: f });
@@ -192,8 +195,9 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
         mr.onstop = () => {
           const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
           const voicedMs = pieceVoicedMs; pieceVoicedMs = 0;
+          const span = speechSpan(pieceFirst, pieceLast); pieceFirst = null; pieceLast = null;
           // A piece with no speech in it is not sent: given silence or room noise, a recogniser can invent a sentence.
-          (skipSilent && voicedMs < MIN_SPEECH_MS ? Promise.resolve('') : transcribePiece(blob)).then((t) => {
+          (skipSilent && voicedMs < MIN_SPEECH_MS ? Promise.resolve('') : transcribePiece(blob, span)).then((t) => {
             resolve(t);
             // Without a live preview (phones), show each piece as soon as it is transcribed.
             if (!preview && !finishing) Promise.all(pieces.slice(0, index + 1)).then((ts) => onDraft(ts.filter(Boolean).join(' '), null));
@@ -235,7 +239,7 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
         const now = Date.now(), lvl = level();
         if (hands) {
           const v = hands.push(lvl, now);
-          if (v.voiced) { pieceVoicedMs += 100; optsRef.current.onSpeech?.(); }
+          if (v.voiced) { pieceVoicedMs += 100; optsRef.current.onSpeech?.(); const at = now - pieceStart; pieceFirst ??= at; pieceLast = at; }
           if (v.stop) { stopRecording.current?.(); return; }
         }
         if (lvl < SILENCE_RMS) quietSince ??= now; else quietSince = null;

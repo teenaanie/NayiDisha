@@ -32,3 +32,33 @@ export function createVad(cfg: VadConfig) {
     },
   };
 }
+
+/**
+ * Room noise and other people's voices before and after an answer make a recogniser invent or append words (a tester's
+ * "chocolate" came back as "music", and a sentence about a cemetery was added to a name). `cropWav` keeps only the stretch where
+ * the learner was heard, plus a little either side so no word is clipped. Input and output are 16-bit mono PCM WAV (what the
+ * browser sends); anything else, or a crop that would leave less than MIN_SPEECH_MS, is returned unchanged.
+ */
+export function cropWav(wav: ArrayBuffer, fromMs: number, toMs: number): ArrayBuffer {
+  if (wav.byteLength <= 44) return wav;
+  const v = new DataView(wav);
+  const rate = v.getUint32(24, true), bits = v.getUint16(34, true), channels = v.getUint16(22, true);
+  if (bits !== 16 || channels !== 1 || !rate) return wav;
+  const bytesPer = 2, total = Math.floor((wav.byteLength - 44) / bytesPer);
+  const a = Math.max(0, Math.min(total, Math.round((fromMs / 1000) * rate)));
+  const b = Math.max(a, Math.min(total, Math.round((toMs / 1000) * rate)));
+  if (((b - a) / rate) * 1000 < MIN_SPEECH_MS) return wav;
+  if (a === 0 && b === total) return wav;
+  const n = (b - a) * bytesPer;
+  const out = new DataView(new ArrayBuffer(44 + n));
+  for (let i = 0; i < 44; i++) out.setUint8(i, v.getUint8(i));
+  out.setUint32(4, 36 + n, true); out.setUint32(40, n, true);
+  new Uint8Array(out.buffer, 44).set(new Uint8Array(wav, 44 + a * bytesPer, n));
+  return out.buffer;
+}
+
+/** Where, within a recording, the learner was heard (milliseconds from its start), padded; null when no speech was heard. */
+export function speechSpan(firstVoicedMs: number | null, lastVoicedMs: number | null, leadMs = 500, tailMs = 700): { from: number; to: number } | null {
+  if (firstVoicedMs === null || lastVoicedMs === null) return null;
+  return { from: Math.max(0, firstVoicedMs - leadMs), to: lastVoicedMs + tailMs };
+}
