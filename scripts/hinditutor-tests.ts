@@ -11,6 +11,7 @@ process.env.MAIL_PROVIDER = 'outbox';
 import { check, report, type Check } from './roleplay/harness';
 import { classify, containsWords, firstWords, isHelpRequest, norm } from '../src/modules/hinditutor/text';
 import { validateDayPack, type DayPack } from '../src/modules/hinditutor/pack';
+import { cropWav, speechSpan } from '../src/app/roleplay/s/[id]/vad';
 import { fillSlot, initialState, opening, respond, slotWord, WINDOW_END_MS, type DirectorState } from '../src/modules/hinditutor/director';
 import { packAck, validAck } from '../src/modules/hinditutor/coach';
 import { buildReport, validPolish } from '../src/modules/hinditutor/report';
@@ -66,6 +67,15 @@ function unit() {
   ok('U-HT17', 'When five minutes are nearly up the coach goes to the goodbye', late.move.over && late.state.over);
   const slow = respond(d3, { ...initialState(), step: 1, exchanges: 0 }, 'hello', 4, WINDOW_END_MS.teach + 1000, 'Priya');
   ok('U-HT18', 'A step whose time window is over is left after one go, so a slow learner gets fewer exchanges, not a rush', slow.state.step >= 2);
+  // Room noise around an answer: only the stretch where she was heard is sent.
+  const rate = 16000, pcm = new Int16Array(rate * 5).map((_, k) => (k % 50) * 100);   // five seconds of "audio"
+  const wav = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+  const w4 = (o: number, t: string) => { for (let k = 0; k < t.length; k++) wav.setUint8(o + k, t.charCodeAt(k)); };
+  w4(0, 'RIFF'); wav.setUint32(4, 36 + pcm.length * 2, true); w4(8, 'WAVE'); w4(12, 'fmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true); wav.setUint32(24, rate, true); wav.setUint32(28, rate * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); w4(36, 'data'); wav.setUint32(40, pcm.length * 2, true);
+  pcm.forEach((x, k) => wav.setInt16(44 + k * 2, x, true));
+  const cut = new DataView(cropWav(wav.buffer, 1000, 3000));
+  ok('U-HT19d', 'Cropping keeps exactly the heard stretch (2 s of 5), with a valid WAV header and the right samples', cut.byteLength === 44 + 2 * rate * 2 && cut.getUint32(40, true) === 2 * rate * 2 && cut.getUint32(4, true) === 36 + 2 * rate * 2 && cut.getUint32(24, true) === rate && cut.getInt16(44, true) === wav.getInt16(44 + rate * 2, true));
+  ok('U-HT19e', 'A crop that would leave almost nothing, or covers everything, is left alone; the span adds padding either side and is null when no speech was heard', cropWav(wav.buffer, 1000, 1100) === wav.buffer && cropWav(wav.buffer, 0, 99999) === wav.buffer && JSON.stringify(speechSpan(1200, 2000)) === JSON.stringify({ from: 700, to: 2700 }) && speechSpan(null, null) === null && speechSpan(100, 200)!.from === 0);
   ok('U-HT19', 'The same inputs give the same output (the director is pure)', JSON.stringify(respond(d3, initialState(), 'hello', 2, 5000, 'Priya')) === JSON.stringify(respond(d3, initialState(), 'hello', 2, 5000, 'Priya')));
   // A quick learner is not sent home after two minutes: the coach practises the lesson again until about four minutes.
   const d1 = byDay(1);

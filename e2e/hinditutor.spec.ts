@@ -252,6 +252,9 @@ test('she can answer by speaking: the recogniser\'s Hindi is shown as heard and 
   await page.getByRole('button', { name: 'Allow voice' }).click();
   await page.evaluate(() => { (window as unknown as { __heard: string[] }).__heard.push('प्रिया', 'मेरा नाम प्रिया है'); });
   await page.getByRole('button', { name: 'Start talking' }).click();
+  // What she was heard to say is shown first, with a way to say it again, and goes by itself a few seconds later.
+  await expect(page.getByText('I heard:')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Not right, say it again' })).toBeVisible();
   await expect(page.locator('.ht-you').first()).toContainText('प्रिया', { timeout: 30_000 });
   await expect(page.locator('.ht-you').first()).toContainText('spoken');
   await expect(page.locator('.ht-coach')).toHaveCount(2, { timeout: 30_000 });

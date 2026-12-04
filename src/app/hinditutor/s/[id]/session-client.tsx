@@ -8,10 +8,15 @@ type Trio = { hindi: string; roman: string; english: string };
 type Turn = { turn_id: string; sequence: number; speaker: 'coach' | 'child'; text: string; coach: (Trio & { choices?: Trio[] }) | null; input_mode: string; rung: string | null };
 type Session = { session_id: string; day: number; title: string; coach_name: string; child_name: string; remaining_ms: number; over: boolean; turns: Turn[] };
 type Pending = { id: string; text: string; inputMode: 'voice' | 'text' | 'choice'; provider?: string };
+type Heard = { text: string; provider?: string };
 
 /** A pause this long after the last words sends the answer (a little longer than the English coach: she is thinking in a new language). */
 export const SILENCE_MS = 2500;
 export const NO_SPEECH_MS = 12_000;
+/** The microphone opens this long after Didi finishes, so the tail of her voice in the room is not heard as the child's answer. */
+export const LISTEN_DELAY_MS = 900;
+/** What was heard is shown for this long before it is sent, so a wrong word can be caught and said again. */
+export const CONFIRM_MS = 4000;
 const clock = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export function SessionClient({ initial, caps }: { initial: Session; caps: VoiceCaps }) {
@@ -24,6 +29,7 @@ export function SessionClient({ initial, caps }: { initial: Session; caps: Voice
   const [over, setOver] = useState(initial.over);
   const [error, setError] = useState(''); const [notice, setNotice] = useState('');
   const [retry, setRetry] = useState<Pending | null>(null);
+  const [heard, setHeard] = useState<Heard | null>(null);
   const [typed, setTyped] = useState(''); const [askConsent, setAskConsent] = useState(false); const [finishing, setFinishing] = useState(false);
   const [endsAt, setEndsAt] = useState(() => Date.now() + initial.remaining_ms); const [now, setNow] = useState(() => Date.now());
   const end = useRef<HTMLDivElement>(null);
@@ -34,8 +40,8 @@ export function SessionClient({ initial, caps }: { initial: Session; caps: Voice
   const submitRef = useRef<(text: string, inputMode: 'voice' | 'text' | 'choice', provider?: string, reuse?: Pending) => Promise<void>>(async () => {});
 
   const voice = useVoice(initial.session_id, caps, (text, meta) => {
-    if (meta) { setDraft(''); void submitRef.current(text, 'voice', meta.asr_provider); } else setDraft(text);
-  }, BASE, { autoStopMs: SILENCE_MS, noSpeechMs: NO_SPEECH_MS - 2000, femaleVoice: true });
+    if (meta) { setDraft(''); setHeard({ text, provider: meta.asr_provider }); } else setDraft(text);
+  }, BASE, { autoStopMs: SILENCE_MS, noSpeechMs: NO_SPEECH_MS - 2000, femaleVoice: true, trimToSpeech: true });
   const voiceRef = useRef(voice); voiceRef.current = voice;
 
   useEffect(() => { setMounted(true); }, []);
@@ -53,6 +59,16 @@ export function SessionClient({ initial, caps }: { initial: Session; caps: Voice
     return () => clearTimeout(t);
   }, [voice.listening]);
 
+  // What she was heard to say is held for a few seconds first: a mishearing can be said again, or typed, before Didi answers it.
+  useEffect(() => {
+    if (!heard) return;
+    const t = setTimeout(() => { const h = heard; setHeard(null); void submitRef.current(h.text, 'voice', h.provider); }, CONFIRM_MS);
+    return () => clearTimeout(t);
+  }, [heard]);
+  const sendHeard = () => { if (!heard) return; const h = heard; setHeard(null); void submit(h.text, 'voice', h.provider); };
+  const sayAgain = () => { setHeard(null); void listen(); };
+  const typeInstead = () => { if (!heard) return; setTyped(heard.text); setHeard(null); setMode('text'); };
+
   const listen = async () => {
     if (!voiceRef.current.supported || overRef.current || busyRef.current) return;
     if (!voiceRef.current.consent) { setAskConsent(true); return; }
@@ -62,7 +78,7 @@ export function SessionClient({ initial, caps }: { initial: Session; caps: Voice
   const speakThenListen = async (turn: Turn) => {
     setSpeaking(true);
     try { await voiceRef.current.say(turn.turn_id, turn.coach?.hindi ?? turn.text, true); } finally { setSpeaking(false); }
-    if (modeRef.current === 'voice' && !overRef.current) await listen();
+    if (modeRef.current === 'voice' && !overRef.current) { await new Promise((r) => setTimeout(r, LISTEN_DELAY_MS)); if (modeRef.current === 'voice' && !overRef.current && !busyRef.current) await listen(); }
   };
 
   const submit = async (text: string, inputMode: 'voice' | 'text' | 'choice', provider?: string, reuse?: Pending) => {
@@ -111,9 +127,9 @@ export function SessionClient({ initial, caps }: { initial: Session; caps: Voice
   const left = Math.max(0, endsAt - now);
   const coach = s.coach_name;
   const lastCoach = [...s.turns].reverse().find((t) => t.speaker === 'coach');
-  const canTalk = started && !busy && !speaking && !voice.working && !over && !finishing;
+  const canTalk = started && !busy && !speaking && !voice.working && !over && !finishing && !heard;
   const status = !started ? '' : finishing ? 'Finishing…' : busy ? `${coach} is thinking…` : speaking ? `${coach} is speaking…` : voice.listening ? 'Listening… speak, then pause. It is fine to take your time.'
-    : voice.working ? 'Writing down what you said…' : over ? `${coach} has said goodbye. Finish to see the report.` : mode === 'voice' ? 'Your turn. Press Listen again when you are ready.' : 'Your turn. Type your answer.';
+    : heard ? 'Is this what you said?' : voice.working ? 'Writing down what you said…' : over ? `${coach} has said goodbye. Finish to see the report.` : mode === 'voice' ? 'Your turn. Press Listen again when you are ready.' : 'Your turn. Type your answer.';
 
   return <div>
     <p className="ht-timer" aria-label={`${clock(left)} left`}>{clock(left)} <span className="small muted">left, about five minutes in all</span></p>
@@ -127,6 +143,12 @@ export function SessionClient({ initial, caps }: { initial: Session; caps: Voice
           </div>
         : <div key={t.turn_id} className="ht-card ht-you"><p className="small muted">{s.child_name}{t.input_mode === 'voice' ? ' · 🎤 spoken' : ''}</p><p className="ht-hindi" lang="hi">{t.text}</p></div>)}
       {voice.listening && draft && <div className="ht-card ht-you" aria-label="What you are saying now"><p className="ht-hindi ht-live" lang="hi">{draft}</p></div>}
+      {heard && <div className="ht-card ht-you" role="group" aria-label="Check what was heard">
+        <p className="small muted">I heard:</p><p className="ht-hindi" lang="hi">{heard.text}</p>
+        <div className="btnrow"><button type="button" className="btn btn-primary" onClick={sendHeard}>Yes, send it</button>
+          <button type="button" className="btn" onClick={sayAgain}>Not right, say it again</button>
+          <button type="button" className="btn" onClick={typeInstead}>Type it instead</button></div>
+        <p className="small muted">It is sent by itself in a few seconds if you do nothing.</p></div>}
       <div ref={end} />
     </div>
 
