@@ -7,7 +7,8 @@ import { fmtDateTime } from '@/lib/clock';
 import {WorkspaceShell} from './workspace-shell';
 import {isCleanScreen} from './clean-screen';
 import {identity} from '@/lib/auth';
-import {headers} from 'next/headers';
+import {cookies,headers} from 'next/headers';
+import {PRACTICE_COOKIE,readPracticeCookie} from '@/modules/conversation/public';
 import './ops/operations.css';
 import './workspace.css';
 import './theme.css';
@@ -39,12 +40,14 @@ export default async function RootLayout({children}:{children:React.ReactNode}) 
   // branch on it. The standalone applicant journey shows no demo clock banner —
   // a job seeker is not an audience for the demo controls.
   const pagePath=(await headers()).get('x-page-path')??'';
-  const standalone=pagePath.startsWith('/apply')||isCleanScreen(pagePath,viewer?.role||null);
+  // A person signed in only at /practice has no staff or candidate identity: they get no menu anywhere.
+  const practiceOnly=!viewer&&!!readPracticeCookie((await cookies()).get(PRACTICE_COOKIE)?.value);
+  const standalone=pagePath.startsWith('/apply')||isCleanScreen(pagePath,viewer?.role||null,practiceOnly);
   return (
     <html lang="en" data-theme="light">
       <body className="nd-theme">
         {!standalone&&<Suspense fallback={<div className="demo-banner">Demo mode · loading clock…</div>}><DemoBanner /></Suspense>}
-        <Suspense fallback={<main className="page">Opening your workspace…</main>}><WorkspaceShell role={viewer?.role||null}>{children}</WorkspaceShell></Suspense>
+        <Suspense fallback={<main className="page">Opening your workspace…</main>}><WorkspaceShell role={viewer?.role||null} practiceOnly={practiceOnly}>{children}</WorkspaceShell></Suspense>
       </body>
     </html>
   );
