@@ -103,12 +103,12 @@ export async function sarvamTranslate(text: string, from: SarvamLanguage, to: Sa
   return String(body?.translated_text ?? '');
 }
 
-export async function sarvamSpeechToText(audio: Blob, language: SarvamLanguage, feature = 'voice.transcribe', tags: UsageTags = {}): Promise<{ transcript: string; language: string | null }> {
+export async function sarvamSpeechToText(audio: Blob, language: SarvamLanguage, feature = 'voice.transcribe', tags: UsageTags = {}, opts: { mode?: 'transcribe' | 'codemix' } = {}): Promise<{ transcript: string; language: string | null }> {
   const started = Date.now();
   const form = new FormData();
   form.append('file', audio, /wav/.test(audio.type) ? 'answer.wav' : /mp4|m4a/.test(audio.type) ? 'answer.m4a' : /ogg/.test(audio.type) ? 'answer.ogg' : 'answer.webm');
   form.append('model', SARVAM_STT_MODEL);
-  if (SARVAM_STT_MODEL === 'saaras:v3') form.append('mode', 'transcribe');
+  if (SARVAM_STT_MODEL === 'saaras:v3') form.append('mode', opts.mode ?? 'transcribe');
   form.append('language_code', bcp47(language));
   const res = await fetch(`${base()}/speech-to-text`, {
     method: 'POST', headers: headers(), body: form, signal: AbortSignal.timeout(20000),
@@ -120,7 +120,7 @@ export async function sarvamSpeechToText(audio: Blob, language: SarvamLanguage, 
 }
 
 /** Returns a base64 WAV. */
-export async function sarvamTextToSpeech(text: string, language: SarvamLanguage, feature = 'voice.read_aloud', tags: UsageTags = {}, speaker?: string): Promise<string> {
+export async function sarvamTextToSpeech(text: string, language: SarvamLanguage, feature = 'voice.read_aloud', tags: UsageTags = {}, speaker?: string, opts: { pace?: number } = {}): Promise<string> {
   const started = Date.now();
   const input = text.slice(0, TTS_MAX_CHARS);
   const res = await fetch(`${base()}/text-to-speech`, {
@@ -131,6 +131,7 @@ export async function sarvamTextToSpeech(text: string, language: SarvamLanguage,
       language_code: bcp47(language),
       speaker: speaker ?? TTS_SPEAKER,
       model: TTS_MODEL,
+      ...(opts.pace && opts.pace !== 1 ? { pace: opts.pace } : {}),
     }),
     signal: AbortSignal.timeout(20000),
   });

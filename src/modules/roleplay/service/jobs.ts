@@ -13,7 +13,7 @@ import { logError, metric } from './context';
  * from `after()` in API requests and from `npm run rp:worker`.
  */
 
-export type JobKind = 'customer_turn' | 'evaluate' | 'coach' | 'project_analytics' | 'conv_evaluate';
+export type JobKind = 'customer_turn' | 'evaluate' | 'coach' | 'project_analytics' | 'conv_evaluate' | 'ht_report';
 export interface Job { id: string; tenant_id: string; kind: JobKind; payload: Record<string, unknown>; attempts: number; max_attempts: number }
 export class PermanentJobError extends Error {}
 

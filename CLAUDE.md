@@ -29,6 +29,13 @@ DATABASE_URL=postgres://postgres@127.0.0.1:5544/frontline_t RP_PROVIDER=mock RP_
 
 If another session already holds port 3201 (or its database), do not stop its server and do not share its database: run beside it with `E2E_PORT=3202 E2E_DATABASE_URL=postgres://postgres@127.0.0.1:5544/frontline_e2e_x npm run test:e2e` (the database name must contain `e2e`).
 
+Hindi Tutor (`src/modules/hinditutor`, `/hinditutor`) tests; add them whenever that module or the shared provider/job code changes:
+
+```bash
+DATABASE_URL=postgres://postgres@127.0.0.1:5544/frontline_t RP_PROVIDER=mock RP_LOG_METRICS=0 npx tsx scripts/hinditutor-tests.ts
+```
+(Apply migrations first; the Hindi packs are seeded by the test itself.)
+
 Add or extend a Playwright test in `e2e/` for any change a user can see in the browser.
 
 ## Never against production

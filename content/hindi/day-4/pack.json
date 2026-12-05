@@ -1,0 +1,250 @@
+{
+  "pack": {
+    "id": "HT_D4",
+    "version": "1.0.0",
+    "day": 4,
+    "title": "Ask for something politely",
+    "goal": "Make a simple request and respond politely.",
+    "situation": "At a pretend snack counter.",
+    "evidence": "She makes an understandable request instead of only naming the item."
+  },
+  "persona": {
+    "name": "Didi",
+    "style": "A warm, patient older-sister coach. Speaks slowly, one short question at a time, Hindi first with a short English meaning. Never uses grammar words. Praises something specific the child said."
+  },
+  "phrases": [
+    {
+      "id": "p1",
+      "hindi": "मुझे पानी चाहिए।",
+      "roman": "Mujhe paani chahiye.",
+      "english": "I would like some water."
+    },
+    {
+      "id": "p2",
+      "hindi": "मुझे जूस चाहिए।",
+      "roman": "Mujhe juice chahiye.",
+      "english": "I would like some juice."
+    },
+    {
+      "id": "p3",
+      "hindi": "हाँ, कृपया।",
+      "roman": "Haan, kripya.",
+      "english": "Yes, please."
+    },
+    {
+      "id": "p4",
+      "hindi": "धन्यवाद।",
+      "roman": "Dhanyavaad.",
+      "english": "Thank you."
+    }
+  ],
+  "acks": [
+    {
+      "hindi": "वाह! बहुत अच्छा।",
+      "roman": "Waah! Bahut achchha.",
+      "english": "Wow! Very good."
+    },
+    {
+      "hindi": "अच्छा!",
+      "roman": "Achchha!",
+      "english": "Good!"
+    },
+    {
+      "hindi": "बहुत बढ़िया!",
+      "roman": "Bahut badhiya!",
+      "english": "Excellent!"
+    },
+    {
+      "hindi": "शाबाश!",
+      "roman": "Shabash!",
+      "english": "Well done!"
+    }
+  ],
+  "steps": [
+    {
+      "id": "greet",
+      "kind": "greet",
+      "ask": {
+        "hindi": "नमस्ते {name}! आज हम एक दुकान में हैं। आप कैसी हैं?",
+        "roman": "Namaste {name}! Aaj hum ek dukaan mein hain. Aap kaisi hain?",
+        "english": "Hello {name}! Today we are in a shop. How are you?"
+      },
+      "expect": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "request",
+      "kind": "teach",
+      "ask": {
+        "hindi": "यहाँ पानी और जूस है। आपको क्या चाहिए?",
+        "roman": "Yahaan paani aur juice hai. Aapko kya chahiye?",
+        "english": "There is water and juice here. What would you like?"
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "मुझे",
+            "mujhe"
+          ],
+          [
+            "पानी",
+            "paani",
+            "pani",
+            "water",
+            "जूस"
+          ],
+          [
+            "चाहिए",
+            "chahiye"
+          ]
+        ],
+        "partial": [
+          "पानी",
+          "paani",
+          "pani",
+          "water",
+          "जूस",
+          "juice",
+          "juce"
+        ]
+      },
+      "choices": [
+        {
+          "hindi": "मुझे पानी चाहिए।",
+          "roman": "Mujhe paani chahiye.",
+          "english": "I would like some water."
+        },
+        {
+          "hindi": "मुझे जूस चाहिए।",
+          "roman": "Mujhe juice chahiye.",
+          "english": "I would like some juice."
+        }
+      ],
+      "starter": {
+        "hindi": "मुझे ...",
+        "roman": "Mujhe ...",
+        "english": "I ..."
+      },
+      "model": {
+        "hindi": "मुझे पानी चाहिए।",
+        "roman": "Mujhe paani chahiye.",
+        "english": "I would like some water."
+      }
+    },
+    {
+      "id": "offer",
+      "kind": "reuse",
+      "ask": {
+        "hindi": "क्या आप जूस भी लेंगी?",
+        "roman": "Kya aap juice bhi lengi?",
+        "english": "Would you like juice too?"
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "हाँ",
+            "हां",
+            "haan",
+            "han"
+          ],
+          [
+            "कृपया",
+            "kripya",
+            "please"
+          ]
+        ],
+        "partial": [
+          "हाँ",
+          "हां",
+          "haan",
+          "नहीं",
+          "nahin",
+          "nahi",
+          "yes",
+          "no"
+        ]
+      },
+      "choices": [
+        {
+          "hindi": "हाँ, कृपया।",
+          "roman": "Haan, kripya.",
+          "english": "Yes, please."
+        },
+        {
+          "hindi": "नहीं, धन्यवाद।",
+          "roman": "Nahin, dhanyavaad.",
+          "english": "No, thank you."
+        }
+      ],
+      "starter": {
+        "hindi": "हाँ, ...",
+        "roman": "Haan, ...",
+        "english": "Yes, ..."
+      },
+      "model": {
+        "hindi": "हाँ, कृपया।",
+        "roman": "Haan, kripya.",
+        "english": "Yes, please."
+      }
+    },
+    {
+      "id": "thanks",
+      "kind": "invite",
+      "ask": {
+        "hindi": "यह लीजिए! अब आप क्या कहेंगी?",
+        "roman": "Yeh lijiye! Ab aap kya kahengi?",
+        "english": "Here you are! What do you say now?"
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "धन्यवाद",
+            "dhanyavaad",
+            "dhanyavad",
+            "thank",
+            "thanks"
+          ]
+        ]
+      },
+      "starter": {
+        "hindi": "ध...",
+        "roman": "Dha...",
+        "english": "Th..."
+      },
+      "model": {
+        "hindi": "धन्यवाद।",
+        "roman": "Dhanyavaad.",
+        "english": "Thank you."
+      }
+    },
+    {
+      "id": "bye",
+      "kind": "close",
+      "ask": {
+        "hindi": "बहुत अच्छा, {name}! फिर मिलते हैं। नमस्ते!",
+        "roman": "Bahut achchha, {name}! Phir milte hain. Namaste!",
+        "english": "Very good, {name}! See you again. Goodbye!"
+      }
+    }
+  ],
+  "report": {
+    "today_i_can": "Ask for something politely in Hindi.",
+    "try_again": {
+      "hindi": "मुझे जूस चाहिए। धन्यवाद।",
+      "roman": "Mujhe juice chahiye. Dhanyavaad.",
+      "english": "I would like some juice. Thank you."
+    },
+    "parent_activity": "For one minute, play shop: take turns asking \"मुझे ___ चाहिए।\" and saying \"धन्यवाद।\"",
+    "next_default": "Next time, ask for something and say thank you in one go: \"मुझे पानी चाहिए। धन्यवाद।\""
+  },
+  "guardrails": [
+    "Keep every situation suitable for a child in Class 6.",
+    "Never ask for her address, phone number, school name or photos.",
+    "Accept short or mixed Hindi and English answers; never say she is wrong.",
+    "Stay inside the day's situation and phrases."
+  ]
+}

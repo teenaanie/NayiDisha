@@ -1,0 +1,264 @@
+{
+  "pack": {
+    "id": "HT_D5",
+    "version": "1.0.0",
+    "day": 5,
+    "title": "Talk about school",
+    "goal": "Say which class she is in and name something she likes at school.",
+    "situation": "Meeting a new classmate.",
+    "evidence": "She combines her introduction with one new school-related detail. Shorter answers such as \"छठी कक्षा\" are accepted before the full sentence is encouraged."
+  },
+  "persona": {
+    "name": "Didi",
+    "style": "A warm, patient older-sister coach. Speaks slowly, one short question at a time, Hindi first with a short English meaning. Never uses grammar words. Praises something specific the child said."
+  },
+  "phrases": [
+    {
+      "id": "p1",
+      "hindi": "मैं छठी कक्षा में पढ़ती हूँ।",
+      "roman": "Main chhathi kaksha mein padhti hoon.",
+      "english": "I study in Class 6."
+    },
+    {
+      "id": "p2",
+      "hindi": "मुझे ___ पसंद है।",
+      "roman": "Mujhe ___ pasand hai.",
+      "english": "I like ___."
+    },
+    {
+      "id": "p3",
+      "hindi": "आपको कौन-सा विषय पसंद है?",
+      "roman": "Aapko kaun-sa vishay pasand hai?",
+      "english": "Which subject do you like?"
+    }
+  ],
+  "words": [
+    {
+      "hindi": "गणित",
+      "roman": "ganit",
+      "english": "mathematics"
+    },
+    {
+      "hindi": "विज्ञान",
+      "roman": "vigyaan",
+      "english": "science"
+    }
+  ],
+  "acks": [
+    {
+      "hindi": "वाह! बहुत अच्छा।",
+      "roman": "Waah! Bahut achchha.",
+      "english": "Wow! Very good."
+    },
+    {
+      "hindi": "अच्छा!",
+      "roman": "Achchha!",
+      "english": "Good!"
+    },
+    {
+      "hindi": "बहुत बढ़िया!",
+      "roman": "Bahut badhiya!",
+      "english": "Excellent!"
+    },
+    {
+      "hindi": "शाबाश!",
+      "roman": "Shabash!",
+      "english": "Well done!"
+    }
+  ],
+  "steps": [
+    {
+      "id": "greet",
+      "kind": "greet",
+      "ask": {
+        "hindi": "नमस्ते! मैं आपकी नई दोस्त हूँ। आपका नाम क्या है?",
+        "roman": "Namaste! Main aapki nayi dost hoon. Aapka naam kya hai?",
+        "english": "Hello! I am your new friend. What is your name?"
+      },
+      "expect": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "class",
+      "kind": "teach",
+      "ask": {
+        "hindi": "आप किस कक्षा में पढ़ती हैं?",
+        "roman": "Aap kis kaksha mein padhti hain?",
+        "english": "Which class do you study in?"
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "छठी",
+            "chhathi",
+            "chhati",
+            "sixth",
+            "6",
+            "six"
+          ],
+          [
+            "कक्षा",
+            "kaksha",
+            "class"
+          ],
+          [
+            "पढ़ती",
+            "पढती",
+            "padhti"
+          ]
+        ],
+        "partial": [
+          "छठी",
+          "chhathi",
+          "sixth",
+          "six",
+          "6",
+          "कक्षा",
+          "class"
+        ]
+      },
+      "starter": {
+        "hindi": "मैं छठी ...",
+        "roman": "Main chhathi ...",
+        "english": "I ... sixth ..."
+      },
+      "model": {
+        "hindi": "मैं छठी कक्षा में पढ़ती हूँ।",
+        "roman": "Main chhathi kaksha mein padhti hoon.",
+        "english": "I study in Class 6."
+      }
+    },
+    {
+      "id": "subject",
+      "kind": "reuse",
+      "ask": {
+        "hindi": "आपको कौन-सा विषय पसंद है? गणित या विज्ञान?",
+        "roman": "Aapko kaun-sa vishay pasand hai? Ganit ya vigyaan?",
+        "english": "Which subject do you like? Maths or science?"
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "मुझे",
+            "mujhe"
+          ],
+          [
+            "पसंद",
+            "pasand"
+          ],
+          [
+            "है",
+            "hai"
+          ]
+        ],
+        "partial": [
+          "गणित",
+          "ganit",
+          "maths",
+          "math",
+          "विज्ञान",
+          "vigyaan",
+          "vigyan",
+          "science"
+        ]
+      },
+      "choices": [
+        {
+          "hindi": "मुझे गणित पसंद है।",
+          "roman": "Mujhe ganit pasand hai.",
+          "english": "I like maths."
+        },
+        {
+          "hindi": "मुझे विज्ञान पसंद है।",
+          "roman": "Mujhe vigyaan pasand hai.",
+          "english": "I like science."
+        }
+      ],
+      "starter": {
+        "hindi": "मुझे ...",
+        "roman": "Mujhe ...",
+        "english": "I ..."
+      },
+      "model": {
+        "hindi": "मुझे ___ पसंद है।",
+        "roman": "Mujhe ___ pasand hai.",
+        "english": "I like ___."
+      }
+    },
+    {
+      "id": "ask-subject",
+      "kind": "invite",
+      "ask": {
+        "hindi": "अब आप मुझसे पूछिए कि मुझे कौन-सा विषय पसंद है।",
+        "roman": "Ab aap mujhse poochhiye ki mujhe kaun-sa vishay pasand hai.",
+        "english": "Now ask me which subject I like."
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "आपको",
+            "aapko"
+          ],
+          [
+            "कौन",
+            "kaun"
+          ],
+          [
+            "विषय",
+            "vishay"
+          ],
+          [
+            "पसंद",
+            "pasand"
+          ]
+        ],
+        "partial": [
+          "विषय",
+          "vishay",
+          "subject",
+          "पसंद",
+          "pasand"
+        ]
+      },
+      "starter": {
+        "hindi": "आपको कौन-सा ...",
+        "roman": "Aapko kaun-sa ...",
+        "english": "Which ... do you ..."
+      },
+      "model": {
+        "hindi": "आपको कौन-सा विषय पसंद है?",
+        "roman": "Aapko kaun-sa vishay pasand hai?",
+        "english": "Which subject do you like?"
+      }
+    },
+    {
+      "id": "bye",
+      "kind": "close",
+      "ask": {
+        "hindi": "बहुत अच्छा, {name}! मुझे भी विज्ञान पसंद है। फिर मिलते हैं। नमस्ते!",
+        "roman": "Bahut achchha, {name}! Mujhe bhi vigyaan pasand hai. Phir milte hain. Namaste!",
+        "english": "Very good, {name}! I like science too. See you again. Goodbye!"
+      }
+    }
+  ],
+  "report": {
+    "today_i_can": "Tell a new friend my class and a subject I like, in Hindi.",
+    "try_again": {
+      "hindi": "मैं छठी कक्षा में पढ़ती हूँ। मुझे ___ पसंद है।",
+      "roman": "Main chhathi kaksha mein padhti hoon. Mujhe ___ pasand hai.",
+      "english": "I study in Class 6. I like ___."
+    },
+    "parent_activity": "For one minute, take turns saying your class and one subject you like.",
+    "next_default": "Next time, say your class and your favourite subject together."
+  },
+  "guardrails": [
+    "Keep every situation suitable for a child in Class 6.",
+    "Never ask for her address, phone number, school name or photos.",
+    "Accept short or mixed Hindi and English answers; never say she is wrong.",
+    "Stay inside the day's situation and phrases."
+  ]
+}

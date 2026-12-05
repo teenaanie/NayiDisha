@@ -1,0 +1,232 @@
+{
+  "pack": {
+    "id": "HT_D6",
+    "version": "1.0.0",
+    "day": 6,
+    "title": "Ask for help when she does not understand",
+    "goal": "Keep a conversation going by requesting support.",
+    "situation": "Talking to someone who needs to slow down or repeat.",
+    "evidence": "She uses a help phrase and then responds after receiving support. Asking for help counts as a conversational strength."
+  },
+  "persona": {
+    "name": "Didi",
+    "style": "A warm, patient older-sister coach. Speaks slowly, one short question at a time, Hindi first with a short English meaning. Never uses grammar words. Praises something specific the child said."
+  },
+  "phrases": [
+    {
+      "id": "p1",
+      "hindi": "फिर से बोलिए, कृपया।",
+      "roman": "Phir se boliye, kripya.",
+      "english": "Please say it again."
+    },
+    {
+      "id": "p2",
+      "hindi": "धीरे बोलिए, कृपया।",
+      "roman": "Dheere boliye, kripya.",
+      "english": "Please speak slowly."
+    },
+    {
+      "id": "p3",
+      "hindi": "इसका मतलब क्या है?",
+      "roman": "Iska matlab kya hai?",
+      "english": "What does this mean?"
+    }
+  ],
+  "acks": [
+    {
+      "hindi": "वाह! बहुत अच्छा।",
+      "roman": "Waah! Bahut achchha.",
+      "english": "Wow! Very good."
+    },
+    {
+      "hindi": "अच्छा!",
+      "roman": "Achchha!",
+      "english": "Good!"
+    },
+    {
+      "hindi": "बहुत बढ़िया!",
+      "roman": "Bahut badhiya!",
+      "english": "Excellent!"
+    },
+    {
+      "hindi": "शाबाश!",
+      "roman": "Shabash!",
+      "english": "Well done!"
+    }
+  ],
+  "steps": [
+    {
+      "id": "greet",
+      "kind": "greet",
+      "ask": {
+        "hindi": "नमस्ते! आपका नाम क्या है?",
+        "roman": "Namaste! Aapka naam kya hai?",
+        "english": "Hello! What is your name?"
+      },
+      "expect": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "again",
+      "kind": "teach",
+      "ask": {
+        "hindi": "अब आप मुझसे कहिए: फिर से बोलिए, कृपया।",
+        "roman": "Ab aap mujhse kahiye: Phir se boliye, kripya.",
+        "english": "Now say to me: Please say it again."
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "फिर",
+            "phir",
+            "fir"
+          ],
+          [
+            "बोलिए",
+            "boliye"
+          ],
+          [
+            "कृपया",
+            "kripya",
+            "please"
+          ]
+        ],
+        "partial": [
+          "फिर",
+          "phir",
+          "fir",
+          "repeat",
+          "again"
+        ]
+      },
+      "starter": {
+        "hindi": "फिर से ...",
+        "roman": "Phir se ...",
+        "english": "Again ..."
+      },
+      "model": {
+        "hindi": "फिर से बोलिए, कृपया।",
+        "roman": "Phir se boliye, kripya.",
+        "english": "Please say it again."
+      }
+    },
+    {
+      "id": "slow",
+      "kind": "reuse",
+      "ask": {
+        "hindi": "अब मैं बहुत जल्दी बोलूँगी! आप कहिए: धीरे बोलिए, कृपया।",
+        "roman": "Ab main bahut jaldi bolungi! Aap kahiye: Dheere boliye, kripya.",
+        "english": "Now I will speak very fast! Say: Please speak slowly."
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "धीरे",
+            "dheere",
+            "dhire"
+          ],
+          [
+            "बोलिए",
+            "boliye"
+          ],
+          [
+            "कृपया",
+            "kripya",
+            "please"
+          ]
+        ],
+        "partial": [
+          "धीरे",
+          "dheere",
+          "dhire",
+          "slow",
+          "slowly"
+        ]
+      },
+      "starter": {
+        "hindi": "धीरे ...",
+        "roman": "Dheere ...",
+        "english": "Slowly ..."
+      },
+      "model": {
+        "hindi": "धीरे बोलिए, कृपया।",
+        "roman": "Dheere boliye, kripya.",
+        "english": "Please speak slowly."
+      }
+    },
+    {
+      "id": "meaning",
+      "kind": "invite",
+      "ask": {
+        "hindi": "मैं एक नया शब्द कहूँगी: \"किताब\"। अब आप पूछिए कि इसका मतलब क्या है।",
+        "roman": "Main ek naya shabd kahungi: \"kitaab\". Ab aap poochhiye ki iska matlab kya hai.",
+        "english": "I will say a new word: \"kitaab\". Now ask what it means."
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "इसका",
+            "iska"
+          ],
+          [
+            "मतलब",
+            "matlab"
+          ],
+          [
+            "क्या",
+            "kya"
+          ],
+          [
+            "है",
+            "hai"
+          ]
+        ],
+        "partial": [
+          "मतलब",
+          "matlab",
+          "meaning",
+          "mean"
+        ]
+      },
+      "starter": {
+        "hindi": "इसका ...",
+        "roman": "Iska ...",
+        "english": "Its ..."
+      },
+      "model": {
+        "hindi": "इसका मतलब क्या है?",
+        "roman": "Iska matlab kya hai?",
+        "english": "What does this mean?"
+      }
+    },
+    {
+      "id": "bye",
+      "kind": "close",
+      "ask": {
+        "hindi": "बहुत अच्छा, {name}! \"किताब\" का मतलब book है। फिर मिलते हैं। नमस्ते!",
+        "roman": "Bahut achchha, {name}! \"Kitaab\" ka matlab book hai. Phir milte hain. Namaste!",
+        "english": "Very good, {name}! \"Kitaab\" means book. See you again. Goodbye!"
+      }
+    }
+  ],
+  "report": {
+    "today_i_can": "Ask someone to repeat, slow down, or explain a word in Hindi.",
+    "try_again": {
+      "hindi": "धीरे बोलिए, कृपया। इसका मतलब क्या है?",
+      "roman": "Dheere boliye, kripya. Iska matlab kya hai?",
+      "english": "Please speak slowly. What does this mean?"
+    },
+    "parent_activity": "For one minute, say a short Hindi sentence quickly and let her ask \"धीरे बोलिए, कृपया।\"",
+    "next_default": "Next time, use a help phrase the moment you do not understand: it keeps the conversation going."
+  },
+  "guardrails": [
+    "Keep every situation suitable for a child in Class 6.",
+    "Never ask for her address, phone number, school name or photos.",
+    "Accept short or mixed Hindi and English answers; never say she is wrong.",
+    "Stay inside the day's situation and phrases."
+  ]
+}

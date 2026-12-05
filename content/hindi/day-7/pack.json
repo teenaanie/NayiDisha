@@ -1,0 +1,264 @@
+{
+  "pack": {
+    "id": "HT_D7",
+    "version": "1.0.0",
+    "day": 7,
+    "title": "Bring the week together",
+    "goal": "Complete a familiar conversation with fewer prompts.",
+    "situation": "Meeting a new friend at an activity club.",
+    "evidence": "She communicates several familiar ideas and takes at least one turn asking a question. Compare the support she needs with earlier sessions; do not expect mastery after seven days."
+  },
+  "persona": {
+    "name": "Didi",
+    "style": "A warm, patient older-sister coach. Speaks slowly, one short question at a time, Hindi first with a short English meaning. Never uses grammar words. Praises something specific the child said."
+  },
+  "phrases": [
+    {
+      "id": "p1",
+      "hindi": "मेरा नाम ___ है।",
+      "roman": "Mera naam ___ hai.",
+      "english": "My name is ___."
+    },
+    {
+      "id": "p2",
+      "hindi": "मुझे ___ पसंद है।",
+      "roman": "Mujhe ___ pasand hai.",
+      "english": "I like ___."
+    },
+    {
+      "id": "p3",
+      "hindi": "मैं छठी कक्षा में पढ़ती हूँ।",
+      "roman": "Main chhathi kaksha mein padhti hoon.",
+      "english": "I study in Class 6."
+    },
+    {
+      "id": "p4",
+      "hindi": "आपको क्या पसंद है?",
+      "roman": "Aapko kya pasand hai?",
+      "english": "What do you like?"
+    }
+  ],
+  "acks": [
+    {
+      "hindi": "वाह! बहुत अच्छा।",
+      "roman": "Waah! Bahut achchha.",
+      "english": "Wow! Very good."
+    },
+    {
+      "hindi": "अच्छा!",
+      "roman": "Achchha!",
+      "english": "Good!"
+    },
+    {
+      "hindi": "बहुत बढ़िया!",
+      "roman": "Bahut badhiya!",
+      "english": "Excellent!"
+    },
+    {
+      "hindi": "शाबाश!",
+      "roman": "Shabash!",
+      "english": "Well done!"
+    }
+  ],
+  "steps": [
+    {
+      "id": "greet",
+      "kind": "greet",
+      "ask": {
+        "hindi": "नमस्ते! मैं इस क्लब में नई हूँ। आपका नाम क्या है?",
+        "roman": "Namaste! Main is club mein nayi hoon. Aapka naam kya hai?",
+        "english": "Hello! I am new at this club. What is your name?"
+      },
+      "expect": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "like",
+      "kind": "teach",
+      "ask": {
+        "hindi": "आपको क्या पसंद है?",
+        "roman": "Aapko kya pasand hai?",
+        "english": "What do you like?"
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "मुझे",
+            "mujhe"
+          ],
+          [
+            "पसंद",
+            "pasand"
+          ],
+          [
+            "है",
+            "hai"
+          ]
+        ],
+        "partial": [
+          "संगीत",
+          "sangeet",
+          "music",
+          "क्रिकेट",
+          "cricket",
+          "चॉकलेट",
+          "chocolate",
+          "गणित",
+          "ganit",
+          "maths",
+          "विज्ञान",
+          "vigyaan",
+          "science"
+        ]
+      },
+      "choices": [
+        {
+          "hindi": "मुझे संगीत पसंद है।",
+          "roman": "Mujhe sangeet pasand hai.",
+          "english": "I like music."
+        },
+        {
+          "hindi": "मुझे क्रिकेट पसंद है।",
+          "roman": "Mujhe cricket pasand hai.",
+          "english": "I like cricket."
+        }
+      ],
+      "starter": {
+        "hindi": "मुझे ...",
+        "roman": "Mujhe ...",
+        "english": "I ..."
+      },
+      "model": {
+        "hindi": "मुझे ___ पसंद है।",
+        "roman": "Mujhe ___ pasand hai.",
+        "english": "I like ___."
+      }
+    },
+    {
+      "id": "class",
+      "kind": "reuse",
+      "ask": {
+        "hindi": "आप किस कक्षा में पढ़ती हैं?",
+        "roman": "Aap kis kaksha mein padhti hain?",
+        "english": "Which class do you study in?"
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "छठी",
+            "chhathi",
+            "chhati",
+            "sixth",
+            "6",
+            "six"
+          ],
+          [
+            "कक्षा",
+            "kaksha",
+            "class"
+          ],
+          [
+            "पढ़ती",
+            "पढती",
+            "padhti"
+          ]
+        ],
+        "partial": [
+          "छठी",
+          "chhathi",
+          "sixth",
+          "six",
+          "6",
+          "कक्षा",
+          "class"
+        ]
+      },
+      "starter": {
+        "hindi": "मैं छठी ...",
+        "roman": "Main chhathi ...",
+        "english": "I ... sixth ..."
+      },
+      "model": {
+        "hindi": "मैं छठी कक्षा में पढ़ती हूँ।",
+        "roman": "Main chhathi kaksha mein padhti hoon.",
+        "english": "I study in Class 6."
+      }
+    },
+    {
+      "id": "ask",
+      "kind": "invite",
+      "ask": {
+        "hindi": "अब आप मुझसे कुछ पूछिए। जैसे: आपको क्या पसंद है?",
+        "roman": "Ab aap mujhse kuchh poochhiye. Jaise: Aapko kya pasand hai?",
+        "english": "Now ask me something. For example: What do you like?"
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "आपको",
+            "आपका",
+            "aapko",
+            "aapka",
+            "आप",
+            "aap"
+          ],
+          [
+            "क्या",
+            "कौन",
+            "kya",
+            "kaun",
+            "कैसे",
+            "कैसी",
+            "kaise",
+            "kaisi"
+          ]
+        ],
+        "partial": [
+          "पसंद",
+          "pasand",
+          "नाम",
+          "naam"
+        ]
+      },
+      "starter": {
+        "hindi": "आपको क्या ...",
+        "roman": "Aapko kya ...",
+        "english": "What ... you ..."
+      },
+      "model": {
+        "hindi": "आपको क्या पसंद है?",
+        "roman": "Aapko kya pasand hai?",
+        "english": "What do you like?"
+      }
+    },
+    {
+      "id": "bye",
+      "kind": "close",
+      "ask": {
+        "hindi": "बहुत अच्छा, {name}! आपने पूरा हफ़्ता मेहनत की। फिर मिलते हैं। नमस्ते!",
+        "roman": "Bahut achchha, {name}! Aapne poora hafta mehnat ki. Phir milte hain. Namaste!",
+        "english": "Very good, {name}! You worked hard all week. See you again. Goodbye!"
+      }
+    }
+  ],
+  "report": {
+    "today_i_can": "Have a short, familiar conversation in Hindi with a new friend.",
+    "try_again": {
+      "hindi": "मेरा नाम ___ है। मुझे ___ पसंद है।",
+      "roman": "Mera naam ___ hai. Mujhe ___ pasand hai.",
+      "english": "My name is ___. I like ___."
+    },
+    "parent_activity": "For one minute, pretend to meet at a club: say your name, one thing you like, and ask \"आपको क्या पसंद है?\"",
+    "next_default": "Next week, we will build on what you needed less help with this week."
+  },
+  "guardrails": [
+    "Keep every situation suitable for a child in Class 6.",
+    "Never ask for her address, phone number, school name or photos.",
+    "Accept short or mixed Hindi and English answers; never say she is wrong.",
+    "Stay inside the day's situation and phrases."
+  ]
+}

@@ -1011,7 +1011,7 @@ async function integration() {
   await use('2026-11-30T10:00:00+05:30', { session: sA, input: 1_000_000 });
   await use('2026-11-30T10:05:00+05:30', { session: sA, feature: 'conversation.evaluate', output: 100_000 });
   await use('2026-11-30T10:06:00+05:30', { session: sA, feature: 'conversation.evaluate', purpose: 'rescore', input: 1_000_000 });
-  await use('2026-11-30T10:07:00+05:30', { session: sA, feature: 'conversation.stt', provider: 'sarvam', model: 'saaras:v3' });
+  await use('2026-11-30T10:07:00+05:30', { session: sA, feature: 'conversation.stt', provider: 'sarvam', model: 'saaras:v9-unpriced' });
   await sql`UPDATE rp.conv_session SET elapsed_ms = 600000 WHERE id = ${sA}`;
   const cc = await costMod.conversationCost(ops, sA);
   ok('I-CST12', 'One conversation: live cost, the rescore kept apart, the unpriced call named, and a cost per minute', Math.abs(cc.live_cost_usd - 3.0) < 1e-9 && Math.abs(cc.other_cost_usd - 2.0) < 1e-9 && cc.unpriced_calls === 1 && cc.lines.length === 4 && cc.minutes === 10 && Math.abs(cc.live_cost_per_minute_usd! - 0.3) < 1e-9, JSON.stringify({ l: cc.live_cost_usd, o: cc.other_cost_usd, u: cc.unpriced_calls }));

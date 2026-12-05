@@ -1,0 +1,287 @@
+{
+  "pack": {
+    "id": "HT_D2",
+    "version": "1.0.0",
+    "day": 2,
+    "title": "Say how you feel",
+    "goal": "Answer a simple question about how she is and ask it back.",
+    "situation": "Meeting the coach after school.",
+    "evidence": "She selects a feeling that matches what she wants to say and asks one familiar question."
+  },
+  "persona": {
+    "name": "Didi",
+    "style": "A warm, patient older-sister coach. Speaks slowly, one short question at a time, Hindi first with a short English meaning. Never uses grammar words. Praises something specific the child said."
+  },
+  "phrases": [
+    {
+      "id": "p1",
+      "hindi": "आप कैसे हैं?",
+      "roman": "Aap kaise hain?",
+      "english": "How are you?"
+    },
+    {
+      "id": "p2",
+      "hindi": "मैं ठीक हूँ।",
+      "roman": "Main theek hoon.",
+      "english": "I am fine."
+    },
+    {
+      "id": "p3",
+      "hindi": "मैं खुश हूँ।",
+      "roman": "Main khush hoon.",
+      "english": "I am happy."
+    },
+    {
+      "id": "p4",
+      "hindi": "मैं थोड़ी थकी हुई हूँ।",
+      "roman": "Main thodi thaki hui hoon.",
+      "english": "I am a little tired."
+    }
+  ],
+  "acks": [
+    {
+      "hindi": "वाह! बहुत अच्छा।",
+      "roman": "Waah! Bahut achchha.",
+      "english": "Wow! Very good."
+    },
+    {
+      "hindi": "अच्छा!",
+      "roman": "Achchha!",
+      "english": "Good!"
+    },
+    {
+      "hindi": "बहुत बढ़िया!",
+      "roman": "Bahut badhiya!",
+      "english": "Excellent!"
+    },
+    {
+      "hindi": "शाबाश!",
+      "roman": "Shabash!",
+      "english": "Well done!"
+    }
+  ],
+  "steps": [
+    {
+      "id": "greet",
+      "kind": "greet",
+      "ask": {
+        "hindi": "नमस्ते! आपका नाम क्या है?",
+        "roman": "Namaste! Aapka naam kya hai?",
+        "english": "Hello! What is your name?"
+      },
+      "expect": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "feel",
+      "kind": "teach",
+      "ask": {
+        "hindi": "आप आज कैसी हैं? बताइए।",
+        "roman": "Aap aaj kaisi hain? Bataiye.",
+        "english": "How are you today? Tell me."
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "मैं",
+            "main",
+            "मै"
+          ],
+          [
+            "ठीक",
+            "theek",
+            "thik",
+            "खुश",
+            "khush",
+            "थकी",
+            "thaki",
+            "थोड़ी",
+            "थोडी",
+            "thodi"
+          ],
+          [
+            "हूँ",
+            "हूं",
+            "hoon",
+            "hun"
+          ]
+        ],
+        "partial": [
+          "ठीक",
+          "theek",
+          "thik",
+          "खुश",
+          "khush",
+          "थकी",
+          "thaki",
+          "थोड़ी",
+          "थोडी",
+          "thodi"
+        ]
+      },
+      "choices": [
+        {
+          "hindi": "मैं ठीक हूँ।",
+          "roman": "Main theek hoon.",
+          "english": "I am fine."
+        },
+        {
+          "hindi": "मैं खुश हूँ।",
+          "roman": "Main khush hoon.",
+          "english": "I am happy."
+        }
+      ],
+      "starter": {
+        "hindi": "मैं ...",
+        "roman": "Main ...",
+        "english": "I ..."
+      },
+      "model": {
+        "hindi": "मैं ठीक हूँ।",
+        "roman": "Main theek hoon.",
+        "english": "I am fine."
+      }
+    },
+    {
+      "id": "feel2",
+      "kind": "reuse",
+      "ask": {
+        "hindi": "क्या आप खुश हैं, या थोड़ी थकी हुई हैं?",
+        "roman": "Kya aap khush hain, ya thodi thaki hui hain?",
+        "english": "Are you happy, or a little tired?"
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "मैं",
+            "main",
+            "मै"
+          ],
+          [
+            "खुश",
+            "khush",
+            "थकी",
+            "thaki",
+            "थोड़ी",
+            "थोडी",
+            "thodi",
+            "ठीक",
+            "theek"
+          ],
+          [
+            "हूँ",
+            "हूं",
+            "hoon",
+            "hun"
+          ]
+        ],
+        "partial": [
+          "ठीक",
+          "theek",
+          "thik",
+          "खुश",
+          "khush",
+          "थकी",
+          "thaki",
+          "थोड़ी",
+          "थोडी",
+          "thodi"
+        ]
+      },
+      "choices": [
+        {
+          "hindi": "मैं खुश हूँ।",
+          "roman": "Main khush hoon.",
+          "english": "I am happy."
+        },
+        {
+          "hindi": "मैं थोड़ी थकी हुई हूँ।",
+          "roman": "Main thodi thaki hui hoon.",
+          "english": "I am a little tired."
+        }
+      ],
+      "starter": {
+        "hindi": "मैं ...",
+        "roman": "Main ...",
+        "english": "I ..."
+      },
+      "model": {
+        "hindi": "मैं खुश हूँ।",
+        "roman": "Main khush hoon.",
+        "english": "I am happy."
+      }
+    },
+    {
+      "id": "ask-feel",
+      "kind": "invite",
+      "ask": {
+        "hindi": "अब आप मुझसे पूछिए कि मैं कैसी हूँ।",
+        "roman": "Ab aap mujhse poochhiye ki main kaisi hoon.",
+        "english": "Now ask me how I am."
+      },
+      "expect": {
+        "mode": "phrase",
+        "groups": [
+          [
+            "आप",
+            "aap"
+          ],
+          [
+            "कैसे",
+            "कैसी",
+            "kaise",
+            "kaisi"
+          ],
+          [
+            "हैं",
+            "hain"
+          ]
+        ],
+        "partial": [
+          "कैसे",
+          "कैसी",
+          "kaise",
+          "kaisi"
+        ]
+      },
+      "starter": {
+        "hindi": "आप ...",
+        "roman": "Aap ...",
+        "english": "You ..."
+      },
+      "model": {
+        "hindi": "आप कैसे हैं?",
+        "roman": "Aap kaise hain?",
+        "english": "How are you?"
+      }
+    },
+    {
+      "id": "bye",
+      "kind": "close",
+      "ask": {
+        "hindi": "बहुत अच्छा, {name}! मैं भी ठीक हूँ। फिर मिलते हैं। नमस्ते!",
+        "roman": "Bahut achchha, {name}! Main bhi theek hoon. Phir milte hain. Namaste!",
+        "english": "Very good, {name}! I am fine too. See you again. Goodbye!"
+      }
+    }
+  ],
+  "report": {
+    "today_i_can": "Tell someone how I feel in Hindi and ask them back.",
+    "try_again": {
+      "hindi": "मैं ठीक हूँ। आप कैसे हैं?",
+      "roman": "Main theek hoon. Aap kaise hain?",
+      "english": "I am fine. How are you?"
+    },
+    "parent_activity": "For one minute, ask each other \"आप कैसे हैं?\" and answer with a feeling: \"मैं खुश हूँ।\"",
+    "next_default": "Next time, answer and ask back in one go: \"मैं ठीक हूँ। आप कैसे हैं?\""
+  },
+  "guardrails": [
+    "Keep every situation suitable for a child in Class 6.",
+    "Never ask for her address, phone number, school name or photos.",
+    "Accept short or mixed Hindi and English answers; never say she is wrong.",
+    "Stay inside the day's situation and phrases."
+  ]
+}

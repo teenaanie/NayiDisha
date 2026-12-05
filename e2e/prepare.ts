@@ -33,7 +33,7 @@ async function main() {
   await admin.unsafe(`CREATE DATABASE ${name}`);
   await admin.end();
   const env = { ...process.env, DATABASE_URL: E2E_DATABASE_URL };
-  for (const cmd of ['npm run -s db:migrate', 'npm run -s db:seed', 'npm run -s rp:seed', 'npm run -s cv:seed']) execSync(cmd, { env, stdio: ['ignore', 'ignore', 'inherit'] });
+  for (const cmd of ['npm run -s db:migrate', 'npm run -s db:seed', 'npm run -s rp:seed', 'npm run -s cv:seed', 'npm run -s ht:seed']) execSync(cmd, { env, stdio: ['ignore', 'ignore', 'inherit'] });
   console.log(`E2E database ready: ${name}`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

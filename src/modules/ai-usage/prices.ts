@@ -6,8 +6,8 @@
  * key". A model missing from this list is still counted, just shown as
  * "no price" on /ops/ai-usage rather than guessed.
  *
- * Sarvam is deliberately absent: its prices are in rupees and change with each
- * model generation, so set them from dashboard.sarvam.ai with AI_PRICES, e.g.
+ * Sarvam is in rupees and changes with each model generation: the entries below are a starting point; check dashboard.sarvam.ai and
+ * set the real prices with AI_PRICES, e.g.
  *   AI_PRICES='{"sarvam-105b-conversations":{"currency":"INR","input":0,"output":0},
  *               "saaras:v3":{"currency":"INR","perAudioHour":30},
  *               "bulbul:v3":{"currency":"INR","perMillionChars":1500},
@@ -44,6 +44,10 @@ const DEFAULTS: Record<string, Price> = {
   // to new API users; the training agent uses 3.1 Pro (preview), priced like Gemini 3 Pro.
   'gemini-2.5-pro': { input: 1.25, output: 10 },
   'gemini-3.1-pro-preview': { input: 2, output: 12 },
+  // Sarvam, in rupees, from sarvam.ai/api-pricing (pay-as-you-go, checked 2 Dec 2026): speech to text about ₹30 per audio hour,
+  // text to speech ₹30 per 10,000 characters. These change with each model generation; AI_PRICES replaces them model by model.
+  'saaras:v3': { currency: 'INR', perAudioHour: 30 },
+  'bulbul:v3': { currency: 'INR', perMillionChars: 3000 },
 };
 
 /** Rupees per dollar, for showing costs in ₹ and converting rupee prices. */

@@ -1,0 +1,18 @@
+/* Lesson review: Devanagari large, Roman and English beneath, laid out to proofread and to print. */
+.lv{border:1px solid var(--line,#dde);border-radius:12px;padding:16px 18px;background:#fff;margin-bottom:16px}
+.lv h3{margin:18px 0 6px;font-size:16px}
+.lv-head{border-bottom:1px solid var(--line,#dde);padding-bottom:10px}
+.lv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.lv-line{border-left:3px solid #bfe0c8;padding:2px 10px;margin:2px 0}
+.lv-hindi{font-size:20px;line-height:1.4;font-weight:600}
+.lv-roman{color:var(--muted,#667);font-size:14px}
+.lv-english{font-size:14px}
+.lv-step{border:1px solid var(--line,#e3e3ee);border-radius:10px;padding:10px 12px;margin:8px 0;background:#fafbfd;break-inside:avoid}
+.lv-steptitle{margin-bottom:4px}
+.lv-label{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#667);margin:8px 0 2px}
+.lv-group{display:inline-block;border:1px solid var(--line,#ccd);border-radius:999px;padding:0 8px;margin:2px 4px 2px 0;background:#fff}
+@media print{
+  .nd-sidebar,.nd-topbar,.demo-banner,.btnrow,nav,.no-print{display:none !important}
+  .nd-workspace{margin:0 !important}
+  .lv{border:none;padding:0;break-after:page}
+}
