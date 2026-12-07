@@ -74,7 +74,7 @@ test('sign in with an emailed code, use the limit, and operations raise it', asy
   await expect(page.getByText('You have used all your practice conversations')).toBeVisible();
   await page.getByLabel('Choose a topic').selectOption({ label: 'My studies and final-year project' });
   await expect(page.getByText('No practice conversations left')).toBeVisible();
-  await expect(page.getByRole('link', { name: /^Start / })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /^Start (?!a conversation)/ })).toHaveCount(0);
 
   // ---- operations add 2; the learner can start again ----
   await ops.reload();

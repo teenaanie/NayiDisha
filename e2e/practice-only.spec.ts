@@ -35,9 +35,15 @@ test('a practice learner sees no menu, and cannot read anyone else\'s conversati
   const a = await signIn(browser, 'only.a@example.com');
   const b = await signIn(browser, 'only.b@example.com');
 
-  // ---- no menu, no demo banner, and no link to any other part of the app ----
+  // ---- no workspace menu or demo banner; one small menu: start, my conversations, sign out ----
   await expect(a.page.getByRole('heading', { name: 'Conversation practice' })).toBeVisible();
   await expect(a.page.locator('.nd-sidebar, .nd-topbar, .demo-banner')).toHaveCount(0);
+  const menu = a.page.getByRole('navigation', { name: 'Conversation practice' });
+  await expect(menu.getByRole('link')).toHaveText(['Start a conversation', 'My conversations']);
+  await expect(menu.getByRole('link', { name: 'Start a conversation' })).toHaveAttribute('aria-current', 'page');
+  await expect(a.page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  // The home page is for starting: the list of conversations lives on its own page.
+  await expect(a.page.getByRole('heading', { name: 'My conversations' })).toHaveCount(0);
   const hrefs = await a.page.locator('a').evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
   for (const bad of ['/ops', '/employer', '/partner', '/finance', '/wa', '/roleplay', '/demo', '/sign-in']) {
     expect(hrefs.filter((h) => h === bad || h.startsWith(bad + '/')), `link to ${bad}`).toEqual([]);
@@ -58,9 +64,33 @@ test('a practice learner sees no menu, and cannot read anyone else\'s conversati
   expect(started.status()).toBe(201);
   const sid = (await started.json()).session.session_id as string;
   await a.page.goto(`${BASE}/converse`);
+  await expect(a.page.getByText('You have a conversation in progress')).toBeVisible();
+  await a.page.getByRole('link', { name: 'My conversations' }).click();
+  await expect(a.page).toHaveURL(/\/converse\/history$/);
+  await expect(a.page.getByRole('heading', { name: 'My conversations' })).toBeVisible();
   await expect(a.page.getByRole('link', { name: 'Continue' })).toBeVisible();
+  await expect(a.page.getByRole('navigation', { name: 'Conversation practice' }).getByRole('link', { name: 'My conversations' })).toHaveAttribute('aria-current', 'page');
 
-  await b.page.goto(`${BASE}/converse`);
+  // ---- twelve more for A: the list is paged, newest first, and B's list stays empty ----
+  const db = postgres(E2E_DATABASE_URL, { max: 1 });
+  try {
+    await db`CREATE TEMP TABLE cv_copy AS SELECT * FROM rp.conv_session WHERE id = ${sid}`;
+    for (let i = 1; i <= 12; i++) {
+      await db`UPDATE cv_copy SET id = gen_random_uuid(), state = 'abandoned', started_at = now() - make_interval(hours => ${i})`;
+      await db`INSERT INTO rp.conv_session SELECT * FROM cv_copy`;
+    }
+  } finally { await db.end(); }
+  await a.page.goto(`${BASE}/converse/history`);
+  await expect(a.page.getByText('13 conversations, newest first.')).toBeVisible();
+  await expect(a.page.getByText('Page 1 of 2')).toBeVisible();
+  await expect(a.page.locator('tbody tr')).toHaveCount(10);
+  await a.page.getByRole('link', { name: 'Older →' }).click();
+  await expect(a.page).toHaveURL(/page=2$/);
+  await expect(a.page.locator('tbody tr')).toHaveCount(3);
+  await a.page.goto(`${BASE}/converse/history?page=99`);   // beyond the end lands on the last page
+  await expect(a.page.getByText('Page 2 of 2')).toBeVisible();
+
+  await b.page.goto(`${BASE}/converse/history`);
   await expect(b.page.getByText('You have not had a conversation yet.')).toBeVisible();
   expect((await (await b.ctx.request.get(`${BASE}/api/converse/sessions`)).json()).items).toEqual([]);
   for (const path of [`/api/converse/sessions/${sid}`, `/api/converse/sessions/${sid}/report`]) {

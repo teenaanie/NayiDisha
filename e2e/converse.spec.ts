@@ -105,7 +105,7 @@ test('a spoken conversation runs from the topic to a clean report', async ({ adm
   expect(text, 'no turn labels').not.toMatch(/\bT\d+\b/);
 
   // The finished conversation shows in the history with a link to the report.
-  await page.goto('/converse');
+  await page.goto('/converse/history');
   await expect(page.getByRole('row', { name: /Tell me about yourself.*Report ready/ })).toBeVisible();
 });
 
