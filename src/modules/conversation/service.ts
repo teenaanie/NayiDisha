@@ -228,13 +228,20 @@ export async function getSession(actor: Actor, id: string) {
   return { ...view(s, await bundleOf(s), await turnsOf(s.id), viewer), learner_name: await learnerName(s, viewer) };
 }
 
-export async function listMySessions(actor: Actor) {
+/** The learner's own conversations, newest first. `limit`/`offset` page through them (the API default stays 50, the screens ask for a page). */
+export async function listMySessions(actor: Actor, page: { limit?: number; offset?: number } = {}) {
+  const limit = Math.min(Math.max(Math.trunc(page.limit ?? 50), 1), 100), offset = Math.max(Math.trunc(page.offset ?? 0), 0);
   const rows = await sql<{ id: string; topic_id: string; title: string; state: string; started_at: Date; elapsed_ms: string; learner_turn_count: number; ev_status: string | null }[]>`
     SELECT s.id, s.topic_id, v.bundle->'topic'->>'title' AS title, s.state, s.started_at, s.elapsed_ms, s.learner_turn_count, e.status AS ev_status
       FROM rp.conv_session s JOIN rp.conv_topic_version v ON v.id = s.topic_version_id AND v.tenant_id = s.tenant_id
       LEFT JOIN LATERAL (SELECT status FROM rp.conv_evaluation WHERE session_id = s.id AND status IN ('succeeded','insufficient') ORDER BY attempt DESC LIMIT 1) e ON TRUE
-     WHERE s.tenant_id = ${actor.tenant_id} AND s.learner_id = ${actor.user_id} ORDER BY s.started_at DESC LIMIT 50`;
+     WHERE s.tenant_id = ${actor.tenant_id} AND s.learner_id = ${actor.user_id} ORDER BY s.started_at DESC, s.id LIMIT ${limit} OFFSET ${offset}`;
   return rows.map((r) => ({ session_id: r.id, topic_id: r.topic_id, topic_title: r.title, state: r.state, started_at: r.started_at, elapsed_ms: Number(r.elapsed_ms), learner_turn_count: r.learner_turn_count, report_state: r.state === 'reported' && r.ev_status === 'insufficient' ? 'insufficient' as const : null }));
+}
+
+export async function countMySessions(actor: Actor): Promise<number> {
+  const [r] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM rp.conv_session WHERE tenant_id = ${actor.tenant_id} AND learner_id = ${actor.user_id}`;
+  return r?.n ?? 0;
 }
 
 export interface TurnInput { client_message_id: string; text: string; input_mode?: 'voice' | 'text'; speech_provider?: string; timing?: { delay_ms?: unknown; speak_ms?: unknown } }

@@ -4,6 +4,7 @@ import {usePathname,useSearchParams} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
 import {Icon,SeedlingArt} from './ops/dashboard-icon';
 import {OpsShell} from './ops/shell';
+import {PracticeShell} from './converse/practice-shell';
 import {isCleanScreen} from './clean-screen';
 import {EMPLOYER_TABS,PARTNER_TABS,FINANCE_TABS,CANDIDATE_TABS,ROLEPLAY_TABS} from './subnav';
 const workspaces=[['/','Platform overview','home'],['/ops','Operations','settings'],['/ops/hinditutor','Hindi Tutor','spark'],['/employer','Employer','building'],['/partner','Partner','users'],['/finance','Finance','chart'],['/wa','Candidate journey','heart'],['/roleplay','Practice coach','spark'],['/converse','Conversation coach','spark'],['/demo','Demo identities','users'],['/sign-in','Sign in / out','lock']];
@@ -12,7 +13,7 @@ export function WorkspaceShell({children,role,practiceOnly=false}:{children:Reac
  const path=usePathname();const params=useSearchParams();const [open,setOpen]=useState(false);const [query,setQuery]=useState('');const searchRef=useRef<HTMLDivElement>(null);
  useEffect(()=>{setOpen(false);setQuery('');},[path]);
  useEffect(()=>{const close=(event:PointerEvent)=>{if(searchRef.current&&!searchRef.current.contains(event.target as Node))setQuery('');};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close);},[]);
- if(practiceOnly)return <div className="nd-clean"><div className="nd-clean-brand"><span className="nd-sun">☀</span><strong>NayiDisha</strong><small>Jobs. Skills. Better Futures.</small></div>{children}</div>;
+ if(practiceOnly)return <PracticeShell>{children}</PracticeShell>;
  // The standalone applicant journey renders without any workspace chrome — no
  // sidebar, topbar or breadcrumb. `nd-public` only hides the breadcrumb, so a
  // bare return is the only way to give the page the whole viewport.
