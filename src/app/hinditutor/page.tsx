@@ -6,7 +6,8 @@ import { Home } from './home-client';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Hindi Tutor' };
 
-export default async function HindiTutorHome() {
+export default async function HindiTutorHome({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
   const ctx = await contextForParentSafe();
   if (!ctx) return <main className="page ht-wrap" style={{ maxWidth: 520 }}>
     <div className="ht-head"><div className="nd-section-kicker">Learn to speak Hindi</div><h1>Hindi Tutor</h1>
@@ -23,6 +24,6 @@ export default async function HindiTutorHome() {
   })));
   return <main className="page ht-wrap">
     <div className="ht-head"><div className="nd-section-kicker">Learn to speak Hindi</div><h1>Hindi Tutor</h1><p>नमस्ते! A few minutes of Hindi each day.</p></div>
-    <Home kids={children} days={days.map((d) => ({ day: d.day, title: d.title }))} quizzes={quizzes.map((z) => ({ quiz_id: z.quiz_id, title: z.title, title_english: z.title_english, questions: z.questions }))} email={ctx.email} />
+    <Home kids={children} days={days.map((d) => ({ day: d.day, title: d.title }))} quizzes={quizzes.map((z) => ({ quiz_id: z.quiz_id, title: z.title, title_english: z.title_english, questions: z.questions }))} email={ctx.email} tab={tab === 'quiz' ? 'quiz' : 'lessons'} />
   </main>;
 }

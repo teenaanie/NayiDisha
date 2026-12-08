@@ -41,6 +41,7 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
   await expect.poll(() => codeOf(email)).toMatch(/^\d{6}$/);
   await page.getByLabel('Your code').fill(await codeOf(email));
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('navigation', { name: 'Hindi Tutor sections' })).toBeVisible();
 }
 
 test('a child takes the lesson quiz by typing: marked, one retry with a hint, the answer in three forms, and a result', async ({ browser, admin }) => {
@@ -53,8 +54,14 @@ test('a child takes the lesson quiz by typing: marked, one retry with a hint, th
   await signIn(page, PARENT);
   await page.getByLabel(/The name she likes to be called/).fill('Tara');
   await page.getByRole('button', { name: 'Add her' }).click();
-  const card = page.getByRole('region', { name: 'Profile Tara' });
-  await expect(card.getByText('Quiz on a school lesson')).toBeVisible();
+  // The daily lessons page has a menu with the quiz as its own section; the quiz is not mixed into the daily lesson card.
+  const menu = page.getByRole('navigation', { name: 'Hindi Tutor sections' });
+  await expect(menu.getByRole('link', { name: 'Daily lessons' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('region', { name: 'Profile Tara' })).not.toContainText('Quiz on a school lesson');
+  await menu.getByRole('link', { name: 'School quiz' }).click();
+  await expect(page).toHaveURL(/tab=quiz/);
+  await expect(menu.getByRole('link', { name: 'School quiz' })).toHaveAttribute('aria-current', 'page');
+  const card = page.getByRole('region', { name: 'Quiz for Tara' });
   await expect(card).toContainText('गप्पी लाल के किस्से');
   await card.getByRole('button', { name: 'Start the quiz' }).click();
   await expect(page).toHaveURL(/\/hinditutor\/q\/[0-9a-f-]+$/);
@@ -108,7 +115,7 @@ test('a child takes the lesson quiz by typing: marked, one retry with a hint, th
   await expect(page.getByLabel('Question o1')).toContainText('Got it');
 
   // The finished quiz is on her page, and a quiz that has ended is not reopened.
-  await page.goto(`${BASE}/hinditutor`);
+  await page.goto(`${BASE}/hinditutor?tab=quiz`);
   await expect(page.getByRole('link', { name: /Quiz result/ })).toBeVisible();
   await page.goto(`${BASE}/hinditutor/q/${attemptId}`);
   await expect(page).toHaveURL(/\/result$/);
@@ -139,7 +146,8 @@ test('she answers a quiz question by speaking: heard, shown, then marked', async
   const ctx = await browser.newContext(); await ctx.addInitScript(QUICK_SPEECH); await ctx.addInitScript(FAKE_RECOGNISER);
   const page = await ctx.newPage();
   await signIn(page, PARENT);
-  await page.getByRole('region', { name: 'Profile Tara' }).getByRole('button', { name: 'Start the quiz' }).click();
+  await page.getByRole('navigation', { name: 'Hindi Tutor sections' }).getByRole('link', { name: 'School quiz' }).click();
+  await page.getByRole('region', { name: 'Quiz for Tara' }).getByRole('button', { name: /(Start|Continue) the quiz/ }).click();
   await expect(page).toHaveURL(/\/hinditutor\/q\/[0-9a-f-]+$/);
   await page.getByRole('button', { name: 'Start the quiz' }).click();
   await page.getByRole('button', { name: 'Use the microphone instead' }).click();
@@ -158,7 +166,8 @@ test('a tick question can be answered by tapping an option', async ({ browser })
   const page = await ctx.newPage();
   await signIn(page, PARENT);
   // Move the open attempt on to the tick question: answer the ten open questions by skipping them.
-  await page.getByRole('region', { name: 'Profile Tara' }).getByRole('button', { name: /the quiz/ }).click();
+  await page.goto(`${BASE}/hinditutor?tab=quiz`);
+  await page.getByRole('region', { name: 'Quiz for Tara' }).getByRole('button', { name: /the quiz/ }).click();
   await expect(page).toHaveURL(/\/hinditutor\/q\/[0-9a-f-]+$/);
   const id = page.url().split('/').pop()!;
   await db(async (sql) => {
