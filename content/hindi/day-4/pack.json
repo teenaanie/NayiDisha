@@ -1,7 +1,7 @@
 {
   "pack": {
     "id": "HT_D4",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "day": 4,
     "title": "Ask for something politely",
     "goal": "Make a simple request and respond politely.",
@@ -108,29 +108,30 @@
           "जूस",
           "juice",
           "juce"
-        ]
+        ],
+        "min_words": 6
       },
       "choices": [
         {
-          "hindi": "मुझे पानी चाहिए।",
-          "roman": "Mujhe paani chahiye.",
-          "english": "I would like some water."
+          "hindi": "मुझे एक गिलास पानी चाहिए, कृपया।",
+          "roman": "Mujhe ek gilaas paani chahiye, kripya.",
+          "english": "I would like a glass of water, please."
         },
         {
-          "hindi": "मुझे जूस चाहिए।",
-          "roman": "Mujhe juice chahiye.",
-          "english": "I would like some juice."
+          "hindi": "मुझे एक गिलास जूस चाहिए, कृपया।",
+          "roman": "Mujhe ek gilaas juice chahiye, kripya.",
+          "english": "I would like a glass of juice, please."
         }
       ],
       "starter": {
-        "hindi": "मुझे ...",
-        "roman": "Mujhe ...",
-        "english": "I ..."
+        "hindi": "मुझे एक गिलास ... चाहिए, ...",
+        "roman": "Mujhe ek gilaas ... chahiye, ...",
+        "english": "I would like a glass of ..., ..."
       },
       "model": {
-        "hindi": "मुझे पानी चाहिए।",
-        "roman": "Mujhe paani chahiye.",
-        "english": "I would like some water."
+        "hindi": "मुझे एक गिलास पानी चाहिए, कृपया।",
+        "roman": "Mujhe ek gilaas paani chahiye, kripya.",
+        "english": "I would like a glass of water, please."
       }
     },
     {
@@ -165,29 +166,30 @@
           "nahi",
           "yes",
           "no"
-        ]
+        ],
+        "min_words": 5
       },
       "choices": [
         {
-          "hindi": "हाँ, कृपया।",
-          "roman": "Haan, kripya.",
-          "english": "Yes, please."
+          "hindi": "हाँ, कृपया, मुझे जूस भी चाहिए।",
+          "roman": "Haan, kripya, mujhe juice bhi chahiye.",
+          "english": "Yes, please, I would like juice too."
         },
         {
-          "hindi": "नहीं, धन्यवाद।",
-          "roman": "Nahin, dhanyavaad.",
-          "english": "No, thank you."
+          "hindi": "नहीं, धन्यवाद, मुझे अभी जूस नहीं चाहिए।",
+          "roman": "Nahin, dhanyavaad, mujhe abhi juice nahin chahiye.",
+          "english": "No, thank you, I do not want juice right now."
         }
       ],
       "starter": {
-        "hindi": "हाँ, ...",
-        "roman": "Haan, ...",
-        "english": "Yes, ..."
+        "hindi": "हाँ, कृपया, ...",
+        "roman": "Haan, kripya, ...",
+        "english": "Yes, please, ..."
       },
       "model": {
-        "hindi": "हाँ, कृपया।",
-        "roman": "Haan, kripya.",
-        "english": "Yes, please."
+        "hindi": "हाँ, कृपया, मुझे जूस भी चाहिए।",
+        "roman": "Haan, kripya, mujhe juice bhi chahiye.",
+        "english": "Yes, please, I would like juice too."
       }
     },
     {
@@ -208,17 +210,18 @@
             "thank",
             "thanks"
           ]
-        ]
+        ],
+        "min_words": 4
       },
       "starter": {
-        "hindi": "ध...",
-        "roman": "Dha...",
-        "english": "Th..."
+        "hindi": "धन्यवाद, आपने ...",
+        "roman": "Dhanyavaad, aapne ...",
+        "english": "Thank you, you ..."
       },
       "model": {
-        "hindi": "धन्यवाद।",
-        "roman": "Dhanyavaad.",
-        "english": "Thank you."
+        "hindi": "धन्यवाद, आपने मेरी बहुत मदद की।",
+        "roman": "Dhanyavaad, aapne meri bahut madad ki.",
+        "english": "Thank you, you helped me a lot."
       }
     },
     {
@@ -234,12 +237,12 @@
   "report": {
     "today_i_can": "Ask for something politely in Hindi.",
     "try_again": {
-      "hindi": "मुझे जूस चाहिए। धन्यवाद।",
-      "roman": "Mujhe juice chahiye. Dhanyavaad.",
-      "english": "I would like some juice. Thank you."
+      "hindi": "मुझे एक गिलास जूस चाहिए, कृपया। धन्यवाद, आपने मेरी बहुत मदद की।",
+      "roman": "Mujhe ek gilaas juice chahiye, kripya. Dhanyavaad, aapne meri bahut madad ki.",
+      "english": "I would like a glass of juice, please. Thank you, you helped me a lot."
     },
-    "parent_activity": "For one minute, play shop: take turns asking \"मुझे ___ चाहिए।\" and saying \"धन्यवाद।\"",
-    "next_default": "Next time, ask for something and say thank you in one go: \"मुझे पानी चाहिए। धन्यवाद।\""
+    "parent_activity": "For one minute, play shop: take turns asking \"मुझे एक गिलास ___ चाहिए, कृपया।\" and saying \"धन्यवाद, आपने मेरी बहुत मदद की।\"",
+    "next_default": "Next time, ask for something politely and thank the shopkeeper in full sentences: \"मुझे एक गिलास पानी चाहिए, कृपया। धन्यवाद, आपने मेरी बहुत मदद की।\""
   },
   "guardrails": [
     "Keep every situation suitable for a child in Class 6.",

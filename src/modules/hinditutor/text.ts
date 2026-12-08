@@ -23,7 +23,9 @@ export function hasRun(text: string, part: string): boolean {
 export const containsWords = hasRun;
 
 export type Answer = 'none' | 'partial' | 'full';
-export interface Expect { mode: 'any' | 'phrase'; /** Each group is alternatives (Devanagari, Roman or English). All groups present = a full answer. */ groups?: string[][]; /** Words that make an answer relevant even if the sentence is incomplete (a topic word, an English word). */ partial?: string[] }
+export interface Expect { mode: 'any' | 'phrase'; /** Each group is alternatives (Devanagari, Roman or English). All groups present = a full answer. */ groups?: string[][]; /** Words that make an answer relevant even if the sentence is incomplete (a topic word, an English word). */ partial?: string[];
+  /** A full answer is at least this many words. A shorter one that has every group is still relevant (partial), so the coach models the longer sentence. */
+  min_words?: number }
 
 export function classify(text: string, expect: Expect | undefined): Answer {
   const t = norm(text);
@@ -31,7 +33,7 @@ export function classify(text: string, expect: Expect | undefined): Answer {
   if (!expect || expect.mode === 'any') return 'full';
   const groups = expect.groups ?? [];
   const hit = groups.filter((g) => g.some((a) => hasRun(t, a))).length;
-  if (groups.length && hit === groups.length) return 'full';
+  if (groups.length && hit === groups.length) return expect.min_words && wordCount(t) < expect.min_words ? 'partial' : 'full';
   if (hit > 0) return 'partial';
   if ((expect.partial ?? []).some((w) => hasRun(t, w))) return 'partial';
   return 'none';

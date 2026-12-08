@@ -1,7 +1,7 @@
 {
   "pack": {
     "id": "HT_D5",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "day": 5,
     "title": "Talk about school",
     "goal": "Say which class she is in and name something she likes at school.",
@@ -117,17 +117,18 @@
           "6",
           "कक्षा",
           "class"
-        ]
+        ],
+        "min_words": 7
       },
       "starter": {
-        "hindi": "मैं छठी ...",
-        "roman": "Main chhathi ...",
-        "english": "I ... sixth ..."
+        "hindi": "मैं छठी कक्षा में पढ़ती हूँ, और ...",
+        "roman": "Main chhathi kaksha mein padhti hoon, aur ...",
+        "english": "I study in Class 6, and ..."
       },
       "model": {
-        "hindi": "मैं छठी कक्षा में पढ़ती हूँ।",
-        "roman": "Main chhathi kaksha mein padhti hoon.",
-        "english": "I study in Class 6."
+        "hindi": "मैं छठी कक्षा में पढ़ती हूँ, और मुझे स्कूल पसंद है।",
+        "roman": "Main chhathi kaksha mein padhti hoon, aur mujhe school pasand hai.",
+        "english": "I study in Class 6, and I like school."
       }
     },
     {
@@ -163,29 +164,30 @@
           "vigyaan",
           "vigyan",
           "science"
-        ]
+        ],
+        "min_words": 6
       },
       "choices": [
         {
-          "hindi": "मुझे गणित पसंद है।",
-          "roman": "Mujhe ganit pasand hai.",
-          "english": "I like maths."
+          "hindi": "मुझे गणित बहुत पसंद है, और मैं इसे रोज़ पढ़ती हूँ।",
+          "roman": "Mujhe ganit bahut pasand hai, aur main ise roz padhti hoon.",
+          "english": "I like maths a lot, and I study it every day."
         },
         {
-          "hindi": "मुझे विज्ञान पसंद है।",
-          "roman": "Mujhe vigyaan pasand hai.",
-          "english": "I like science."
+          "hindi": "मुझे विज्ञान बहुत पसंद है, और मैं इसे रोज़ पढ़ती हूँ।",
+          "roman": "Mujhe vigyaan bahut pasand hai, aur main ise roz padhti hoon.",
+          "english": "I like science a lot, and I study it every day."
         }
       ],
       "starter": {
-        "hindi": "मुझे ...",
-        "roman": "Mujhe ...",
-        "english": "I ..."
+        "hindi": "मुझे ... बहुत पसंद है, और ...",
+        "roman": "Mujhe ... bahut pasand hai, aur ...",
+        "english": "I like ... a lot, and ..."
       },
       "model": {
-        "hindi": "मुझे ___ पसंद है।",
-        "roman": "Mujhe ___ pasand hai.",
-        "english": "I like ___."
+        "hindi": "मुझे ___ बहुत पसंद है, और मैं इसे रोज़ पढ़ती हूँ।",
+        "roman": "Mujhe ___ bahut pasand hai, aur main ise roz padhti hoon.",
+        "english": "I like ___ a lot, and I study it every day."
       }
     },
     {
@@ -222,17 +224,18 @@
           "subject",
           "पसंद",
           "pasand"
-        ]
+        ],
+        "min_words": 7
       },
       "starter": {
-        "hindi": "आपको कौन-सा ...",
-        "roman": "Aapko kaun-sa ...",
-        "english": "Which ... do you ..."
+        "hindi": "आपको कौन-सा विषय पसंद है, और ...",
+        "roman": "Aapko kaun-sa vishay pasand hai, aur ...",
+        "english": "Which subject do you like, and ..."
       },
       "model": {
-        "hindi": "आपको कौन-सा विषय पसंद है?",
-        "roman": "Aapko kaun-sa vishay pasand hai?",
-        "english": "Which subject do you like?"
+        "hindi": "आपको कौन-सा विषय पसंद है, और क्यों?",
+        "roman": "Aapko kaun-sa vishay pasand hai, aur kyon?",
+        "english": "Which subject do you like, and why?"
       }
     },
     {
@@ -248,12 +251,12 @@
   "report": {
     "today_i_can": "Tell a new friend my class and a subject I like, in Hindi.",
     "try_again": {
-      "hindi": "मैं छठी कक्षा में पढ़ती हूँ। मुझे ___ पसंद है।",
-      "roman": "Main chhathi kaksha mein padhti hoon. Mujhe ___ pasand hai.",
-      "english": "I study in Class 6. I like ___."
+      "hindi": "मैं छठी कक्षा में पढ़ती हूँ, और मुझे स्कूल पसंद है। मुझे ___ बहुत पसंद है।",
+      "roman": "Main chhathi kaksha mein padhti hoon, aur mujhe school pasand hai. Mujhe ___ bahut pasand hai.",
+      "english": "I study in Class 6, and I like school. I like ___ a lot."
     },
-    "parent_activity": "For one minute, take turns saying your class and one subject you like.",
-    "next_default": "Next time, say your class and your favourite subject together."
+    "parent_activity": "For one minute, take turns saying your class and one subject you like, each in one sentence with \"और\".",
+    "next_default": "Next time, say your class and your favourite subject together, with a reason."
   },
   "guardrails": [
     "Keep every situation suitable for a child in Class 6.",

@@ -1,7 +1,7 @@
 {
   "pack": {
     "id": "HT_D7",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "day": 7,
     "title": "Bring the week together",
     "goal": "Complete a familiar conversation with fewer prompts.",
@@ -111,29 +111,30 @@
           "विज्ञान",
           "vigyaan",
           "science"
-        ]
+        ],
+        "min_words": 6
       },
       "choices": [
         {
-          "hindi": "मुझे संगीत पसंद है।",
-          "roman": "Mujhe sangeet pasand hai.",
-          "english": "I like music."
+          "hindi": "मुझे संगीत बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।",
+          "roman": "Mujhe sangeet bahut pasand hai, aur mere doston ko bhi pasand hai.",
+          "english": "I like music a lot, and my friends like it too."
         },
         {
-          "hindi": "मुझे क्रिकेट पसंद है।",
-          "roman": "Mujhe cricket pasand hai.",
-          "english": "I like cricket."
+          "hindi": "मुझे क्रिकेट बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।",
+          "roman": "Mujhe cricket bahut pasand hai, aur mere doston ko bhi pasand hai.",
+          "english": "I like cricket a lot, and my friends like it too."
         }
       ],
       "starter": {
-        "hindi": "मुझे ...",
-        "roman": "Mujhe ...",
-        "english": "I ..."
+        "hindi": "मुझे ... बहुत पसंद है, और ...",
+        "roman": "Mujhe ... bahut pasand hai, aur ...",
+        "english": "I like ... a lot, and ..."
       },
       "model": {
-        "hindi": "मुझे ___ पसंद है।",
-        "roman": "Mujhe ___ pasand hai.",
-        "english": "I like ___."
+        "hindi": "मुझे ___ बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।",
+        "roman": "Mujhe ___ bahut pasand hai, aur mere doston ko bhi pasand hai.",
+        "english": "I like ___ a lot, and my friends like it too."
       }
     },
     {
@@ -174,17 +175,18 @@
           "6",
           "कक्षा",
           "class"
-        ]
+        ],
+        "min_words": 7
       },
       "starter": {
-        "hindi": "मैं छठी ...",
-        "roman": "Main chhathi ...",
-        "english": "I ... sixth ..."
+        "hindi": "मैं छठी कक्षा में पढ़ती हूँ, और ...",
+        "roman": "Main chhathi kaksha mein padhti hoon, aur ...",
+        "english": "I study in Class 6, and ..."
       },
       "model": {
-        "hindi": "मैं छठी कक्षा में पढ़ती हूँ।",
-        "roman": "Main chhathi kaksha mein padhti hoon.",
-        "english": "I study in Class 6."
+        "hindi": "मैं छठी कक्षा में पढ़ती हूँ, और मुझे स्कूल पसंद है।",
+        "roman": "Main chhathi kaksha mein padhti hoon, aur mujhe school pasand hai.",
+        "english": "I study in Class 6, and I like school."
       }
     },
     {
@@ -222,17 +224,18 @@
           "pasand",
           "नाम",
           "naam"
-        ]
+        ],
+        "min_words": 6
       },
       "starter": {
-        "hindi": "आपको क्या ...",
-        "roman": "Aapko kya ...",
-        "english": "What ... you ..."
+        "hindi": "आपको क्या पसंद है, और ...",
+        "roman": "Aapko kya pasand hai, aur ...",
+        "english": "What do you like, and ..."
       },
       "model": {
-        "hindi": "आपको क्या पसंद है?",
-        "roman": "Aapko kya pasand hai?",
-        "english": "What do you like?"
+        "hindi": "आपको क्या पसंद है, और आप किस कक्षा में पढ़ती हैं?",
+        "roman": "Aapko kya pasand hai, aur aap kis kaksha mein padhti hain?",
+        "english": "What do you like, and which class do you study in?"
       }
     },
     {
@@ -248,11 +251,11 @@
   "report": {
     "today_i_can": "Have a short, familiar conversation in Hindi with a new friend.",
     "try_again": {
-      "hindi": "मेरा नाम ___ है। मुझे ___ पसंद है।",
-      "roman": "Mera naam ___ hai. Mujhe ___ pasand hai.",
-      "english": "My name is ___. I like ___."
+      "hindi": "मेरा नाम ___ है। मुझे ___ बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।",
+      "roman": "Mera naam ___ hai. Mujhe ___ bahut pasand hai, aur mere doston ko bhi pasand hai.",
+      "english": "My name is ___. I like ___ a lot, and my friends like it too."
     },
-    "parent_activity": "For one minute, pretend to meet at a club: say your name, one thing you like, and ask \"आपको क्या पसंद है?\"",
+    "parent_activity": "For one minute, pretend to meet at a club: say your name, one thing you like and who else likes it, and ask \"आपको क्या पसंद है, और आप किस कक्षा में पढ़ती हैं?\"",
     "next_default": "Next week, we will build on what you needed less help with this week."
   },
   "guardrails": [

@@ -11,7 +11,7 @@ export interface Step {
   /** What the coach says to start this step. `{name}` becomes the child's name. */
   ask: Trio;
   /** What counts as an answer. Absent for the goodbye. */
-  expect?: { mode: 'any' | 'phrase'; groups?: string[][]; partial?: string[] };
+  expect?: { mode: 'any' | 'phrase'; groups?: string[][]; partial?: string[]; min_words?: number };
   /** Two answers she can pick from (second rung of the hint ladder). */
   choices?: [Trio, Trio];
   /** A sentence starter (third rung). */
@@ -102,7 +102,8 @@ export function validateDayPack(input: unknown): { ok: true; pack: DayPack } | {
       if (s.kind === 'close') { if (i !== steps.length - 1) err(`${at}/kind`, 'the goodbye must be the last step'); return; }
       const e = s.expect;
       if (!isObj(e)) err(`${at}/expect`, 'must say what counts as an answer'); else {
-        noExtra(`${at}/expect`, e, ['mode', 'groups', 'partial']);
+        noExtra(`${at}/expect`, e, ['mode', 'groups', 'partial', 'min_words']);
+        if (e.min_words !== undefined && !(typeof e.min_words === 'number' && Number.isInteger(e.min_words) && e.min_words >= 2 && e.min_words <= 20)) err(`${at}/expect/min_words`, 'must be a whole number from 2 to 20');
         if (e.mode !== 'any' && e.mode !== 'phrase') err(`${at}/expect/mode`, 'must be any or phrase');
         if (e.mode === 'phrase') {
           if (!Array.isArray(e.groups) || e.groups.length < 1 || !e.groups.every((g) => Array.isArray(g) && g.length >= 1 && g.every((a) => typeof a === 'string' && a.trim()))) err(`${at}/expect/groups`, 'phrase answers need groups of words (each group is alternatives)');

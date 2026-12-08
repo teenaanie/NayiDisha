@@ -1,7 +1,7 @@
 {
   "pack": {
     "id": "HT_D6",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "day": 6,
     "title": "Ask for help when she does not understand",
     "goal": "Keep a conversation going by requesting support.",
@@ -99,17 +99,18 @@
           "fir",
           "repeat",
           "again"
-        ]
+        ],
+        "min_words": 6
       },
       "starter": {
-        "hindi": "फिर से ...",
-        "roman": "Phir se ...",
-        "english": "Again ..."
+        "hindi": "माफ़ कीजिए, मैं नहीं समझी। ...",
+        "roman": "Maaf kijiye, main nahin samjhi. ...",
+        "english": "Sorry, I did not understand. ..."
       },
       "model": {
-        "hindi": "फिर से बोलिए, कृपया।",
-        "roman": "Phir se boliye, kripya.",
-        "english": "Please say it again."
+        "hindi": "माफ़ कीजिए, मैं नहीं समझी। फिर से बोलिए, कृपया।",
+        "roman": "Maaf kijiye, main nahin samjhi. Phir se boliye, kripya.",
+        "english": "Sorry, I did not understand. Please say it again."
       }
     },
     {
@@ -144,17 +145,18 @@
           "dhire",
           "slow",
           "slowly"
-        ]
+        ],
+        "min_words": 6
       },
       "starter": {
-        "hindi": "धीरे ...",
-        "roman": "Dheere ...",
-        "english": "Slowly ..."
+        "hindi": "आप बहुत जल्दी बोल रही हैं, ...",
+        "roman": "Aap bahut jaldi bol rahi hain, ...",
+        "english": "You are speaking very fast, ..."
       },
       "model": {
-        "hindi": "धीरे बोलिए, कृपया।",
-        "roman": "Dheere boliye, kripya.",
-        "english": "Please speak slowly."
+        "hindi": "आप बहुत जल्दी बोल रही हैं, धीरे बोलिए, कृपया।",
+        "roman": "Aap bahut jaldi bol rahi hain, dheere boliye, kripya.",
+        "english": "You are speaking very fast, please speak slowly."
       }
     },
     {
@@ -190,17 +192,18 @@
           "matlab",
           "meaning",
           "mean"
-        ]
+        ],
+        "min_words": 6
       },
       "starter": {
-        "hindi": "इसका ...",
-        "roman": "Iska ...",
-        "english": "Its ..."
+        "hindi": "यह नया शब्द है, ...",
+        "roman": "Yah naya shabd hai, ...",
+        "english": "This is a new word, ..."
       },
       "model": {
-        "hindi": "इसका मतलब क्या है?",
-        "roman": "Iska matlab kya hai?",
-        "english": "What does this mean?"
+        "hindi": "यह नया शब्द है, इसका मतलब क्या है?",
+        "roman": "Yah naya shabd hai, iska matlab kya hai?",
+        "english": "This is a new word, what does it mean?"
       }
     },
     {
@@ -216,12 +219,12 @@
   "report": {
     "today_i_can": "Ask someone to repeat, slow down, or explain a word in Hindi.",
     "try_again": {
-      "hindi": "धीरे बोलिए, कृपया। इसका मतलब क्या है?",
-      "roman": "Dheere boliye, kripya. Iska matlab kya hai?",
-      "english": "Please speak slowly. What does this mean?"
+      "hindi": "आप बहुत जल्दी बोल रही हैं, धीरे बोलिए, कृपया। यह नया शब्द है, इसका मतलब क्या है?",
+      "roman": "Aap bahut jaldi bol rahi hain, dheere boliye, kripya. Yah naya shabd hai, iska matlab kya hai?",
+      "english": "You are speaking very fast, please speak slowly. This is a new word, what does it mean?"
     },
-    "parent_activity": "For one minute, say a short Hindi sentence quickly and let her ask \"धीरे बोलिए, कृपया।\"",
-    "next_default": "Next time, use a help phrase the moment you do not understand: it keeps the conversation going."
+    "parent_activity": "For one minute, say a short Hindi sentence quickly and let her answer with a whole sentence: \"आप बहुत जल्दी बोल रही हैं, धीरे बोलिए, कृपया।\"",
+    "next_default": "Next time, use a full help sentence the moment you do not understand: it keeps the conversation going."
   },
   "guardrails": [
     "Keep every situation suitable for a child in Class 6.",

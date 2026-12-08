@@ -9,7 +9,7 @@ process.env.MAIL_PROVIDER = 'outbox';
  * Integration tests mutate data, so they refuse any database that is not on this machine.
  */
 import { check, report, type Check } from './roleplay/harness';
-import { classify, containsWords, firstWords, isHelpRequest, norm } from '../src/modules/hinditutor/text';
+import { classify, containsWords, firstWords, isHelpRequest, norm, wordCount } from '../src/modules/hinditutor/text';
 import { validateDayPack, type DayPack } from '../src/modules/hinditutor/pack';
 import { cropWav, speechSpan } from '../src/app/roleplay/s/[id]/vad';
 import { fillSlot, initialState, opening, respond, slotWord, WINDOW_END_MS, type DirectorState } from '../src/modules/hinditutor/director';
@@ -48,7 +48,13 @@ function unit() {
   ok('U-HT5', 'Spelling variants of the same Hindi match (हूँ and हूं, the dot under a letter)', norm('मैं ठीक हूँ।') === norm('में ठीक हूं') || norm('हूँ') === norm('हूं'));
   ok('U-HT6', 'Devanagari is kept by the matcher (the English checker would erase it)', norm('मुझे संगीत पसंद है।') === 'मुझे संगीत पसंद है' && containsWords('मुझे संगीत पसंद है', 'संगीत पसंद') && !containsWords('मुझे संगीत पसंद है', 'संगी'));
   const like = byDay(3).steps[1].expect!;
-  ok('U-HT7', 'A full sentence is full, a short relevant answer is partial, an English topic word is partial, nothing relevant is none', classify('मुझे संगीत पसंद है', like) === 'full' && classify('मुझे चॉकलेट पसंद', like) === 'partial' && classify('chocolate', like) === 'partial' && classify('hello there', like) === 'none' && classify('  ', like) === 'none');
+  ok('U-HT7', 'A long enough sentence is full, a short sentence with the right words is partial, a short relevant answer is partial, an English topic word is partial, nothing relevant is none', classify('मुझे संगीत बहुत पसंद है, और मेरे दोस्तों को भी पसंद है', like) === 'full' && classify('मुझे संगीत पसंद है', like) === 'partial' && classify('मुझे चॉकलेट पसंद', like) === 'partial' && classify('chocolate', like) === 'partial' && classify('hello there', like) === 'none' && classify('  ', like) === 'none');
+  // Longer sentences: every sentence the coach models, and the first choice, must itself count as a full answer, or she could repeat it and still be marked short.
+  const SLOT: Record<string, string> = { '___': 'संगीत' };
+  const selfFull = packs.flatMap((p) => p.steps.filter((x) => x.model && x.expect).flatMap((x) => [x.model!, ...(x.choices ? [x.choices[0]] : [])].map((t) => ({ p: p.pack.day, id: x.id, ok: classify(t.hindi.replace('___', SLOT['___']), x.expect) === 'full' }))));
+  ok('U-HT7a', 'Every model sentence and first choice in the seven packs counts as a full answer when she says it back (the longer sentences meet their own word minimum)', selfFull.length > 0 && selfFull.every((x) => x.ok), selfFull.filter((x) => !x.ok).map((x) => `day ${x.p} ${x.id}`).join(', '));
+  ok('U-HT7b', 'A pack with a word minimum outside 2 to 20 is refused', (() => { const b = clone(byDay(1)) as DayPack; b.steps[1].expect!.min_words = 99; const v = validateDayPack(b); return !v.ok && v.errors.some((e) => /min_words/.test(e.path)); })());
+  ok('U-HT7c', 'The longer sentences are a stretch of about 6 to 12 words, not a paragraph', packs.every((p) => p.steps.filter((x) => x.expect?.min_words).every((x) => wordCount(x.model!.hindi) >= x.expect!.min_words! && wordCount(x.model!.hindi) <= 14)));
   ok('U-HT8', 'Asking for help is recognised, in Hindi, Roman or English', isHelpRequest('फिर से बोलिए') && isHelpRequest('please say it again') && isHelpRequest('dheere boliye') && !isHelpRequest('मुझे संगीत पसंद है'));
   ok('U-HT9', 'The first words of a turn keep the original script', firstWords('मुझे चॉकलेट पसंद है और संगीत भी', 3) === 'मुझे चॉकलेट पसंद');
 
@@ -57,11 +63,11 @@ function unit() {
   const none = play(d3, ['ठीक हूँ', 'hello', 'hmm', 'ok', 'um']);   // the first answer is the greeting; the ladder starts at the next step
   ok('U-HT10', 'With nothing relevant the support goes ask, repeat, two choices, starter, model, in that order', none.moves.slice(1, 6).map((m) => m.rung).join() === 'ask,repeat,choices,starter,model' && none.moves[3].choices?.length === 2);
   ok('U-HT11', 'The repeat line says "listen again" and the model line says "now you try"', /फिर से सुनिए/.test(none.moves[2].line.hindi) && /अब आप कहिए/.test(none.moves[5].line.hindi));
-  const p2 = play(d3, ['ठीक हूँ', 'मुझे चॉकलेट पसंद', 'मुझे चॉकलेट पसंद है']);
-  ok('U-HT12', 'A short relevant answer ("मुझे चॉकलेट पसंद") is accepted, and the coach models the whole sentence with HER word in it', p2.moves[2].rung === 'model' && p2.moves[2].line.hindi.includes('मुझे चॉकलेट पसंद है') && p2.moves[2].line.roman.includes('chocolate'));
+  const p2 = play(d3, ['ठीक हूँ', 'मुझे चॉकलेट पसंद', 'मुझे चॉकलेट बहुत पसंद है, और मेरे दोस्तों को भी पसंद है']);
+  ok('U-HT12', 'A short relevant answer ("मुझे चॉकलेट पसंद") is accepted, and the coach models the whole sentence with HER word in it', p2.moves[2].rung === 'model' && p2.moves[2].line.hindi.includes('मुझे चॉकलेट बहुत पसंद है, और मेरे दोस्तों को भी पसंद है') && p2.moves[2].line.roman.includes('chocolate'));
   const like1 = p2.state.obs.find((o) => o.step_id === 'like')!;
-  ok('U-HT13', 'After she says it following the model, the step is marked "with a model"; a full answer on the first try is "on her own"', like1.label === 'model' && play(d3, ['ठीक हूँ', 'मुझे संगीत पसंद है']).state.obs.find((o) => o.step_id === 'like')!.label === 'own');
-  const hint = play(d3, ['ठीक हूँ', 'hello', 'hmm', 'मुझे संगीत पसंद है']);   // answers on the choices rung
+  ok('U-HT13', 'After she says it following the model, the step is marked "with a model"; a full answer on the first try is "on her own"', like1.label === 'model' && play(d3, ['ठीक हूँ', 'मुझे संगीत बहुत पसंद है, और मेरे दोस्तों को भी पसंद है']).state.obs.find((o) => o.step_id === 'like')!.label === 'own');
+  const hint = play(d3, ['ठीक हूँ', 'hello', 'hmm', 'मुझे संगीत बहुत पसंद है, और मेरे दोस्तों को भी पसंद है']);   // answers on the choices rung
   ok('U-HT14', 'An answer after the two choices counts as "with a hint"', hint.state.obs.find((o) => o.step_id === 'like')!.label === 'hint');
   const helped = play(d3, ['ठीक हूँ', 'फिर से बोलिए']);
   ok('U-HT15', 'Asking for help repeats the line, uses up no rung, and counts as a strength', helped.moves[2].rung === 'repeat' && helped.state.rung === 0 && helped.state.help_asked === 1 && helped.state.help_first === true && helped.state.step === 1);
@@ -90,18 +96,18 @@ function unit() {
   ok('U-HT19c', 'Practice rounds do not overwrite the first honest attempt in the report data', q.obs.length <= d1.steps.length);
 
   const m = d3.steps[1].model!;
-  ok('U-HT20', 'A word from the pack is filled in all three forms; an unknown word only in Hindi; none shows an ellipsis', fillSlot(m, 'क्रिकेट', d3).english === 'I like cricket.' && fillSlot(m, 'पिज़्ज़ा', d3).hindi === 'मुझे पिज़्ज़ा पसंद है।' && fillSlot(m, 'पिज़्ज़ा', d3).roman.includes('…') && fillSlot(m, null, d3).hindi.includes('…'));
+  ok('U-HT20', 'A word from the pack is filled in all three forms; an unknown word only in Hindi; none shows an ellipsis', fillSlot(m, 'क्रिकेट', d3).english === 'I like cricket a lot, and my friends like it too.' && fillSlot(m, 'पिज़्ज़ा', d3).hindi === 'मुझे पिज़्ज़ा बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।' && fillSlot(m, 'पिज़्ज़ा', d3).roman.includes('…') && fillSlot(m, null, d3).hindi.includes('…'));
   ok('U-HT21', 'Her own word is found in her answer', slotWord('मुझे चॉकलेट पसंद', d3.steps[1]) === 'चॉकलेट' && slotWord('संगीत', d3.steps[1]) === 'संगीत');
 
   ok('U-HT22', 'A model acknowledgement is kept only if it is short Hindi with no question and no grammar words', !!validAck({ hindi: 'वाह! संगीत अच्छा है।', roman: 'Waah! Sangeet achchha hai.', english: 'Wow! Music is good.' }) && !validAck({ hindi: 'क्या आपको संगीत पसंद है?', roman: 'Kya?', english: 'Do you like?' }) && !validAck({ hindi: 'Great job', roman: 'x', english: 'y' }) && !validAck({ hindi: 'अच्छा!', roman: 'Achchha', english: 'Good use of the past tense' }) && !validAck(null));
   ok('U-HT23', 'The pack\'s own acknowledgements are the fallback, in turn', packAck(d3, 0).hindi !== packAck(d3, 1).hindi);
 
   // The report is built from what she did.
-  const rep = buildReport(d3, 'Priya', p2.state, [{ sequence: 2, text: 'ठीक हूँ', step_id: 'greet', outcome: 'full' }, { sequence: 4, text: 'मुझे चॉकलेट पसंद', step_id: 'like', outcome: 'partial' }, { sequence: 6, text: 'मुझे चॉकलेट पसंद है', step_id: 'like', outcome: 'full' }]);
+  const rep = buildReport(d3, 'Priya', p2.state, [{ sequence: 2, text: 'ठीक हूँ', step_id: 'greet', outcome: 'full' }, { sequence: 4, text: 'मुझे चॉकलेट पसंद', step_id: 'like', outcome: 'partial' }, { sequence: 6, text: 'मुझे चॉकलेट बहुत पसंद है, और मेरे दोस्तों को भी पसंद है', step_id: 'like', outcome: 'full' }]);
   ok('U-HT24', 'The report gives descriptive labels, not a score', rep.progress.length === 4 && rep.progress.every((p) => ['On her own', 'With a hint', 'With a model', 'Not observed today'].includes(p.label)) && !/%|score/i.test(JSON.stringify(rep.progress)));
-  ok('U-HT25', 'Her sentence note shows the pack\'s model sentence with her own word ("मुझे चॉकलेट पसंद है।")', rep.turn_notes.some((n) => n.state === 'try' && n.better?.hindi === 'मुझे चॉकलेट पसंद है।' && n.better.roman.includes('chocolate')) && rep.turn_notes.some((n) => n.state === 'good'));
-  ok('U-HT26', 'Every quote in the report is her own words from a turn', [...rep.did_well.map((d) => d.quote), rep.next_step.quote].filter(Boolean).every((q) => ['ठीक हूँ', 'मुझे चॉकलेट पसंद', 'मुझे चॉकलेट पसंद है'].some((t) => containsWords(t, q!))));
-  ok('U-HT27', 'The next small step names the full sentence to try, and the parent view says what was independent and what needed help', rep.next_step.model?.hindi === 'मुझे चॉकलेट पसंद है।' && rep.parent.independent.length > 0 && rep.parent.needed_help.length > 0 && /Priya/.test(rep.parent.summary));
+  ok('U-HT25', 'Her sentence note shows the pack\'s longer model sentence with her own word ("मुझे चॉकलेट बहुत पसंद है, और ...")', rep.turn_notes.some((n) => n.state === 'try' && n.better?.hindi === 'मुझे चॉकलेट बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।' && n.better.roman.includes('chocolate')) && rep.turn_notes.some((n) => n.state === 'good'));
+  ok('U-HT26', 'Every quote in the report is her own words from a turn', [...rep.did_well.map((d) => d.quote), rep.next_step.quote].filter(Boolean).every((q) => ['ठीक हूँ', 'मुझे चॉकलेट पसंद', 'मुझे चॉकलेट बहुत पसंद है, और मेरे दोस्तों को भी पसंद है'].some((t) => containsWords(t, q!))));
+  ok('U-HT27', 'The next small step names the full sentence to try, and the parent view says what was independent and what needed help', rep.next_step.model?.hindi === 'मुझे चॉकलेट बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।' && rep.parent.independent.length > 0 && rep.parent.needed_help.length > 0 && /Priya/.test(rep.parent.summary));
   ok('U-HT28', 'A day with no answers still gives a calm report with no invented achievements', (() => { const r = buildReport(d3, 'Priya', initialState(), []); return r.progress.every((p) => p.code === null) && r.did_well.length === 1 && r.did_well[0].quote === null; })());
   const good = { did_well: rep.did_well.map(() => ({ text: 'You told me what you like, and that is lovely.' })), next_issue: 'Add the last word and your sentence is whole.', parent_summary: 'She said what she likes by herself and needed the model for the full sentence.' };
   ok('U-HT29', 'Polished wording is kept only if it has the same number of items, is short, and has no scores, turn numbers or grammar words', !!validPolish(good, rep) && !validPolish({ ...good, did_well: [] }, rep) && !validPolish({ ...good, next_issue: 'Your score is 80%' }, rep) && !validPolish({ ...good, parent_summary: 'Turn 3 was good, and you used the right verb tense here.' }, rep) && !validPolish(null, rep));
@@ -243,9 +249,9 @@ async function integration() {
   ok('I-HT17', 'Sending the same answer twice changes nothing (idempotent)', dup.duplicate === true && dup.child_turn.turn_id === r1.child_turn.turn_id && (await sql`SELECT 1 FROM rp.ht_turn WHERE session_id = ${sid}`).length === 3);
   const r2 = await say('hmm', 'a-turn-0002');
   ok('I-HT18', 'An answer with nothing relevant gets the line again, never "wrong"', /फिर से/.test(r2.coach_turn.text) && !/गलत/.test(r2.coach_turn.text));
-  await say('मेरा नाम प्रिया है', 'a-turn-0003');
-  await say('मैं हिंदी सीख रही हूँ', 'a-turn-0004');
-  const r5 = await say('आपका नाम क्या है', 'a-turn-0005');
+  await say('मेरा नाम प्रिया है। मैं आपसे मिलकर खुश हूँ', 'a-turn-0003');
+  await say('मैं हिंदी सीख रही हूँ, क्योंकि मुझे हिंदी बोलना पसंद है', 'a-turn-0004');
+  const r5 = await say('नमस्ते दीदी, आपका नाम क्या है', 'a-turn-0005');
   ok('I-HT19a', 'Finishing the four steps in well under a minute does not end the session: the coach practises again ("एक बार और")', r5.over === false && /एक बार और/.test(r5.coach_turn.text));
   await sql`UPDATE rp.ht_session SET started_at = now() - interval '280 seconds' WHERE id = ${sid}`;
   const r6 = await say('मेरा नाम प्रिया है', 'a-turn-0006');

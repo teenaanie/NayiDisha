@@ -1,7 +1,7 @@
 {
   "pack": {
     "id": "HT_D1",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "day": 1,
     "title": "Say hello and introduce yourself",
     "goal": "Greet someone, say her name, and say she is learning Hindi.",
@@ -102,17 +102,18 @@
           "नाम",
           "naam",
           "name"
-        ]
+        ],
+        "min_words": 6
       },
       "starter": {
-        "hindi": "मेरा नाम ...",
-        "roman": "Mera naam ...",
-        "english": "My name ..."
+        "hindi": "मेरा नाम ... है। मैं ...",
+        "roman": "Mera naam ... hai. Main ...",
+        "english": "My name ... I ..."
       },
       "model": {
-        "hindi": "मेरा नाम ___ है।",
-        "roman": "Mera naam ___ hai.",
-        "english": "My name is ___."
+        "hindi": "मेरा नाम ___ है। मैं आपसे मिलकर खुश हूँ।",
+        "roman": "Mera naam ___ hai. Main aapse milkar khush hoon.",
+        "english": "My name is ___. I am happy to meet you."
       }
     },
     {
@@ -150,29 +151,30 @@
           "हिंदी",
           "हिन्दी",
           "hindi"
-        ]
+        ],
+        "min_words": 6
       },
       "choices": [
+        {
+          "hindi": "मैं हिंदी सीख रही हूँ, क्योंकि मुझे हिंदी बोलना पसंद है।",
+          "roman": "Main Hindi seekh rahi hoon, kyonki mujhe Hindi bolna pasand hai.",
+          "english": "I am learning Hindi, because I like speaking Hindi."
+        },
         {
           "hindi": "मैं हिंदी सीख रही हूँ।",
           "roman": "Main Hindi seekh rahi hoon.",
           "english": "I am learning Hindi."
-        },
-        {
-          "hindi": "हिंदी",
-          "roman": "Hindi",
-          "english": "Hindi"
         }
       ],
       "starter": {
-        "hindi": "मैं हिंदी ...",
-        "roman": "Main Hindi ...",
-        "english": "I Hindi ..."
+        "hindi": "मैं हिंदी सीख रही हूँ, क्योंकि ...",
+        "roman": "Main Hindi seekh rahi hoon, kyonki ...",
+        "english": "I am learning Hindi, because ..."
       },
       "model": {
-        "hindi": "मैं हिंदी सीख रही हूँ।",
-        "roman": "Main Hindi seekh rahi hoon.",
-        "english": "I am learning Hindi."
+        "hindi": "मैं हिंदी सीख रही हूँ, क्योंकि मुझे हिंदी बोलना पसंद है।",
+        "roman": "Main Hindi seekh rahi hoon, kyonki mujhe Hindi bolna pasand hai.",
+        "english": "I am learning Hindi, because I like speaking Hindi."
       }
     },
     {
@@ -205,17 +207,18 @@
           "नाम",
           "naam",
           "name"
-        ]
+        ],
+        "min_words": 5
       },
       "starter": {
-        "hindi": "आपका नाम ...",
-        "roman": "Aapka naam ...",
-        "english": "Your name ..."
+        "hindi": "नमस्ते दीदी! आपका ...",
+        "roman": "Namaste Didi! Aapka ...",
+        "english": "Hello Didi! Your ..."
       },
       "model": {
-        "hindi": "आपका नाम क्या है?",
-        "roman": "Aapka naam kya hai?",
-        "english": "What is your name?"
+        "hindi": "नमस्ते दीदी! आपका नाम क्या है?",
+        "roman": "Namaste Didi! Aapka naam kya hai?",
+        "english": "Hello Didi! What is your name?"
       }
     },
     {
@@ -231,12 +234,12 @@
   "report": {
     "today_i_can": "Say hello and tell someone my name in Hindi.",
     "try_again": {
-      "hindi": "मेरा नाम ___ है। मैं हिंदी सीख रही हूँ।",
-      "roman": "Mera naam ___ hai. Main Hindi seekh rahi hoon.",
-      "english": "My name is ___. I am learning Hindi."
+      "hindi": "मेरा नाम ___ है। मैं हिंदी सीख रही हूँ, क्योंकि मुझे हिंदी बोलना पसंद है।",
+      "roman": "Mera naam ___ hai. Main Hindi seekh rahi hoon, kyonki mujhe Hindi bolna pasand hai.",
+      "english": "My name is ___. I am learning Hindi, because I like speaking Hindi."
     },
-    "parent_activity": "For one minute, take turns saying \"नमस्ते! मेरा नाम ___ है।\" with your own names.",
-    "next_default": "Next time, say your whole introduction in one go: \"मेरा नाम ___ है। मैं हिंदी सीख रही हूँ।\""
+    "parent_activity": "For one minute, take turns saying \"नमस्ते! मेरा नाम ___ है। मैं आपसे मिलकर खुश हूँ।\" with your own names.",
+    "next_default": "Next time, say your whole introduction in one go: \"मेरा नाम ___ है। मैं हिंदी सीख रही हूँ, क्योंकि ...\""
   },
   "guardrails": [
     "Keep every situation suitable for a child in Class 6.",
