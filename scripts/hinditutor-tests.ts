@@ -124,7 +124,7 @@ function quizUnit() {
   ok('U-HTQ5', 'The tick question accepts the right option in Hindi, Roman or English, and says nothing for "पता नहीं"', matchOption('झूठी कहानियाँ', t1) === 1 && matchOption('jhoothi kahaniyan', t1) === 1 && matchOption('false stories', t1) === 1 && matchOption('पता नहीं', t1) === null);
 
   const view = JSON.stringify(childView(pack, startQuiz(pack)));
-  ok('U-HTQ6', 'What the child\'s screen is sent never holds the right answer, the key ideas or the accepted wordings', !view.includes(pack.questions[0].model.hindi) && !/"ideas"|"groups"|"model"/.test(view) && view.includes(pack.questions[0].ask.hindi));
+  ok('U-HTQ6', 'What the child\'s screen is sent never holds the right answer, the key ideas or the accepted wordings', !view.includes((Q('o1') as never as { model: { hindi: string } }).model.hindi) && !/"ideas"|"groups"|"model"/.test(view) && view.includes(pack.questions[0].ask.hindi));
 
   // answering: a part answer offers one retry with the hint; the second try ends the question
   const o2 = Q('o2') as never as { hint: unknown };

@@ -1,2 +1,37 @@
-{ "version": "0.0.1",
-  "configurations": [ { "name": "nayidisha", "runtimeExecutable": "npm", "runtimeArgs": ["run","dev"], "port": 3000 } ] }
+{
+ "version": "0.0.1",
+ "configurations": [
+  {
+   "name": "nayidisha",
+   "runtimeExecutable": "npm",
+   "runtimeArgs": [
+    "run",
+    "dev"
+   ],
+   "port": 3000
+  },
+  {
+   "name": "quiz-local",
+   "runtimeExecutable": "npx",
+   "runtimeArgs": [
+    "next",
+    "dev",
+    "-p",
+    "3210"
+   ],
+   "port": 3210,
+   "env": {
+    "DATABASE_URL": "postgres://postgres@127.0.0.1:5544/frontline_e2e_demo",
+    "RP_PROVIDER": "mock",
+    "MAIL_PROVIDER": "outbox",
+    "RP_LOG_METRICS": "0",
+    "GEMINI_API_KEY": "",
+    "SARVAM_API_KEY": "",
+    "SUPABASE_URL": "",
+    "SUPABASE_SERVICE_ROLE_KEY": "",
+    "DEMO_SESSION_SECRET": "e2e-local-secret",
+    "DEMO_PASSWORD": "e2e-local-secret"
+   }
+  }
+ ]
+}
