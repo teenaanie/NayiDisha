@@ -16,5 +16,8 @@
 .ht-label{display:inline-block;border-radius:999px;padding:2px 10px;font-size:14px;background:#eef;margin-left:6px}
 .ht-label.own{background:#dff3e4}.ht-label.hint{background:#fff1cc}.ht-label.model{background:#ffe2d6}.ht-label.none{background:#eee}
 .ht-note{border-left:3px solid #6aa;padding:4px 10px;margin:6px 0;background:#f7fcfc}
+.ht-tabs{display:flex;gap:8px;margin:0 0 16px;border-bottom:2px solid #dde}
+.ht-tabs a{padding:10px 18px;font-size:18px;font-weight:600;text-decoration:none;color:#345;border-bottom:3px solid transparent;margin-bottom:-2px}
+.ht-tabs a[aria-current=page]{color:#17603a;border-bottom-color:#17603a}
 .ht-table td,.ht-table th{padding:6px 8px;text-align:left;vertical-align:top}
 @media (max-width:520px){.ht-hindi{font-size:26px}.ht-you{margin-left:8px}}
