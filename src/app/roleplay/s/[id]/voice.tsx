@@ -69,7 +69,10 @@ async function toWav16kMono(blob: Blob): Promise<Blob | null> {
  * recording by itself, and a recording with no speech in it is never sent for transcription (a recogniser given silence or room noise
  * can invent sentences). `opts.onSpeech` is called for each moment of speech heard, so a screen can time the answer.
  */
-export interface VoiceOptions { autoStopMs?: number; noSpeechMs?: number; onSpeech?: () => void; femaleVoice?: boolean;
+export interface VoiceOptions {
+  /** Where, under the API base, this screen's transcribe and speech routes live (default: sessions/<id>). The Hindi quiz uses quiz/attempts/<id>. */
+  path?: string;
+  autoStopMs?: number; noSpeechMs?: number; onSpeech?: () => void; femaleVoice?: boolean;
   /** Send only the stretch of each recording where the learner was heard (needs hands-free answering), not the room noise around it. */
   trimToSpeech?: boolean;
   /** Told how each spoken reply went (played, blocked by the phone, stuck, failed), so a screen can report it. */
@@ -178,7 +181,7 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
         if (span && wav !== blob && optsRef.current.trimToSpeech) { try { wav = new Blob([cropWav(await wav.arrayBuffer(), span.from, span.to)], { type: 'audio/wav' }); } catch { /* send it whole */ } }
         const f = new FormData(); f.append('audio', wav, wav === blob ? 'answer.webm' : 'answer.wav');
         try {
-          const res = await fetch(`/${base}/sessions/${sessionId}/transcribe`, { method: 'POST', body: f });
+          const res = await fetch(`/${base}/${optsRef.current.path ?? `sessions/${sessionId}`}/transcribe`, { method: 'POST', body: f });
           const data = await res.json();
           if (res.ok && data.asr_provider) providerName = String(data.asr_provider);
           return res.ok ? String(data.transcript ?? '').trim() : null;
@@ -283,7 +286,7 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
     const mine = ++sayId.current;   // a newer request (or Stop) ends the sentences still queued from this one
     if (caps.speech === 'server') {
       let wav: string | null = null;
-      try { wav = (await api('POST', `sessions/${sessionId}/speech`, { turn_id: turnId }, { base })).data.audio_base64; } catch { /* fall back to the browser voice */ }
+      try { wav = (await api('POST', `${optsRef.current.path ?? `sessions/${sessionId}`}/speech`, { turn_id: turnId }, { base })).data.audio_base64; } catch { /* fall back to the browser voice */ }
       if (wav && sayId.current === mine) {
         const out = await playOn(player(), `data:audio/wav;base64,${wav}`, { estimateMs: Math.max(3000, text.length * 90) });
         optsRef.current.onPlayback?.(out, 'server');

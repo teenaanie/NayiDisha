@@ -125,7 +125,7 @@ export async function addChild(ctx: ParentContext, input: { name?: unknown; inte
   await audit(ctx.actor, 'ht.child.added', 'ht_child', c.id, {});
   return c;
 }
-async function ownChild(ctx: ParentContext, id: string) {
+export async function ownChild(ctx: ParentContext, id: string) {
   if (!UUID.test(id)) throw notFound('Profile');
   const [c] = await sql<Child[]>`SELECT id, display_name, interests, current_day, created_at FROM rp.ht_child WHERE id = ${id} AND tenant_id = ${ctx.actor.tenant_id} AND parent_id = ${ctx.parent_id} AND status = 'active'`;
   if (!c) throw notFound('Profile');
@@ -150,6 +150,7 @@ export async function deleteChild(ctx: ParentContext, id: string) {
   const c = await ownChild(ctx, id);
   await sql.begin(async (tx) => {
     await tx`DELETE FROM rp.ht_session WHERE child_id = ${c.id} AND tenant_id = ${ctx.actor.tenant_id}`;
+    await tx`DELETE FROM rp.ht_quiz_attempt WHERE child_id = ${c.id} AND tenant_id = ${ctx.actor.tenant_id}`;
     await tx`UPDATE rp.ht_child SET status = 'deleted', display_name = 'Deleted', interests = NULL WHERE id = ${c.id}`;
   });
   await audit(ctx.actor, 'ht.child.deleted', 'ht_child', c.id, {});

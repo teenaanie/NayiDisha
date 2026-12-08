@@ -44,6 +44,20 @@ const routes: [string, RegExp, Handler][] = [
     return { body: await voice.transcribe(c, m[1], audio) };
   }],
   ['POST', /^sessions\/([^/]+)\/speech$/, async (c, m, _r, b) => ({ body: await voice.speak(c, m[1], String(b?.turn_id ?? '')) })],
+  ['GET', /^quizzes$/, async (c) => ({ body: { items: await ht.publishedQuizzes(c.actor.tenant_id) } })],
+  ['POST', /^quiz\/attempts$/, async (c, _m, _r, b) => { const r = await ht.startQuizAttempt(c, { child_id: b?.child_id, quiz_id: b?.quiz_id }); return { status: r.resumed ? 200 : 201, body: r }; }],
+  ['GET', /^quiz\/attempts\/([^/]+)$/, async (c, m) => ({ body: await ht.getQuizAttempt(c, m[1]) })],
+  ['POST', /^quiz\/attempts\/([^/]+)\/answers$/, async (c, m, _r, b) => ({ body: await ht.submitQuizAnswer(c, m[1], { client_message_id: b?.client_message_id, text: b?.text, choice: b?.choice, skip: b?.skip, input_mode: b?.input_mode, speech_provider: b?.speech_provider }) })],
+  ['POST', /^quiz\/attempts\/([^/]+)\/finish$/, async (c, m) => ({ body: await ht.finishQuizAttempt(c, m[1]) })],
+  ['GET', /^quiz\/attempts\/([^/]+)\/result$/, async (c, m) => ({ body: await ht.quizResult(c, m[1]) })],
+  ['POST', /^quiz\/attempts\/([^/]+)\/transcribe$/, async (c, m, req) => {
+    let form: FormData;
+    try { form = await req.formData(); } catch { throw new ApiError(400, 'BAD_UPLOAD', 'Send the recording as multipart form data with an "audio" field.'); }
+    const audio = form.get('audio');
+    if (!(audio instanceof Blob)) throw new ApiError(400, 'NO_AUDIO', 'No recording was received.');
+    return { body: await ht.quizTranscribe(c, m[1], audio) };
+  }],
+  ['POST', /^quiz\/attempts\/([^/]+)\/speech$/, async (c, m, _r, b) => ({ body: await ht.quizSpeak(c, m[1], String(b?.turn_id ?? '')) })],
   ['POST', /^phrase-audio$/, async (c, _m, _r, b) => ({ body: await voice.phraseAudio(c, Number(b?.day), b?.kind === 'word' ? 'word' : 'phrase', Number(b?.index)) })],
 ];
 

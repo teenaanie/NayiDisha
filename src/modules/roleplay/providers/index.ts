@@ -14,7 +14,7 @@
 import { mockComplete } from './mock';
 import { recordUsage, openaiTokens, billedOutputTokens, type UsagePurpose } from '@/modules/ai-usage';
 
-export type Task = 'roleplay' | 'evaluate' | 'coach' | 'classify' | 'train' | 'simulate' | 'converse' | 'assess_conv' | 'hindi_coach' | 'hindi_report';
+export type Task = 'roleplay' | 'evaluate' | 'coach' | 'classify' | 'train' | 'simulate' | 'converse' | 'assess_conv' | 'hindi_coach' | 'hindi_report' | 'hindi_quiz';
 
 export interface CompletionRequest {
   task: Task;
@@ -51,7 +51,7 @@ export interface ModelProvider {
 }
 
 /** Conversation-coach calls are metered under their own feature names. */
-const conversationFeature = (task: Task) => (task === 'converse' ? 'conversation.partner' : task === 'assess_conv' ? 'conversation.evaluate' : task === 'hindi_coach' ? 'hindi.coach' : task === 'hindi_report' ? 'hindi.report' : null);
+const conversationFeature = (task: Task) => (task === 'converse' ? 'conversation.partner' : task === 'assess_conv' ? 'conversation.evaluate' : task === 'hindi_coach' ? 'hindi.coach' : task === 'hindi_report' ? 'hindi.report' : task === 'hindi_quiz' ? 'hindi.quiz' : null);
 
 /** Who a call served, for the usage meter. Ids that are not UUIDs are dropped by the meter. */
 const usageTags = (req: CompletionRequest) => ({ tenantId: req.correlation.tenant_id, sessionId: req.correlation.session_id, job: req.correlation.job, promptVersion: req.correlation.prompt_version, purpose: req.correlation.purpose });
@@ -196,7 +196,8 @@ export function providerFor(task: Task): ModelProvider {
       : task === 'simulate' ? (process.env.RP_LLM_MODEL_SIMULATOR ?? process.env.RP_LLM_MODEL)
       : task === 'converse' ? (process.env.RP_LLM_MODEL_CONVERSE ?? process.env.RP_LLM_MODEL)
       : task === 'hindi_coach' ? (process.env.RP_LLM_MODEL_HINDI_COACH ?? process.env.RP_LLM_MODEL_CONVERSE ?? process.env.RP_LLM_MODEL)
-      : task === 'hindi_report' ? (process.env.RP_LLM_MODEL_HINDI_REPORT ?? process.env.RP_LLM_MODEL_ASSESS_CONV ?? process.env.RP_LLM_MODEL) : process.env.RP_LLM_MODEL;
+      : task === 'hindi_report' ? (process.env.RP_LLM_MODEL_HINDI_REPORT ?? process.env.RP_LLM_MODEL_ASSESS_CONV ?? process.env.RP_LLM_MODEL)
+      : task === 'hindi_quiz' ? (process.env.RP_LLM_MODEL_HINDI_QUIZ ?? process.env.RP_LLM_MODEL_HINDI_REPORT ?? process.env.RP_LLM_MODEL_ASSESS_CONV ?? process.env.RP_LLM_MODEL) : process.env.RP_LLM_MODEL;
     if (!base || !key || !model) throw new Error('RP_PROVIDER=openai_compatible needs RP_LLM_BASE_URL, RP_LLM_MODEL and a key (RP_LLM_API_KEY, or RP_LLM_API_KEY_FROM naming the variable that holds it).');
     return new OpenAICompatibleProvider(base, key, model);
   }

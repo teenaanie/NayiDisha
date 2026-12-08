@@ -1,0 +1,1462 @@
+{
+ "pack": {
+  "id": "gappi-lal",
+  "version": "1.0.0",
+  "title": "गप्पी लाल के किस्से",
+  "title_english": "Gappi Lal ke kisse",
+  "subject": "Hindi",
+  "source": "School Hindi textbook, lesson pages 31 to 36 (questions on page 36), and the class notebook of 25.11.26 (ten answers). Model answers are the notebook answers; a Hindi reader should check them.",
+  "summary": {
+   "hindi": "अज्जू को गप्पें हाँकने और झूठ बोलने की आदत थी। एक चिड़िया की सलाह और अपने पक्के निश्चय से उसने यह आदत छोड़ने की कोशिश की।",
+   "roman": "Azzu ko gappen haankne aur jhooth bolne ki aadat thi. Ek chidiya ki salaah aur apne pakke nishchay se usne yeh aadat chhodne ki koshish ki.",
+   "english": "Azzu had a habit of boasting and lying. With a bird's advice and his own firm decision, he tried to give up the habit."
+  }
+ },
+ "persona": {
+  "name": "दीदी"
+ },
+ "acks": {
+  "got": [
+   {
+    "hindi": "वाह! बिल्कुल सही।",
+    "roman": "Waah! Bilkul sahi.",
+    "english": "Wow! Exactly right."
+   },
+   {
+    "hindi": "शाबाश! बहुत अच्छा जवाब।",
+    "roman": "Shaabaash! Bahut achchha jawaab.",
+    "english": "Well done! A very good answer."
+   },
+   {
+    "hindi": "बहुत बढ़िया!",
+    "roman": "Bahut badhiya!",
+    "english": "Excellent!"
+   }
+  ],
+  "part": [
+   {
+    "hindi": "अच्छा प्रयास! आपने कुछ बातें सही कहीं।",
+    "roman": "Achchha prayaas! Aapne kuchh baatein sahi kahin.",
+    "english": "A good try! You said some things right."
+   },
+   {
+    "hindi": "बहुत अच्छे! थोड़ा और जोड़ सकती हैं।",
+    "roman": "Bahut achchhe! Thoda aur jod sakti hain.",
+    "english": "Very good! You can add a little more."
+   }
+  ],
+  "not_yet": [
+   {
+    "hindi": "कोई बात नहीं, आइए इसे साथ देखें।",
+    "roman": "Koi baat nahin, aaiye ise saath dekhen.",
+    "english": "No problem, let us look at it together."
+   },
+   {
+    "hindi": "चलिए, सही जवाब सुनते हैं।",
+    "roman": "Chaliye, sahi jawaab sunte hain.",
+    "english": "Let us listen to the right answer."
+   }
+  ],
+  "talk": [
+   {
+    "hindi": "धन्यवाद! आपने अच्छा बताया।",
+    "roman": "Dhanyavaad! Aapne achchha bataya.",
+    "english": "Thank you! You told it well."
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "o1",
+   "kind": "open",
+   "section": "oral",
+   "ask": {
+    "hindi": "अज्जू की कौन-सी आदत उसे मुसीबत में डालती थी?",
+    "roman": "Azzu ki kaun-si aadat use museebat mein daalti thi?",
+    "english": "Which habit of Azzu used to get him into trouble?"
+   },
+   "model": {
+    "hindi": "अज्जू की झूठ बोलने और डींगे मारने की आदत उसे मुसीबत में डालती थी।",
+    "roman": "Azzu ki jhooth bolne aur deenge maarne ki aadat use museebat mein daalti thi.",
+    "english": "Azzu's habit of lying and boasting used to get him into trouble."
+   },
+   "ideas": [
+    {
+     "id": "lying",
+     "say": {
+      "hindi": "झूठ बोलना",
+      "roman": "jhooth bolna",
+      "english": "lying"
+     },
+     "groups": [
+      [
+       "झूठ",
+       "झूठा",
+       "झूठी",
+       "झूट",
+       "jhooth",
+       "jhoot",
+       "lie",
+       "lies",
+       "lying",
+       "lied",
+       "liar"
+      ]
+     ]
+    },
+    {
+     "id": "boasting",
+     "say": {
+      "hindi": "डींगे मारना",
+      "roman": "deenge maarna",
+      "english": "boasting"
+     },
+     "groups": [
+      [
+       "डींगे",
+       "डींग",
+       "गप्पे",
+       "गप्प",
+       "गप्पें",
+       "बढ़ा",
+       "चढ़ा",
+       "deenge",
+       "gappe",
+       "boast",
+       "boasts",
+       "boasting",
+       "boasted",
+       "brag",
+       "bragging",
+       "exaggerate",
+       "exaggerating",
+       "exaggeration"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "सोचिए: अज्जू सच के साथ क्या करता था, और अपनी बातें कैसे बताता था?",
+    "roman": "Sochiye: Azzu sach ke saath kya karta tha, aur apni baatein kaise batata tha?",
+    "english": "Think: what did Azzu do with the truth, and how did he tell his stories?"
+   },
+   "need": 1
+  },
+  {
+   "id": "o2",
+   "kind": "open",
+   "section": "oral",
+   "ask": {
+    "hindi": "मुरली बाबा के बगीचे में अज्जू को कैसी चिड़िया मिली?",
+    "roman": "Murli Baba ke bageeche mein Azzu ko kaisi chidiya mili?",
+    "english": "What kind of bird did Azzu meet in Murli Baba's garden?"
+   },
+   "model": {
+    "hindi": "मुरली बाबा के बगीचे में अज्जू को बोलने वाली, लाल-हरे रंग की नन्ही और प्यारी चिड़िया मिली। जिसकी गरदन नीली और सिर पर पीली कलगी थी।",
+    "roman": "Murli Baba ke bageeche mein Azzu ko bolne waali, laal-hare rang ki nanhi aur pyaari chidiya mili. Jiski gardan neeli aur sir par peeli kalgi thi.",
+    "english": "In Murli Baba's garden Azzu met a talking, small and lovely red-and-green bird. Its neck was blue and it had a yellow crest on its head."
+   },
+   "ideas": [
+    {
+     "id": "talks",
+     "say": {
+      "hindi": "बोलने वाली",
+      "roman": "bolne waali",
+      "english": "a talking bird"
+     },
+     "groups": [
+      [
+       "बोलने",
+       "बोलती",
+       "बोल",
+       "बात",
+       "talking",
+       "talks",
+       "talk",
+       "speak",
+       "speaking",
+       "speaks"
+      ]
+     ]
+    },
+    {
+     "id": "colours",
+     "say": {
+      "hindi": "लाल-हरे रंग की",
+      "roman": "laal-hare rang ki",
+      "english": "red and green"
+     },
+     "groups": [
+      [
+       "लाल",
+       "red"
+      ],
+      [
+       "हरे",
+       "हरी",
+       "हरा",
+       "green"
+      ]
+     ]
+    },
+    {
+     "id": "small",
+     "say": {
+      "hindi": "नन्ही और प्यारी",
+      "roman": "nanhi aur pyaari",
+      "english": "small and lovely"
+     },
+     "groups": [
+      [
+       "नन्ही",
+       "नन्हीं",
+       "छोटी",
+       "प्यारी",
+       "सुंदर",
+       "nanhi",
+       "small",
+       "tiny",
+       "little",
+       "cute",
+       "lovely",
+       "sweet",
+       "pretty",
+       "beautiful"
+      ]
+     ]
+    },
+    {
+     "id": "neck",
+     "say": {
+      "hindi": "गरदन नीली",
+      "roman": "gardan neeli",
+      "english": "a blue neck"
+     },
+     "groups": [
+      [
+       "नीली",
+       "नीला",
+       "नीले",
+       "blue",
+       "neeli"
+      ]
+     ]
+    },
+    {
+     "id": "crest",
+     "say": {
+      "hindi": "सिर पर पीली कलगी",
+      "roman": "sir par peeli kalgi",
+      "english": "a yellow crest on her head"
+     },
+     "groups": [
+      [
+       "पीली",
+       "पीला",
+       "पीले",
+       "कलगी",
+       "yellow",
+       "peeli",
+       "crest"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "चिड़िया की आवाज़, उसके रंग और उसके सिर के बारे में बताइए।",
+    "roman": "Chidiya ki aavaaz, uske rang aur uske sir ke baare mein bataiye.",
+    "english": "Tell me about the bird's voice, her colours and her head."
+   },
+   "need": 3
+  },
+  {
+   "id": "o3",
+   "kind": "open",
+   "section": "oral",
+   "ask": {
+    "hindi": "गोपाल ने अज्जू के बारे में क्या कहा?",
+    "roman": "Gopal ne Azzu ke baare mein kya kaha?",
+    "english": "What did Gopal say about Azzu?"
+   },
+   "model": {
+    "hindi": "गोपाल ने कहा कि “ज़रूर किसी ने अज्जू को अच्छी सीख दी है। लेकिन देखता हूँ यह बाहर-बाहर से ही बदला है या भीतर से भी।”",
+    "roman": "Gopal ne kaha ki “zaroor kisi ne Azzu ko achchhi seekh di hai. Lekin dekhta hoon yeh baahar-baahar se hi badla hai ya bheetar se bhi.”",
+    "english": "Gopal said, “Someone has surely taught Azzu a good lesson. But let me see whether he has changed only on the outside or on the inside too.”"
+   },
+   "ideas": [
+    {
+     "id": "taught",
+     "say": {
+      "hindi": "किसी ने अच्छी सीख दी है",
+      "roman": "kisi ne achchhi seekh di hai",
+      "english": "someone has given him a good lesson"
+     },
+     "groups": [
+      [
+       "सीख",
+       "सिखाया",
+       "सिखाई",
+       "सलाह",
+       "किसी",
+       "seekh",
+       "taught",
+       "teach",
+       "lesson",
+       "advice",
+       "someone",
+       "somebody"
+      ]
+     ]
+    },
+    {
+     "id": "inside",
+     "say": {
+      "hindi": "बाहर से बदला है या भीतर से भी",
+      "roman": "baahar se badla hai ya bheetar se bhi",
+      "english": "changed only outside, or inside too"
+     },
+     "groups": [
+      [
+       "बाहर",
+       "भीतर",
+       "अंदर",
+       "बदला",
+       "बदल",
+       "outside",
+       "inside",
+       "outer",
+       "inner",
+       "changed",
+       "change",
+       "changing"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "गोपाल ने दो बातें कही थीं: किसी ने क्या किया, और अज्जू कहाँ से बदला है।",
+    "roman": "Gopal ne do baatein kahi thin: kisi ne kya kiya, aur Azzu kahaan se badla hai.",
+    "english": "Gopal said two things: what someone did, and where Azzu has changed."
+   }
+  },
+  {
+   "id": "o4",
+   "kind": "open",
+   "section": "oral",
+   "ask": {
+    "hindi": "अज्जू के दोस्तों को किस कारण आश्चर्य हुआ?",
+    "roman": "Azzu ke doston ko kis kaaran aashcharya hua?",
+    "english": "Why were Azzu's friends surprised?"
+   },
+   "model": {
+    "hindi": "अज्जू के दोस्तों को आश्चर्य हुआ कारण अज्जू गप्पे हाँकने की बजाय सीधे-सादे ढंग से अपनी बात कर रहा था। यह देखकर उसके दोस्त हैरान थे।",
+    "roman": "Azzu ke doston ko aashcharya hua kaaran Azzu gappe haankne ki bajaay seedhe-saade dhang se apni baat kar raha tha. Yeh dekhkar uske dost hairaan the.",
+    "english": "Azzu's friends were surprised because Azzu was speaking in a plain, simple way instead of boasting. Seeing this, his friends were amazed."
+   },
+   "ideas": [
+    {
+     "id": "notboast",
+     "say": {
+      "hindi": "गप्पे हाँकने की बजाय",
+      "roman": "gappe haankne ki bajaay",
+      "english": "instead of boasting"
+     },
+     "groups": [
+      [
+       "गप्पे",
+       "गप्प",
+       "डींगे",
+       "डींग",
+       "झूठ",
+       "boast",
+       "boasts",
+       "boasted",
+       "boasting",
+       "brag",
+       "bragging",
+       "bragged",
+       "exaggerate",
+       "exaggerated",
+       "exaggerating",
+       "exaggeration",
+       "lie",
+       "lies",
+       "lying",
+       "lied",
+       "deenge",
+       "gappe",
+       "बंद",
+       "छोड़",
+       "stopped",
+       "stop",
+       "without"
+      ]
+     ]
+    },
+    {
+     "id": "simple",
+     "say": {
+      "hindi": "सीधे-सादे ढंग से अपनी बात",
+      "roman": "seedhe-saade dhang se apni baat",
+      "english": "speaking in a plain, simple way"
+     },
+     "groups": [
+      [
+       "सीधे",
+       "सादे",
+       "सीधा",
+       "सरल",
+       "सच",
+       "सच्ची",
+       "simple",
+       "simply",
+       "plain",
+       "straight",
+       "normal",
+       "honest",
+       "truth",
+       "truthfully",
+       "normally"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "अज्जू पहले कैसे बोलता था, और अब कैसे बोल रहा था?",
+    "roman": "Azzu pehle kaise bolta tha, aur ab kaise bol raha tha?",
+    "english": "How did Azzu speak before, and how was he speaking now?"
+   },
+   "need": 1
+  },
+  {
+   "id": "o5",
+   "kind": "open",
+   "section": "oral",
+   "ask": {
+    "hindi": "चिड़िया ने अज्जू को कौन-सी महत्वपूर्ण सीख दी?",
+    "roman": "Chidiya ne Azzu ko kaun-si mahatvapoorn seekh di?",
+    "english": "What important lesson did the bird give Azzu?"
+   },
+   "model": {
+    "hindi": "चिड़िया ने अज्जू को यह सलाह दी कि जब तक तुम मन में दृढ़ निश्चय नहीं कर लेते कि तुम्हें गप्पे हाँकने की बुरी आदत छोड़नी है, तब तक तुम यह आदत नहीं छोड़ सकते।",
+    "roman": "Chidiya ne Azzu ko yeh salaah di ki jab tak tum man mein dridh nishchay nahin kar lete ki tumhein gappe haankne ki buri aadat chhodni hai, tab tak tum yeh aadat nahin chhod sakte.",
+    "english": "The bird advised Azzu: until you firmly make up your mind that you must give up the bad habit of boasting, you cannot give up this habit."
+   },
+   "ideas": [
+    {
+     "id": "decide",
+     "say": {
+      "hindi": "मन में दृढ़ निश्चय करना",
+      "roman": "man mein dridh nishchay karna",
+      "english": "making a firm decision in the mind"
+     },
+     "groups": [
+      [
+       "निश्चय",
+       "निश्चेय",
+       "संकल्प",
+       "ठान",
+       "ठानो",
+       "पक्का",
+       "दृढ़",
+       "स्वयं",
+       "खुद",
+       "nishchay",
+       "sankalp",
+       "decide",
+       "decided",
+       "decision",
+       "determined",
+       "determination",
+       "resolve",
+       "resolution",
+       "promise",
+       "firm",
+       "himself",
+       "yourself",
+       "themselves",
+       "own"
+      ]
+     ]
+    },
+    {
+     "id": "stop",
+     "say": {
+      "hindi": "बुरी आदत छोड़ना",
+      "roman": "buri aadat chhodna",
+      "english": "giving up the bad habit"
+     },
+     "groups": [
+      [
+       "छोड़",
+       "छोड़ने",
+       "छोड़ना",
+       "छोड़नी",
+       "छोड़ो",
+       "बंद",
+       "chhod",
+       "stop",
+       "quit",
+       "give up",
+       "leave",
+       "drop"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "चिड़िया ने कहा कि आदत तभी छूटेगी जब आप अपने मन में कुछ तय कर लें। क्या तय करना था?",
+    "roman": "Chidiya ne kaha ki aadat tabhi chhootegi jab aap apne man mein kuchh tay kar len. Kya tay karna tha?",
+    "english": "The bird said the habit will go only when you decide something in your mind. What did he have to decide?"
+   },
+   "need": 1
+  },
+  {
+   "id": "w1",
+   "kind": "open",
+   "section": "written",
+   "ask": {
+    "hindi": "अज्जू की आधी बात उसके मुँह में ही क्यों रह जाती थी?",
+    "roman": "Azzu ki aadhi baat uske munh mein hi kyon rah jaati thi?",
+    "english": "Why did half of what Azzu said stay in his mouth?"
+   },
+   "model": {
+    "hindi": "अज्जू जैसे ही गप्प हाँकने के लिए मुँह खोलता, उसके दोस्त हँसना शुरू कर देते। इस कारण अज्जू की आधी बात उसके मुँह में ही रह जाती थी।",
+    "roman": "Azzu jaise hi gapp haankne ke liye munh kholta, uske dost hansna shuru kar dete. Is kaaran Azzu ki aadhi baat uske munh mein hi rah jaati thi.",
+    "english": "As soon as Azzu opened his mouth to boast, his friends began to laugh. Because of this, half of what Azzu said stayed in his mouth."
+   },
+   "ideas": [
+    {
+     "id": "laugh",
+     "say": {
+      "hindi": "उसके दोस्त हँसना शुरू कर देते",
+      "roman": "uske dost hansna shuru kar dete",
+      "english": "his friends began to laugh"
+     },
+     "groups": [
+      [
+       "हँसना",
+       "हँसने",
+       "हँसी",
+       "हँसते",
+       "हंसने",
+       "हंसते",
+       "हँस",
+       "हंस",
+       "हीहीही",
+       "hansna",
+       "hasne",
+       "hanste",
+       "laugh",
+       "laughed",
+       "laughing",
+       "laughter",
+       "giggle",
+       "giggled",
+       "giggling",
+       "mock",
+       "mocked",
+       "teased",
+       "tease"
+      ]
+     ]
+    },
+    {
+     "id": "boast",
+     "say": {
+      "hindi": "गप्प हाँकने के लिए मुँह खोलता",
+      "roman": "gapp haankne ke liye munh kholta",
+      "english": "he opened his mouth to boast"
+     },
+     "groups": [
+      [
+       "गप्पे",
+       "गप्प",
+       "डींगे",
+       "डींग",
+       "झूठ",
+       "boast",
+       "boasts",
+       "boasted",
+       "boasting",
+       "brag",
+       "bragging",
+       "bragged",
+       "exaggerate",
+       "exaggerated",
+       "exaggerating",
+       "exaggeration",
+       "lie",
+       "lies",
+       "lying",
+       "lied",
+       "deenge",
+       "gappe",
+       "मुँह",
+       "मुंह",
+       "munh",
+       "mouth",
+       "speak",
+       "talk",
+       "talked",
+       "started",
+       "start"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "अज्जू जब कुछ बढ़ा-चढ़ाकर कहना शुरू करता था, तो उसके दोस्त क्या करते थे?",
+    "roman": "Azzu jab kuchh badha-chadhaakar kehna shuru karta tha, to uske dost kya karte the?",
+    "english": "When Azzu began to say something exaggerated, what did his friends do?"
+   },
+   "need": 1,
+   "must": [
+    "laugh"
+   ]
+  },
+  {
+   "id": "w2",
+   "kind": "open",
+   "section": "written",
+   "ask": {
+    "hindi": "चिड़िया ने अज्जू को गप्पें हाँकने से रोकने के लिए क्या तरकीब सुझाई?",
+    "roman": "Chidiya ne Azzu ko gappen haankne se rokne ke liye kya tarkeeb sujhai?",
+    "english": "What trick did the bird suggest to stop Azzu from boasting?"
+   },
+   "model": {
+    "hindi": "चिड़िया ने अज्जू को गप्प हाँकने से रोकने की यह तरकीब सुझाई कि जैसे ही वह गप्प हाँकना शुरू करेगा, वह उसे चीं-चीं आवाज़ करके सावधान कर देगी। चिड़िया की आवाज़ केवल अज्जू को ही सुनाई देगी।",
+    "roman": "Chidiya ne Azzu ko gapp haankne se rokne ki yeh tarkeeb sujhai ki jaise hi woh gapp haankna shuru karega, woh use cheen-cheen aavaaz karke saavdhaan kar degi. Chidiya ki aavaaz keval Azzu ko hi sunaai degi.",
+    "english": "The bird suggested this trick to stop Azzu from boasting: as soon as he starts boasting, she will warn him by chirping “cheen-cheen”. Only Azzu will be able to hear the bird's voice."
+   },
+   "ideas": [
+    {
+     "id": "chirp",
+     "say": {
+      "hindi": "चीं-चीं आवाज़ करना",
+      "roman": "cheen-cheen aavaaz karna",
+      "english": "chirping “cheen-cheen”"
+     },
+     "groups": [
+      [
+       "चीं",
+       "चीं-चीं",
+       "आवाज",
+       "आवाज़",
+       "आवाज़",
+       "चिल्ला",
+       "cheen",
+       "chirp",
+       "chirps",
+       "chirping",
+       "tweet",
+       "tweets",
+       "sound",
+       "noise",
+       "voice",
+       "whistle"
+      ]
+     ]
+    },
+    {
+     "id": "warn",
+     "say": {
+      "hindi": "सावधान कर देना",
+      "roman": "saavdhaan kar dena",
+      "english": "warning him"
+     },
+     "groups": [
+      [
+       "सावधान",
+       "चेतावनी",
+       "चेता",
+       "चेताया",
+       "चेतावनी",
+       "saavdhaan",
+       "warn",
+       "warns",
+       "warning",
+       "warned",
+       "alert",
+       "alerts",
+       "caution",
+       "signal",
+       "remind"
+      ]
+     ]
+    },
+    {
+     "id": "only",
+     "say": {
+      "hindi": "आवाज़ केवल अज्जू को सुनाई देगी",
+      "roman": "aavaaz keval Azzu ko sunaai degi",
+      "english": "only Azzu can hear it"
+     },
+     "groups": [
+      [
+       "केवल",
+       "सिर्फ",
+       "सिर्फ़",
+       "सुनाई",
+       "keval",
+       "only",
+       "just",
+       "alone",
+       "hear",
+       "hears",
+       "heard"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "चिड़िया क्या करेगी, और उसकी आवाज़ कौन सुनेगा?",
+    "roman": "Chidiya kya karegi, aur uski aavaaz kaun sunega?",
+    "english": "What will the bird do, and who will hear her voice?"
+   },
+   "need": 2,
+   "must": [
+    "chirp"
+   ]
+  },
+  {
+   "id": "w3",
+   "kind": "open",
+   "section": "written",
+   "ask": {
+    "hindi": "अज्जू को अपनी झूठी बातों का अहसास कब होता था?",
+    "roman": "Azzu ko apni jhoothi baaton ka ehsaas kab hota tha?",
+    "english": "When did Azzu realise his lies?"
+   },
+   "model": {
+    "hindi": "अज्जू को अपनी झूठी बातों का अहसास तब होता जब उसके दोस्त उसके झूठ पर पहले तो हैरान होते, फिर उसका खूब मज़ाक उड़ाते और लानत-मलानत करते।",
+    "roman": "Azzu ko apni jhoothi baaton ka ehsaas tab hota jab uske dost uske jhooth par pehle to hairaan hote, phir uska khoob mazaak udaate aur laanat-malaanat karte.",
+    "english": "Azzu realised his lies when his friends were first surprised by his lie, and then made fun of him a lot and scolded him."
+   },
+   "ideas": [
+    {
+     "id": "surprised",
+     "say": {
+      "hindi": "दोस्त पहले हैरान होते",
+      "roman": "dost pehle hairaan hote",
+      "english": "his friends were first surprised"
+     },
+     "groups": [
+      [
+       "हैरान",
+       "हैरानी",
+       "आश्चर्य",
+       "चकित",
+       "hairaan",
+       "surprised",
+       "shocked",
+       "astonished",
+       "amazed",
+       "puzzled"
+      ]
+     ]
+    },
+    {
+     "id": "mocked",
+     "say": {
+      "hindi": "फिर खूब मज़ाक उड़ाते",
+      "roman": "phir khoob mazaak udaate",
+      "english": "then made fun of him"
+     },
+     "groups": [
+      [
+       "मज़ाक",
+       "मजाक",
+       "मज़ाक",
+       "उड़ाते",
+       "उड़ाया",
+       "उड़ाना",
+       "हँसते",
+       "हंसते",
+       "mazaak",
+       "laugh",
+       "laughed",
+       "laughing",
+       "mock",
+       "mocked",
+       "mocking",
+       "tease",
+       "teased",
+       "teasing",
+       "make fun",
+       "made fun",
+       "making fun",
+       "ridicule",
+       "ridiculed"
+      ]
+     ]
+    },
+    {
+     "id": "scolded",
+     "say": {
+      "hindi": "लानत-मलानत करते",
+      "roman": "laanat-malaanat karte",
+      "english": "scolded him"
+     },
+     "groups": [
+      [
+       "लानत",
+       "मलानत",
+       "बुरा",
+       "भला",
+       "laanat",
+       "scold",
+       "scolded",
+       "scolding",
+       "insult",
+       "insulted",
+       "abuse",
+       "abused",
+       "blame",
+       "blamed"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "दोस्त पहले क्या महसूस करते थे, फिर क्या करते थे?",
+    "roman": "Dost pehle kya mehsoos karte the, phir kya karte the?",
+    "english": "What did his friends feel first, and then what did they do?"
+   },
+   "need": 2
+  },
+  {
+   "id": "w4",
+   "kind": "open",
+   "section": "written",
+   "ask": {
+    "hindi": "गोपाल ने अज्जू के बदलाव की असली परीक्षा कैसे ली?",
+    "roman": "Gopal ne Azzu ke badlaav ki asli pareeksha kaise li?",
+    "english": "How did Gopal really test Azzu's change?"
+   },
+   "model": {
+    "hindi": "गोपाल को ऐसी शंका थी कि अज्जू केवल अपने व्यवहार में बदलाव का दिखावा कर रहा था। अतः उसकी परीक्षा लेते हुए उसने अपने शिकारी पिताजी द्वारा एक बड़ा हिरन मारने की डींग हाँकी। इस पर अज्जू ने भी अपने दादा जी के एक बड़े शिकारी होने की डींग हाँकी और कहा कि उसके दादा जी के नाम से तो जंगल के जानवर भी डरते थे।",
+    "roman": "Gopal ko aisi shanka thi ki Azzu keval apne vyavhaar mein badlaav ka dikhaava kar raha tha. Atah uski pareeksha lete hue usne apne shikaari pitaji dwara ek bada hiran maarne ki deeng haanki. Is par Azzu ne bhi apne dada ji ke ek bade shikaari hone ki deeng haanki aur kaha ki uske dada ji ke naam se to jungle ke jaanwar bhi darte the.",
+    "english": "Gopal suspected that Azzu was only pretending to have changed. So, to test him, he boasted that his hunter father had killed a big deer. On this, Azzu also boasted that his grandfather was a great hunter, and said that even the jungle animals were afraid of his grandfather's name."
+   },
+   "ideas": [
+    {
+     "id": "deer",
+     "say": {
+      "hindi": "शिकारी पिताजी ने बड़ा हिरन मारा",
+      "roman": "shikaari pitaji ne bada hiran maara",
+      "english": "his hunter father killed a big deer"
+     },
+     "groups": [
+      [
+       "हिरन",
+       "हिरण",
+       "शिकार",
+       "शिकारी",
+       "पिताजी",
+       "पापा",
+       "hiran",
+       "deer",
+       "hunt",
+       "hunter",
+       "hunting",
+       "father",
+       "papa",
+       "dad"
+      ]
+     ]
+    },
+    {
+     "id": "boasted",
+     "say": {
+      "hindi": "गोपाल ने डींग हाँकी",
+      "roman": "Gopal ne deeng haanki",
+      "english": "Gopal boasted"
+     },
+     "groups": [
+      [
+       "गप्पे",
+       "गप्प",
+       "डींगे",
+       "डींग",
+       "झूठ",
+       "boast",
+       "boasts",
+       "boasted",
+       "boasting",
+       "brag",
+       "bragging",
+       "bragged",
+       "exaggerate",
+       "exaggerated",
+       "exaggerating",
+       "exaggeration",
+       "lie",
+       "lies",
+       "lying",
+       "lied",
+       "deenge",
+       "gappe",
+       "बढ़ा",
+       "चढ़ा",
+       "test",
+       "tested",
+       "check",
+       "checked",
+       "परीक्षा"
+      ]
+     ]
+    },
+    {
+     "id": "grandfather",
+     "say": {
+      "hindi": "अज्जू ने भी दादा जी की डींग हाँकी",
+      "roman": "Azzu ne bhi dada ji ki deeng haanki",
+      "english": "Azzu boasted about his grandfather"
+     },
+     "groups": [
+      [
+       "दादा",
+       "दादाजी",
+       "dada",
+       "grandfather",
+       "grandpa",
+       "grandad"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "गोपाल ने किसके बारे में, क्या बताया? और अज्जू ने जवाब में क्या कहा?",
+    "roman": "Gopal ne kiske baare mein, kya bataya? Aur Azzu ne jawaab mein kya kaha?",
+    "english": "Whom did Gopal talk about, and what did he say? And what did Azzu say in reply?"
+   },
+   "need": 2
+  },
+  {
+   "id": "w5",
+   "kind": "open",
+   "section": "written",
+   "ask": {
+    "hindi": "अज्जू ने किस प्रकार से अपनी आदत में सुधार करने का निश्चय किया?",
+    "roman": "Azzu ne kis prakaar se apni aadat mein sudhaar karne ka nishchay kiya?",
+    "english": "In what way did Azzu decide to improve his habit?"
+   },
+   "model": {
+    "hindi": "चिड़िया की सलाह के अनुसार अज्जू ने अपनी मदद स्वयं करने की ठानी। उसने यह दृढ़ संकल्प किया कि वह न तो डींगे मारेगा न ही गप्पे हाँकेगा।",
+    "roman": "Chidiya ki salaah ke anusaar Azzu ne apni madad swayam karne ki thaani. Usne yeh dridh sankalp kiya ki woh na to deenge maarega na hi gappe haankega.",
+    "english": "As the bird advised, Azzu decided to help himself. He made a firm resolve that he would neither boast nor tell tall tales."
+   },
+   "ideas": [
+    {
+     "id": "himself",
+     "say": {
+      "hindi": "अपनी मदद स्वयं करने की ठानी",
+      "roman": "apni madad swayam karne ki thaani",
+      "english": "he decided to help himself"
+     },
+     "groups": [
+      [
+       "स्वयं",
+       "खुद",
+       "अपनी",
+       "मदद",
+       "ठानी",
+       "ठान",
+       "निश्चय",
+       "संकल्प",
+       "swayam",
+       "khud",
+       "madad",
+       "himself",
+       "own",
+       "decided",
+       "decide",
+       "resolve",
+       "resolved",
+       "determined",
+       "promise",
+       "promised"
+      ]
+     ]
+    },
+    {
+     "id": "noboast",
+     "say": {
+      "hindi": "न डींगे मारेगा, न गप्पे हाँकेगा",
+      "roman": "na deenge maarega, na gappe haankega",
+      "english": "he would neither boast nor tell tall tales"
+     },
+     "groups": [
+      [
+       "गप्पे",
+       "गप्प",
+       "डींगे",
+       "डींग",
+       "झूठ",
+       "boast",
+       "boasts",
+       "boasted",
+       "boasting",
+       "brag",
+       "bragging",
+       "bragged",
+       "exaggerate",
+       "exaggerated",
+       "exaggerating",
+       "exaggeration",
+       "lie",
+       "lies",
+       "lying",
+       "lied",
+       "deenge",
+       "gappe",
+       "never",
+       "stop",
+       "stopped",
+       "no more",
+       "न तो"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "अज्जू ने अपने मन में क्या पक्का किया?",
+    "roman": "Azzu ne apne man mein kya pakka kiya?",
+    "english": "What did Azzu make up his mind about?"
+   },
+   "need": 1
+  },
+  {
+   "id": "t1",
+   "kind": "tick",
+   "section": "tick",
+   "ask": {
+    "hindi": "कहानी का शीर्षक ‘गप्पी लाल के किस्से’ किस ओर संकेत करता है?",
+    "roman": "Kahaani ka sheershak ‘Gappi Lal ke kisse’ kis or sanket karta hai?",
+    "english": "What does the story's title ‘Gappi Lal ke kisse’ point towards?"
+   },
+   "options": [
+    {
+     "say": {
+      "hindi": "रोमांचक कारनामे",
+      "roman": "romaanchak kaarname",
+      "english": "exciting adventures"
+     },
+     "groups": [
+      [
+       "रोमांचक",
+       "कारनामे",
+       "romaanchak",
+       "kaarname",
+       "adventure",
+       "adventures",
+       "adventurous",
+       "exciting"
+      ]
+     ]
+    },
+    {
+     "say": {
+      "hindi": "झूठी कहानियाँ",
+      "roman": "jhoothi kahaaniyaan",
+      "english": "false stories"
+     },
+     "groups": [
+      [
+       "झूठी",
+       "झूठ",
+       "जूठी",
+       "jhoothi",
+       "jhooth",
+       "false",
+       "untrue",
+       "lies",
+       "lie",
+       "lying",
+       "fake",
+       "tall"
+      ]
+     ]
+    },
+    {
+     "say": {
+      "hindi": "मज़ेदार अनुभव",
+      "roman": "mazedaar anubhav",
+      "english": "fun experiences"
+     },
+     "groups": [
+      [
+       "मज़ेदार",
+       "मजेदार",
+       "अनुभव",
+       "mazedaar",
+       "anubhav",
+       "fun",
+       "funny",
+       "experience",
+       "experiences",
+       "enjoyable"
+      ]
+     ]
+    }
+   ],
+   "correct": 1,
+   "model": {
+    "hindi": "सही उत्तर है: झूठी कहानियाँ।",
+    "roman": "Sahi uttar hai: jhoothi kahaaniyaan.",
+    "english": "The right answer is: false stories."
+   }
+  },
+  {
+   "id": "m1",
+   "kind": "open",
+   "section": "words",
+   "ask": {
+    "hindi": "‘डींगे मारना’ का क्या मतलब है?",
+    "roman": "‘deenge maarna’ ka kya matlab hai?",
+    "english": "What does ‘deenge maarna’ mean?"
+   },
+   "model": {
+    "hindi": "‘डींगे मारना’ का मतलब है बढ़ा-चढ़ाकर बात बताना।",
+    "roman": "‘deenge maarna’ ka matlab hai badha-chadhaakar baat bataana.",
+    "english": "‘deenge maarna’ means to tell something in an exaggerated way."
+   },
+   "ideas": [
+    {
+     "id": "meaning",
+     "say": {
+      "hindi": "बढ़ा-चढ़ाकर बात बताना",
+      "roman": "badha-chadhaakar baat bataana",
+      "english": "to tell something in an exaggerated way"
+     },
+     "groups": [
+      [
+       "बढ़ा",
+       "बढ़ाकर",
+       "बढ़ाचढ़ा",
+       "बढ़ा-चढ़ा",
+       "badha",
+       "badhaa",
+       "exaggerate",
+       "exaggerating",
+       "exaggeration",
+       "exaggerated",
+       "boast",
+       "boasting",
+       "brag",
+       "bragging",
+       "overstate",
+       "overstating",
+       "show off",
+       "showing off"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "यह शब्द पाठ में आया है। सोचिए, कहानी में अज्जू के साथ यह कैसे हुआ?",
+    "roman": "Yeh shabd paath mein aaya hai. Sochiye, kahaani mein Azzu ke saath yeh kaise hua?",
+    "english": "This word is in the story. Think about how it fitted with Azzu."
+   }
+  },
+  {
+   "id": "m2",
+   "kind": "open",
+   "section": "words",
+   "ask": {
+    "hindi": "‘लानत-मलानत’ का क्या मतलब है?",
+    "roman": "‘laanat-malaanat’ ka kya matlab hai?",
+    "english": "What does ‘laanat-malaanat’ mean?"
+   },
+   "model": {
+    "hindi": "‘लानत-मलानत’ का मतलब है बुरा-भला कहना।",
+    "roman": "‘laanat-malaanat’ ka matlab hai bura-bhala kehna.",
+    "english": "‘laanat-malaanat’ means to scold or say bad things to someone."
+   },
+   "ideas": [
+    {
+     "id": "meaning",
+     "say": {
+      "hindi": "बुरा-भला कहना",
+      "roman": "bura-bhala kehna",
+      "english": "to scold or say bad things to someone"
+     },
+     "groups": [
+      [
+       "बुरा",
+       "भला",
+       "bura",
+       "bhala",
+       "scold",
+       "scolding",
+       "scolded",
+       "insult",
+       "insulting",
+       "abuse",
+       "abusing",
+       "curse",
+       "cursing",
+       "blame",
+       "blaming",
+       "bad things",
+       "badly"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "यह शब्द पाठ में आया है। सोचिए, कहानी में अज्जू के साथ यह कैसे हुआ?",
+    "roman": "Yeh shabd paath mein aaya hai. Sochiye, kahaani mein Azzu ke saath yeh kaise hua?",
+    "english": "This word is in the story. Think about how it fitted with Azzu."
+   }
+  },
+  {
+   "id": "m3",
+   "kind": "open",
+   "section": "words",
+   "ask": {
+    "hindi": "‘मुकाबला’ का क्या मतलब है?",
+    "roman": "‘mukaabala’ ka kya matlab hai?",
+    "english": "What does ‘mukaabala’ mean?"
+   },
+   "model": {
+    "hindi": "‘मुकाबला’ का मतलब है टकराव।",
+    "roman": "‘mukaabala’ ka matlab hai takraav.",
+    "english": "‘mukaabala’ means a clash, a contest or facing someone."
+   },
+   "ideas": [
+    {
+     "id": "meaning",
+     "say": {
+      "hindi": "टकराव",
+      "roman": "takraav",
+      "english": "a clash, a contest or facing someone"
+     },
+     "groups": [
+      [
+       "टकराव",
+       "मुकाबला",
+       "takraav",
+       "clash",
+       "competition",
+       "compete",
+       "competing",
+       "contest",
+       "challenge",
+       "confront",
+       "confrontation",
+       "fight",
+       "face",
+       "facing"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "यह शब्द पाठ में आया है। सोचिए, कहानी में अज्जू के साथ यह कैसे हुआ?",
+    "roman": "Yeh shabd paath mein aaya hai. Sochiye, kahaani mein Azzu ke saath yeh kaise hua?",
+    "english": "This word is in the story. Think about how it fitted with Azzu."
+   }
+  },
+  {
+   "id": "m4",
+   "kind": "open",
+   "section": "words",
+   "ask": {
+    "hindi": "‘काबू’ का क्या मतलब है?",
+    "roman": "‘kaaboo’ ka kya matlab hai?",
+    "english": "What does ‘kaaboo’ mean?"
+   },
+   "model": {
+    "hindi": "‘काबू’ का मतलब है नियंत्रण।",
+    "roman": "‘kaaboo’ ka matlab hai niyantran.",
+    "english": "‘kaaboo’ means control."
+   },
+   "ideas": [
+    {
+     "id": "meaning",
+     "say": {
+      "hindi": "नियंत्रण",
+      "roman": "niyantran",
+      "english": "control"
+     },
+     "groups": [
+      [
+       "नियंत्रण",
+       "कंट्रोल",
+       "कण्ट्रोल",
+       "niyantran",
+       "control",
+       "controlling",
+       "controlled",
+       "hold",
+       "grip"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "यह शब्द पाठ में आया है। सोचिए, कहानी में अज्जू के साथ यह कैसे हुआ?",
+    "roman": "Yeh shabd paath mein aaya hai. Sochiye, kahaani mein Azzu ke saath yeh kaise hua?",
+    "english": "This word is in the story. Think about how it fitted with Azzu."
+   }
+  },
+  {
+   "id": "m5",
+   "kind": "open",
+   "section": "words",
+   "ask": {
+    "hindi": "‘लाचार’ का क्या मतलब है?",
+    "roman": "‘laachaar’ ka kya matlab hai?",
+    "english": "What does ‘laachaar’ mean?"
+   },
+   "model": {
+    "hindi": "‘लाचार’ का मतलब है मजबूर।",
+    "roman": "‘laachaar’ ka matlab hai majboor.",
+    "english": "‘laachaar’ means helpless, with no choice."
+   },
+   "ideas": [
+    {
+     "id": "meaning",
+     "say": {
+      "hindi": "मजबूर",
+      "roman": "majboor",
+      "english": "helpless, with no choice"
+     },
+     "groups": [
+      [
+       "मजबूर",
+       "बेबस",
+       "बेचारा",
+       "majboor",
+       "helpless",
+       "powerless",
+       "forced",
+       "compelled",
+       "stuck",
+       "unable"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "यह शब्द पाठ में आया है। सोचिए, कहानी में अज्जू के साथ यह कैसे हुआ?",
+    "roman": "Yeh shabd paath mein aaya hai. Sochiye, kahaani mein Azzu ke saath yeh kaise hua?",
+    "english": "This word is in the story. Think about how it fitted with Azzu."
+   }
+  },
+  {
+   "id": "m6",
+   "kind": "open",
+   "section": "words",
+   "ask": {
+    "hindi": "‘अचकचाकर’ का क्या मतलब है?",
+    "roman": "‘achakchaakar’ ka kya matlab hai?",
+    "english": "What does ‘achakchaakar’ mean?"
+   },
+   "model": {
+    "hindi": "‘अचकचाकर’ का मतलब है चौंककर।",
+    "roman": "‘achakchaakar’ ka matlab hai chaunkkar.",
+    "english": "‘achakchaakar’ means with a start, startled."
+   },
+   "ideas": [
+    {
+     "id": "meaning",
+     "say": {
+      "hindi": "चौंककर",
+      "roman": "chaunkkar",
+      "english": "with a start, startled"
+     },
+     "groups": [
+      [
+       "चौंककर",
+       "चौंक",
+       "चौंका",
+       "चौंकना",
+       "चकित",
+       "हैरान",
+       "chaunk",
+       "startled",
+       "startle",
+       "surprised",
+       "shocked",
+       "suddenly",
+       "amazed",
+       "shock"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "यह शब्द पाठ में आया है। सोचिए, कहानी में अज्जू के साथ यह कैसे हुआ?",
+    "roman": "Yeh shabd paath mein aaya hai. Sochiye, kahaani mein Azzu ke saath yeh kaise hua?",
+    "english": "This word is in the story. Think about how it fitted with Azzu."
+   }
+  },
+  {
+   "id": "m7",
+   "kind": "open",
+   "section": "words",
+   "ask": {
+    "hindi": "‘धाक जमाना’ का क्या मतलब है?",
+    "roman": "‘dhaak jamaana’ ka kya matlab hai?",
+    "english": "What does ‘dhaak jamaana’ mean?"
+   },
+   "model": {
+    "hindi": "‘धाक जमाना’ का मतलब है प्रभाव डालना।",
+    "roman": "‘dhaak jamaana’ ka matlab hai prabhaav daalna.",
+    "english": "‘dhaak jamaana’ means to make an impression on someone."
+   },
+   "ideas": [
+    {
+     "id": "meaning",
+     "say": {
+      "hindi": "प्रभाव डालना",
+      "roman": "prabhaav daalna",
+      "english": "to make an impression on someone"
+     },
+     "groups": [
+      [
+       "प्रभाव",
+       "रौब",
+       "रोब",
+       "prabhaav",
+       "impress",
+       "impression",
+       "influence",
+       "influencing",
+       "show power",
+       "power"
+      ]
+     ]
+    }
+   ],
+   "hint": {
+    "hindi": "यह शब्द पाठ में आया है। सोचिए, कहानी में अज्जू के साथ यह कैसे हुआ?",
+    "roman": "Yeh shabd paath mein aaya hai. Sochiye, kahaani mein Azzu ke saath yeh kaise hua?",
+    "english": "This word is in the story. Think about how it fitted with Azzu."
+   }
+  },
+  {
+   "id": "d1",
+   "kind": "talk",
+   "section": "talk",
+   "ask": {
+    "hindi": "क्या आपने कभी अपनी उपलब्धि या अनुभव को थोड़ा बढ़ा-चढ़ाकर बताया है? बताइए।",
+    "roman": "Kya aapne kabhi apni upalabdhi ya anubhav ko thoda badha-chadhaakar bataya hai? Bataiye.",
+    "english": "Have you ever described something you achieved or experienced a little more grandly than it was? Tell me."
+   }
+  },
+  {
+   "id": "d2",
+   "kind": "talk",
+   "section": "talk",
+   "ask": {
+    "hindi": "क्या आपके आस-पास के लोगों में गप्पी लाल जैसा कोई गप्पी है? बताइए।",
+    "roman": "Kya aapke aas-paas ke logon mein Gappi Lal jaisa koi gappi hai? Bataiye.",
+    "english": "Is there anyone around you who is a boaster like Gappi Lal? Tell me."
+   }
+  }
+ ]
+}

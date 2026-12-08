@@ -15,7 +15,11 @@ import { cropWav, speechSpan } from '../src/app/roleplay/s/[id]/vad';
 import { fillSlot, initialState, opening, respond, slotWord, WINDOW_END_MS, type DirectorState } from '../src/modules/hinditutor/director';
 import { packAck, validAck } from '../src/modules/hinditutor/coach';
 import { buildReport, validPolish } from '../src/modules/hinditutor/report';
-import { loadDayPacks, seedHindi } from '../src/modules/hinditutor/seed';
+import { loadDayPacks, loadQuizPacks, seedHindi } from '../src/modules/hinditutor/seed';
+import { validateQuizPack, type QuizPack } from '../src/modules/hinditutor/quiz-pack';
+import { applyAnswer, childView, gradeOpen, matchIdeas, matchOption, needsModel, startQuiz, summarise, type QuizState } from '../src/modules/hinditutor/quiz-engine';
+import { validCovered } from '../src/modules/hinditutor/quiz-grader';
+import { mockHindiQuiz } from '../src/modules/hinditutor/mock';
 import { overrideProvider, ProviderError, resetBreakers } from '../src/modules/roleplay/providers';
 
 const out: Check[] = [];
@@ -101,6 +105,57 @@ function unit() {
   ok('U-HT28', 'A day with no answers still gives a calm report with no invented achievements', (() => { const r = buildReport(d3, 'Priya', initialState(), []); return r.progress.every((p) => p.code === null) && r.did_well.length === 1 && r.did_well[0].quote === null; })());
   const good = { did_well: rep.did_well.map(() => ({ text: 'You told me what you like, and that is lovely.' })), next_issue: 'Add the last word and your sentence is whole.', parent_summary: 'She said what she likes by herself and needed the model for the full sentence.' };
   ok('U-HT29', 'Polished wording is kept only if it has the same number of items, is short, and has no scores, turn numbers or grammar words', !!validPolish(good, rep) && !validPolish({ ...good, did_well: [] }, rep) && !validPolish({ ...good, next_issue: 'Your score is 80%' }, rep) && !validPolish({ ...good, parent_summary: 'Turn 3 was good, and you used the right verb tense here.' }, rep) && !validPolish(null, rep));
+  quizUnit();
+}
+
+function quizUnit() {
+  const [pack] = loadQuizPacks();
+  const Q = (id: string) => pack.questions.find((x) => x.id === id) as never as { id: string; kind: string; ideas: { id: string; groups: string[][] }[]; need?: number; must?: string[]; hint?: unknown; options: { groups: string[][] }[] };
+  ok('U-HTQ1', 'The lesson quiz loads and validates: 20 questions (5 oral, 5 written, 1 tick, 7 word meanings, 2 to talk about), each with the answer in Hindi, Roman and English', !!pack && pack.questions.length === 20 && ['oral', 'written', 'tick', 'words', 'talk'].map((k) => pack.questions.filter((q) => q.section === k).length).join() === '5,5,1,7,2' && pack.questions.every((q) => q.kind === 'talk' || (/[ऀ-ॿ]/.test(q.model.hindi) && q.model.roman && q.model.english)));
+  const noDev = clone(pack) as QuizPack; noDev.questions[0].ask.hindi = 'Gappi Lal';
+  const extra = clone(pack) as unknown as { questions: Record<string, unknown>[] }; extra.questions[0].secret = 'x';
+  const tooNeed = clone(pack) as QuizPack; (tooNeed.questions[0] as { need?: number }).need = 99;
+  ok('U-HTQ2', 'A quiz with Hindi written in English letters, an unknown field, or a "need" larger than its ideas is refused', [noDev, extra, tooNeed].every((b) => !validateQuizPack(b).ok));
+
+  const t = (id: string, text: string) => { const q = Q(id) as never; const c = matchIdeas(text, q); return gradeOpen(q, c); };
+  ok('U-HTQ3', 'The notebook answers are marked right, in Hindi or in English', t('o1', 'अज्जू को झूठ बोलने और डींगे मारने की आदत थी') === 'got' && t('o2', 'a small red and green talking bird with blue neck and yellow crest') === 'got' && t('w2', 'चिड़िया चीं चीं करके उसे सावधान कर देगी और केवल अज्जू को सुनाई देगी') === 'got' && t('w4', 'गोपाल ने कहा उसके पिताजी ने एक बड़ा हिरन मारा और अज्जू ने दादा जी की डींग हाँकी') === 'got');
+  ok('U-HTQ4', 'A part answer is "part", and an unrelated or empty answer is "not yet" (never marked wrong from one word)', t('o2', 'एक लाल हरे रंग की चिड़िया थी जिसकी गरदन नीली थी') === 'part' && t('o1', 'khana kha raha tha') === 'not_yet' && t('o1', '  ') === 'not_yet');
+  const t1 = Q('t1') as never;
+  ok('U-HTQ5', 'The tick question accepts the right option in Hindi, Roman or English, and says nothing for "पता नहीं"', matchOption('झूठी कहानियाँ', t1) === 1 && matchOption('jhoothi kahaniyan', t1) === 1 && matchOption('false stories', t1) === 1 && matchOption('पता नहीं', t1) === null);
+
+  const view = JSON.stringify(childView(pack, startQuiz(pack)));
+  ok('U-HTQ6', 'What the child\'s screen is sent never holds the right answer, the key ideas or the accepted wordings', !view.includes((Q('o1') as never as { model: { hindi: string } }).model.hindi) && !/"ideas"|"groups"|"model"/.test(view) && view.includes(pack.questions[0].ask.hindi));
+
+  // answering: a part answer offers one retry with the hint; the second try ends the question
+  const o2 = Q('o2') as never as { hint: unknown };
+  let st: QuizState = startQuiz(pack); while (st.order[st.index] !== 'o2') st = applyAnswer(pack, st, { text: 'पता नहीं', skip: true }).state;
+  const a1 = applyAnswer(pack, st, { text: 'एक लाल हरे रंग की चिड़िया थी जिसकी गरदन नीली थी' });
+  ok('U-HTQ7', 'A part answer shows what she covered and what is missing, offers ONE retry with the hint, and stays on the same question', a1.feedback.status === 'part' && a1.feedback.can_retry && !!a1.feedback.hint && a1.feedback.covered.length > 0 && a1.feedback.missed.length > 0 && !a1.feedback.model && a1.state.order[a1.state.index] === 'o2' && !!o2.hint && !!childView(pack, a1.state)?.retry);
+  const a2 = applyAnswer(pack, a1.state, { text: 'सिर पर पीली कलगी थी और वह छोटी सी थी' });
+  ok('U-HTQ8', 'The retry keeps what she said before, finishes the question with the right answer in three forms, and moves on', a2.feedback.final && !a2.feedback.can_retry && a2.feedback.status === 'got' && !!a2.feedback.model?.roman && a2.state.order[a2.state.index] !== 'o2');
+  const b2 = applyAnswer(pack, applyAnswer(pack, st, { text: 'एक चिड़िया मिली' }).state, { text: 'फिर भी पता नहीं' });
+  ok('U-HTQ9', 'A second weak answer does not loop: the right answer is shown and the quiz moves on', b2.feedback.final && b2.feedback.status === 'not_yet' && b2.feedback.model !== null && b2.state.order[b2.state.index] !== 'o2');
+
+  // the whole quiz: skip everything, then the revisit round brings the questions back, and the first pass stays on record
+  let all = startQuiz(pack), steps = 0;
+  while (!all.over && all.round === 0 && steps++ < 60) all = applyAnswer(pack, all, { text: '', skip: true }).state;
+  ok('U-HTQ10', 'After the first pass the questions she did not get come round once more (the revisit round)', all.round === 1 && all.order.length >= 18 && !all.over);
+  const first = JSON.stringify(Object.values(all.results).map((r) => r.first));
+  while (!all.over && steps++ < 200) all = applyAnswer(pack, all, { text: '', skip: true }).state;
+  const sum = summarise(pack, all);
+  ok('U-HTQ11', 'The revisit round ends the quiz; the first-pass result is never overwritten; the summary has counts, no percentage', all.over && JSON.stringify(Object.values(all.results).map((r) => r.first)) === first && sum.asked === 20 && sum.first_pass.talked === 0 && !/%|percent|score/i.test(JSON.stringify(sum)));
+  let good = startQuiz(pack); steps = 0; while (!good.over && steps++ < 30) { const q = pack.questions.find((x) => x.id === good.order[good.index])!; good = applyAnswer(pack, good, { text: q.kind === 'open' ? q.model.hindi : q.kind === 'tick' ? q.options[q.correct].say.hindi : 'ठीक है' }).state; }
+  ok('U-HTQ12', 'Giving each notebook answer as written marks every open question "got it" in one pass, with no revisit round', good.over && good.round === 0 && Object.entries(good.results).filter(([id]) => id.startsWith('o') || id.startsWith('w') || id.startsWith('m') || id === 't1').every(([, r]) => r.status === 'got'));
+
+  // the model's part
+  const oq = pack.questions.find((x) => x.id === 'o3')!;
+  ok('U-HTQ13', 'The model is asked only when the code did not already mark an open question right; never for a tick or talk question', !!needsModel(pack, ((): QuizState => { let s0 = startQuiz(pack); while (s0.order[s0.index] !== 'o3') s0 = applyAnswer(pack, s0, { text: '', skip: true }).state; return s0; })(), 'गोपाल ने कुछ कहा') && needsModel(pack, startQuiz(pack), 'अज्जू को झूठ बोलने और डींगे मारने की आदत थी') === null && needsModel(pack, ((): QuizState => { let s0 = startQuiz(pack); while (s0.order[s0.index] !== 't1') s0 = applyAnswer(pack, s0, { text: '', skip: true }).state; return s0; })(), 'झूठी कहानियाँ') === null && oq.kind === 'open');
+  const ids = (oq as { ideas: { id: string }[] }).ideas.map((d) => d.id);
+  ok('U-HTQ14', 'A model reply is used only if it is a list of this question\'s own key ids; anything else is thrown away', JSON.stringify(validCovered({ covered: [ids[0]] }, oq as never)) === JSON.stringify([ids[0]]) && validCovered({ covered: ['made-up'] }, oq as never) === null && validCovered({ covered: 'all' }, oq as never) === null && validCovered(null, oq as never) === null && validCovered({ covered: [...ids, ...ids] }, oq as never) === null);
+  const o3 = applyAnswer(pack, ((): QuizState => { let s0 = startQuiz(pack); while (s0.order[s0.index] !== 'o3') s0 = applyAnswer(pack, s0, { text: '', skip: true }).state; return s0; })(), { text: 'कुछ और', modelCovered: ['made-up', ...ids.slice(0, 1)] });
+  ok('U-HTQ15', 'The model can only add real key ideas to what the code found; an invented id is ignored', o3.feedback.covered.length === 1);
+  const mk = JSON.parse(mockHindiQuiz({ answer_json: { text: 'He was a liar' }, ideas_json: [{ id: 'a', words: ['liar'] }, { id: 'b', words: ['bird'] }] }));
+  ok('U-HTQ16', 'The offline mock grader names the ideas whose words appear', mk.covered.join() === 'a');
 }
 
 async function integration() {
@@ -116,6 +171,7 @@ async function integration() {
   if (!['127.0.0.1', 'localhost'].includes(host)) throw new Error(`Integration tests mutate data; refusing to run against ${host}. Point DATABASE_URL at a local database.`);
   await seedRoleplay(() => {});
   await seedHindi(() => {});
+  await sql`DELETE FROM rp.usage_counter WHERE bucket LIKE 'start:%' OR bucket LIKE 'turn:%'`;   // a re-run within the same minute must not be rate limited
   const [nd] = await sql<{ id: string }[]>`SELECT id FROM rp.tenant WHERE slug = 'nayidisha'`;
   const as = async (subject: string) => (await actorFor(nd.id, subject))!;
   const ops = await as('nd:operations');
@@ -123,7 +179,7 @@ async function integration() {
   const rahul = await as('synthetic:reviewer.rahul');
   const asha = await as('synthetic:learner.asha');
 
-  await sql`DELETE FROM rp.ht_session`; await sql`DELETE FROM rp.ht_child`; await sql`DELETE FROM rp.ht_login_code`; await sql`DELETE FROM rp.ht_parent`; await sql`DELETE FROM rp.mail_outbox`;
+  await sql`DELETE FROM rp.ht_quiz_attempt`; await sql`DELETE FROM rp.ht_session`; await sql`DELETE FROM rp.ht_child`; await sql`DELETE FROM rp.ht_login_code`; await sql`DELETE FROM rp.ht_parent`; await sql`DELETE FROM rp.mail_outbox`;
   const codeFor = async (email: string) => { const [m] = await sql<{ subject: string }[]>`SELECT subject FROM rp.mail_outbox WHERE to_email = ${email} ORDER BY created_at DESC LIMIT 1`; return m?.subject.match(/\d{6}/)?.[0] ?? ''; };
   const mails = async (email: string) => (await sql`SELECT 1 FROM rp.mail_outbox WHERE to_email = ${email}`).length;
   const drainReports = () => drain({ kinds: ['ht_report'], budgetMs: 30_000, maxJobs: 20 });
@@ -259,6 +315,51 @@ async function integration() {
   const fin2 = await svc.operatorSession(ops, sid);
   ok('I-HT40', 'A finished conversation shows its report too', fin2.state === 'completed' && fin2.report?.progress.length === 4 && fin2.turns.length === turnsBefore);
   ok('I-HT41', 'Monitoring is recorded in the audit log, and a parent or learner cannot monitor anyone', (await sql`SELECT 1 FROM rp.audit_event WHERE action = 'ht.session.monitored' AND subject_id = ${sid}`).length >= 1 && (await throws(() => svc.operatorSession(asha, sid)))?.status === 403 && (await throws(() => svc.operatorSession(ops, 'not-a-uuid')))?.status === 404);
+  // ---- the lesson quiz ----
+  const qz = await import('../src/modules/hinditutor/quiz');
+  await sql`DELETE FROM rp.usage_counter WHERE bucket LIKE 'start:%' OR bucket LIKE 'turn:%'`;   // the per-minute limits are not what this block tests
+  const quizzes = await qz.publishedQuizzes(nd.id);
+  ok('I-HTQ1', 'The lesson quiz is seeded and published, and a parent can list it', quizzes.length >= 1 && quizzes[0].quiz_id === 'gappi-lal' && quizzes[0].questions === 20);
+  const qa = await qz.startQuizAttempt(A, { child_id: kid.id, quiz_id: 'gappi-lal' });
+  const qid = qa.attempt.attempt_id;
+  ok('I-HTQ2', 'A parent starts a quiz for her child: the first question comes back with no right answer in it', !qa.resumed && qa.attempt.question?.id === 'o1' && !/"model"|"ideas"|"groups"/.test(JSON.stringify(qa.attempt)));
+  ok('I-HTQ3', 'Starting again resumes the same attempt', (await qz.startQuizAttempt(A, { child_id: kid.id, quiz_id: 'gappi-lal' })).resumed === true);
+  ok('I-HTQ4', 'Another parent cannot start, read, answer, finish, read the result of, hear or write down for her quiz (404); an unknown quiz is a 404', (await throws(() => qz.startQuizAttempt(B, { child_id: kid.id, quiz_id: 'gappi-lal' })))?.status === 404 && (await throws(() => qz.getQuizAttempt(B, qid)))?.status === 404
+    && (await throws(() => qz.submitQuizAnswer(B, qid, { client_message_id: 'q-bad-0001', text: 'x' })))?.status === 404 && (await throws(() => qz.finishQuizAttempt(B, qid)))?.status === 404 && (await throws(() => qz.quizResult(B, qid)))?.status === 404
+    && (await throws(() => qz.quizSpeak(B, qid, 'q:o1')))?.status === 404 && (await throws(() => qz.quizTranscribe(B, qid, new Blob(['x']))))?.status === 404 && (await throws(() => qz.startQuizAttempt(A, { child_id: kid.id, quiz_id: 'nope' })))?.status === 404);
+  const qans = (text: string, id: string, extra: Record<string, unknown> = {}) => qz.submitQuizAnswer(A, qid, { client_message_id: id, text, input_mode: 'text', ...extra });
+  const full = await qans('अज्जू को झूठ बोलने और डींगे मारने की आदत थी', 'q-ans-00001');
+  ok('I-HTQ5', 'A right answer is "got it" and Didi shows the answer in Hindi, Roman and English, then the next question', full.feedback.status === 'got' && !!full.feedback.model?.roman && !!full.feedback.model?.english && full.question?.id === 'o2' && full.over === false);
+  const dupq = await qans('अज्जू को झूठ बोलने और डींगे मारने की आदत थी', 'q-ans-00001');
+  ok('I-HTQ6', 'Sending the same answer twice saves one answer and shows the same feedback', dupq.duplicate && dupq.feedback.answer_id === full.feedback.answer_id && (await sql`SELECT 1 FROM rp.ht_quiz_answer WHERE attempt_id = ${qid}`).length === 1);
+  const partial = await qans('a bird with a blue neck', 'q-ans-00002');
+  ok('I-HTQ7', 'A part answer asks for one more try with a hint, and the child\'s screen still shows the same question', partial.feedback.status === 'part' && partial.feedback.can_retry && partial.question?.id === 'o2' && !!partial.question?.retry);
+  overrideProvider('hindi_quiz', { id: 'down', model: 'down', live: false, async complete() { throw new ProviderError('down', false); } });
+  const down = await qans('यह कुछ और है', 'q-ans-00003');
+  ok('I-HTQ8', 'If the model is down the quiz carries on with what the code found, and the question ends with the right answer shown', down.feedback.final && down.feedback.status === 'part' && down.feedback.model !== null && (await sql<{ model_used: boolean }[]>`SELECT model_used FROM rp.ht_quiz_answer WHERE id = ${down.feedback.answer_id}`)[0].model_used === false);
+  overrideProvider('hindi_quiz', null); resetBreakers();
+  const sk = await qans('', 'q-ans-00004', { skip: true });
+  ok('I-HTQ9', '"I do not know, show me" ends the question as skipped with the right answer shown; an empty answer is refused', sk.feedback.status === 'skipped' && sk.feedback.model !== null && (await throws(() => qans('', 'q-ans-00005')))?.code === 'EMPTY' && (await throws(() => qz.submitQuizAnswer(A, qid, { client_message_id: 'x', text: 'a' })))?.status === 400);
+  ok('I-HTQ10', 'Her words and how they were marked are saved with the order they came in', (await sql<{ sequence: number; question_id: string; status: string }[]>`SELECT sequence, question_id, status FROM rp.ht_quiz_answer WHERE attempt_id = ${qid} ORDER BY sequence`).map((r) => `${r.sequence}:${r.question_id}:${r.status}`).join() === '1:o1:got,2:o2:part,3:o2:part,4:o3:skipped');
+  ok('I-HTQ11', 'Only a line from the quiz itself can be read aloud: an unknown key is a 404', (await throws(() => qz.quizSpeak(A, qid, 'q:not-a-question')))?.status === 404 && (await throws(() => qz.quizSpeak(A, qid, 'fb:not-an-id')))?.status === 404 && (await throws(() => qz.quizSpeak(A, qid, 'free text')))?.status === 404);
+  await ins(qid, 'hindi.quiz', 'gemini-3.1-flash-lite', { input: 1_000_000 });
+  await ins(qid, 'hindi.stt', 'saaras:v3', { secs: 3600 });
+  const qc = await cost.sessionCost(ops, qid);
+  ok('I-HTQ12', 'The quiz attempt\'s AI calls are listed with their cost, like a conversation', qc.calls.length === 2 && near(qc.live_cost_usd, 0.25 + usd(30)) && qc.calls.some((c) => c.feature === 'hindi.quiz'));
+  const qfin = await qz.finishQuizAttempt(A, qid);
+  ok('I-HTQ13', 'Finishing writes the result once: counts for the first try and the second, no percentage; finishing twice changes nothing', qfin.state === 'completed' && qfin.summary.asked === 3 && qfin.summary.first_pass.got === 1 && qfin.summary.first_pass.part === 1 && !/%|percent|score/i.test(JSON.stringify(qfin.summary)) && JSON.stringify((await qz.finishQuizAttempt(A, qid)).summary) === JSON.stringify(qfin.summary));
+  ok('I-HTQ14', 'A finished quiz takes no more answers', (await throws(() => qans('फिर', 'q-ans-00006')))?.code === 'QUIZ_NOT_ACTIVE');
+  const empty = await qz.startQuizAttempt(A, { child_id: kid.id, quiz_id: 'gappi-lal' });
+  const emptyFin = await qz.finishQuizAttempt(A, empty.attempt.attempt_id);
+  ok('I-HTQ15', 'A quiz finished with no answers is ended without a result', emptyFin.state === 'abandoned');
+  const list = await qz.listAllQuizAttempts(ops);
+  const seen = await qz.operatorQuizAttempt(ops, qid);
+  ok('I-HTQ16', 'Operations can list every quiz attempt and read one in full, and the read is audited; a parent or learner cannot', list.some((x) => x.id === qid && x.answers === 4) && seen.answers.length === 4 && seen.parent_email === PA && (await sql`SELECT 1 FROM rp.audit_event WHERE action = 'ht.quiz.monitored' AND subject_id = ${qid}`).length >= 1
+    && (await throws(() => qz.listAllQuizAttempts(asha)))?.status === 403 && (await throws(() => qz.operatorQuizAttempt(asha, qid)))?.status === 403 && (await throws(() => qz.operatorQuizAttempt(ops, 'nope')))?.status === 404);
+  const dr2 = clone(loadQuizPacks()[0]); dr2.pack.version = '9.9.9';
+  const qd = await qz.createQuizDraft(meera, dr2);
+  ok('I-HTQ17', 'A learner cannot author a quiz and the author cannot publish their own; a published version is immutable', (await throws(() => qz.createQuizDraft(asha, dr2)))?.status === 403 && (await throws(async () => { await qz.submitQuiz(meera, qd.quiz_version_id); await qz.publishQuiz(meera, qd.quiz_version_id, 'x'); }))?.status === 403 && (await throws(() => qz.createQuizDraft(meera, loadQuizPacks()[0])))?.code === 'VERSION_NOT_NEWER');
+  await sql`DELETE FROM rp.ht_quiz_version WHERE id = ${qd.quiz_version_id}`;
   await sql`DELETE FROM app.ai_usage WHERE feature LIKE 'hindi.%'`;
 
   // ---- identity does not depend on the secret that made the stored hash ----
@@ -271,9 +372,10 @@ async function integration() {
   const before = (await sql`SELECT 1 FROM rp.ht_turn t JOIN rp.ht_session s ON s.id = t.session_id WHERE s.child_id = ${kid.id}`).length;
   await svc.deleteChild(A, kid.id);
   ok('I-HT32', 'Deleting a profile removes everything she said (sessions, turns, reports) and the profile is gone', before > 0 && (await sql`SELECT 1 FROM rp.ht_session WHERE child_id = ${kid.id}`).length === 0 && (await svc.listChildren(A)).length === 0);
+  ok('I-HTQ18', 'Deleting a profile also removes her quiz attempts and every answer she gave', (await sql`SELECT 1 FROM rp.ht_quiz_attempt WHERE child_id = ${kid.id}`).length === 0 && (await sql`SELECT 1 FROM rp.ht_quiz_answer WHERE attempt_id = ${qid}`).length === 0);
   ok('I-HT33', 'Operations can list every session; a parent cannot', Array.isArray(await svc.listAllSessions(ops)) && (await throws(() => svc.listAllSessions(asha)))?.status === 403);
 
-  await sql`DELETE FROM rp.ht_session`; await sql`DELETE FROM rp.ht_child`; await sql`DELETE FROM rp.ht_login_code`; await sql`DELETE FROM rp.ht_parent`; await sql`DELETE FROM rp.mail_outbox`;
+  await sql`DELETE FROM rp.ht_quiz_attempt`; await sql`DELETE FROM rp.ht_session`; await sql`DELETE FROM rp.ht_child`; await sql`DELETE FROM rp.ht_login_code`; await sql`DELETE FROM rp.ht_parent`; await sql`DELETE FROM rp.mail_outbox`;
   await sql.end();
 }
 

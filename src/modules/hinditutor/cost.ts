@@ -7,8 +7,8 @@ import { sql } from '@/lib/db';
 import { costUsd, USD_INR } from '../ai-usage/prices';
 import { notFound, requireRole, type Actor } from '../roleplay/service/context';
 
-export const HT_FEATURES = ['hindi.coach', 'hindi.report', 'hindi.stt', 'hindi.tts'] as const;
-export const HT_LABELS: Record<string, string> = { 'hindi.coach': 'Coach reaction', 'hindi.report': 'Report wording', 'hindi.stt': 'Speech to text', 'hindi.tts': 'Coach voice' };
+export const HT_FEATURES = ['hindi.coach', 'hindi.report', 'hindi.quiz', 'hindi.stt', 'hindi.tts'] as const;
+export const HT_LABELS: Record<string, string> = { 'hindi.coach': 'Coach reaction', 'hindi.report': 'Report wording', 'hindi.quiz': 'Quiz answer check', 'hindi.stt': 'Speech to text', 'hindi.tts': 'Coach voice' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface Metered { input_tokens: number; cached_tokens: number; output_tokens: number; characters: number; audio_seconds: number }
@@ -21,8 +21,13 @@ export interface SessionCost { calls: Call[]; live_cost_usd: number; other_cost_
 export async function sessionCost(actor: Actor, sessionId: string): Promise<SessionCost> {
   requireRole(actor, 'operator');
   if (!UUID.test(sessionId)) throw notFound('Session');
-  const [s] = await sql<{ id: string; elapsed_ms: string }[]>`SELECT id, elapsed_ms FROM rp.ht_session WHERE id = ${sessionId} AND tenant_id = ${actor.tenant_id}`;
-  if (!s) throw notFound('Session');
+  let [s] = await sql<{ id: string; elapsed_ms: string }[]>`SELECT id, elapsed_ms FROM rp.ht_session WHERE id = ${sessionId} AND tenant_id = ${actor.tenant_id}`;
+  if (!s) {
+    // A quiz attempt is metered under its own id the same way; its length is first answer to last.
+    const [q] = await sql<{ id: string; ms: string }[]>`SELECT id, (EXTRACT(EPOCH FROM (last_activity_at - started_at)) * 1000)::text AS ms FROM rp.ht_quiz_attempt WHERE id = ${sessionId} AND tenant_id = ${actor.tenant_id}`;
+    if (!q) throw notFound('Session');
+    s = { id: q.id, elapsed_ms: q.ms };
+  }
   const rows = await sql<(Omit<Call, 'cost_usd' | 'label'>)[]>`
     SELECT at, feature, model, job, purpose, ok, latency_ms, COALESCE(input_tokens, 0)::float AS input_tokens, COALESCE(cached_tokens, 0)::float AS cached_tokens,
            COALESCE(output_tokens, 0)::float AS output_tokens, COALESCE(characters, 0)::float AS characters, COALESCE(audio_seconds, 0)::float AS audio_seconds
