@@ -1,7 +1,7 @@
 {
   "pack": {
     "id": "HT_D3",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "day": 3,
     "title": "Talk about things she likes",
     "goal": "Express a preference.",
@@ -116,29 +116,30 @@
           "cricket",
           "चॉकलेट",
           "chocolate"
-        ]
+        ],
+        "min_words": 6
       },
       "choices": [
         {
-          "hindi": "मुझे संगीत पसंद है।",
-          "roman": "Mujhe sangeet pasand hai.",
-          "english": "I like music."
+          "hindi": "मुझे संगीत बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।",
+          "roman": "Mujhe sangeet bahut pasand hai, aur mere doston ko bhi pasand hai.",
+          "english": "I like music a lot, and my friends like it too."
         },
         {
-          "hindi": "मुझे क्रिकेट पसंद है।",
-          "roman": "Mujhe cricket pasand hai.",
-          "english": "I like cricket."
+          "hindi": "मुझे क्रिकेट बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।",
+          "roman": "Mujhe cricket bahut pasand hai, aur mere doston ko bhi pasand hai.",
+          "english": "I like cricket a lot, and my friends like it too."
         }
       ],
       "starter": {
-        "hindi": "मुझे ...",
-        "roman": "Mujhe ...",
-        "english": "I ..."
+        "hindi": "मुझे ... बहुत पसंद है, और ...",
+        "roman": "Mujhe ... bahut pasand hai, aur ...",
+        "english": "I like ... a lot, and ..."
       },
       "model": {
-        "hindi": "मुझे ___ पसंद है।",
-        "roman": "Mujhe ___ pasand hai.",
-        "english": "I like ___."
+        "hindi": "मुझे ___ बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।",
+        "roman": "Mujhe ___ bahut pasand hai, aur mere doston ko bhi pasand hai.",
+        "english": "I like ___ a lot, and my friends like it too."
       }
     },
     {
@@ -174,29 +175,30 @@
           "cricket",
           "चॉकलेट",
           "chocolate"
-        ]
+        ],
+        "min_words": 6
       },
       "choices": [
         {
-          "hindi": "मुझे क्रिकेट पसंद नहीं है।",
-          "roman": "Mujhe cricket pasand nahin hai.",
-          "english": "I do not like cricket."
+          "hindi": "मुझे क्रिकेट पसंद नहीं है, पर मेरी दोस्त को पसंद है।",
+          "roman": "Mujhe cricket pasand nahin hai, par meri dost ko pasand hai.",
+          "english": "I do not like cricket, but my friend likes it."
         },
         {
-          "hindi": "मुझे चॉकलेट पसंद नहीं है।",
-          "roman": "Mujhe chocolate pasand nahin hai.",
-          "english": "I do not like chocolate."
+          "hindi": "मुझे चॉकलेट पसंद नहीं है, पर मेरी दोस्त को पसंद है।",
+          "roman": "Mujhe chocolate pasand nahin hai, par meri dost ko pasand hai.",
+          "english": "I do not like chocolate, but my friend likes it."
         }
       ],
       "starter": {
-        "hindi": "मुझे ... पसंद नहीं ...",
-        "roman": "Mujhe ... pasand nahin ...",
-        "english": "I ... do not like ..."
+        "hindi": "मुझे ... पसंद नहीं है, पर ...",
+        "roman": "Mujhe ... pasand nahin hai, par ...",
+        "english": "I do not like ..., but ..."
       },
       "model": {
-        "hindi": "मुझे ___ पसंद नहीं है।",
-        "roman": "Mujhe ___ pasand nahin hai.",
-        "english": "I do not like ___."
+        "hindi": "मुझे ___ पसंद नहीं है, पर मेरी दोस्त को पसंद है।",
+        "roman": "Mujhe ___ pasand nahin hai, par meri dost ko pasand hai.",
+        "english": "I do not like ___, but my friend likes it."
       }
     },
     {
@@ -231,17 +233,18 @@
           "पसंद",
           "pasand",
           "like"
-        ]
+        ],
+        "min_words": 6
       },
       "starter": {
-        "hindi": "आपको ...",
-        "roman": "Aapko ...",
-        "english": "You ..."
+        "hindi": "आपको क्या पसंद है, और ...",
+        "roman": "Aapko kya pasand hai, aur ...",
+        "english": "What do you like, and ..."
       },
       "model": {
-        "hindi": "आपको क्या पसंद है?",
-        "roman": "Aapko kya pasand hai?",
-        "english": "What do you like?"
+        "hindi": "आपको क्या पसंद है, और आपको क्या पसंद नहीं है?",
+        "roman": "Aapko kya pasand hai, aur aapko kya pasand nahin hai?",
+        "english": "What do you like, and what do you not like?"
       }
     },
     {
@@ -257,12 +260,12 @@
   "report": {
     "today_i_can": "Tell someone something I like in Hindi.",
     "try_again": {
-      "hindi": "मुझे ___ पसंद है।",
-      "roman": "Mujhe ___ pasand hai.",
-      "english": "I like ___."
+      "hindi": "मुझे ___ बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।",
+      "roman": "Mujhe ___ bahut pasand hai, aur mere doston ko bhi pasand hai.",
+      "english": "I like ___ a lot, and my friends like it too."
     },
-    "parent_activity": "For one minute, take turns saying one thing you like with \"मुझे ___ पसंद है।\"",
-    "next_default": "Next time, tell me one more thing you like and one thing you do not like."
+    "parent_activity": "For one minute, take turns saying one thing you like and who else likes it: \"मुझे ___ बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।\"",
+    "next_default": "Next time, tell me one thing you like and one thing you do not like, joined with \"पर\" or \"और\"."
   },
   "guardrails": [
     "Keep every situation suitable for a child in Class 6.",

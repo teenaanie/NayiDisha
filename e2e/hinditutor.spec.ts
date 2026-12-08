@@ -67,22 +67,23 @@ test('operations list the parents; only a listed parent gets a code; the sign-in
   await admin.getByRole('link', { name: 'Talk about things she likes' }).click();
   await expect(admin.getByRole('heading', { name: 'Hindi Tutor: review a lesson' })).toBeVisible();
   const lesson = admin.getByRole('article', { name: 'Day 3: Talk about things she likes' });
-  await expect(lesson.getByText('मुझे ___ पसंद है।').first()).toBeVisible();
-  await expect(lesson.getByText('Mujhe ___ pasand hai.').first()).toBeVisible();
-  await expect(lesson.getByText('I like ___.').first()).toBeVisible();
+  await expect(lesson.getByText('मुझे ___ बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।').first()).toBeVisible();
+  await expect(lesson.getByText('Mujhe ___ bahut pasand hai, aur mere doston ko bhi pasand hai.').first()).toBeVisible();
+  await expect(lesson.getByText('I like ___ a lot, and my friends like it too.').first()).toBeVisible();
   await expect(lesson.getByRole('region', { name: /Step 2: Practise/ })).toContainText('आपको क्या पसंद है? जैसे: संगीत, क्रिकेट, चॉकलेट।');
   await expect(lesson.getByRole('region', { name: /Step 2: Practise/ })).toContainText('full answer');
+  await expect(lesson.getByRole('region', { name: /Step 2: Practise/ })).toContainText('at least 6 words');   // the longer-sentence rule is shown to the Hindi reader
   await expect(lesson.getByRole('region', { name: /Step 2: Practise/ })).toContainText('Model sentence');
   await expect(lesson.getByText('Wording in the report')).toBeVisible();
   // Start a new version from it: the editor opens with this lesson and the next version number, and saves as a draft.
   await admin.getByRole('link', { name: 'Start a new version from this' }).click();
-  await expect(admin.getByLabel(/Paste a lesson/)).toHaveValue(/"version": "1\.0\.1"/);
-  await expect(admin.getByLabel(/Paste a lesson/)).toHaveValue(/मुझे ___ पसंद है/);
+  await expect(admin.getByLabel(/Paste a lesson/)).toHaveValue(/"version": "1\.1\.1"/);
+  await expect(admin.getByLabel(/Paste a lesson/)).toHaveValue(/मुझे ___ बहुत पसंद है/);
   await admin.getByRole('button', { name: 'Save as a draft' }).click();
   await expect(admin.getByText('Saved as a draft.')).toBeVisible();
-  await expect(admin.getByRole('row', { name: /Talk about things she likes.*1\.0\.1.*draft/ })).toBeVisible();
-  await admin.getByRole('row', { name: /1\.0\.1.*draft/ }).getByRole('button', { name: 'Discard' }).click();
-  await expect(admin.getByRole('row', { name: /1\.0\.1.*draft/ })).toHaveCount(0);
+  await expect(admin.getByRole('row', { name: /Talk about things she likes.*1\.1\.1.*draft/ })).toBeVisible();
+  await admin.getByRole('row', { name: /1\.1\.1.*draft/ }).getByRole('button', { name: 'Discard' }).click();
+  await expect(admin.getByRole('row', { name: /1\.1\.1.*draft/ })).toHaveCount(0);
   // The whole course on one page, to proofread or print.
   await admin.getByRole('link', { name: 'Read the whole course (to proofread or print)' }).click();
   await expect(admin.getByRole('heading', { name: 'Hindi Tutor: the whole course' })).toBeVisible();
@@ -139,9 +140,9 @@ test('a parent signs in, adds a child, and she completes day 1 with a report and
   await expect(page.locator('.ht-coach').last()).toContainText('नाम');
   await say('hmm', 3);                                              // nothing relevant: the line again, never "wrong"
   await expect(page.locator('.ht-coach').last()).toContainText('फिर से सुनिए');
-  await say('मेरा नाम प्रिया है', 4);
-  await say('मैं हिंदी सीख रही हूँ', 5);
-  await say('आपका नाम क्या है', 6);
+  await say('मेरा नाम प्रिया है। मैं आपसे मिलकर खुश हूँ', 4);
+  await say('मैं हिंदी सीख रही हूँ, क्योंकि मुझे हिंदी बोलना पसंद है', 5);
+  await say('नमस्ते दीदी, आपका नाम क्या है', 6);
   await db(async (sql) => { await sql`UPDATE rp.ht_session SET started_at = now() - interval '280 seconds' WHERE state = 'active'`; });   // a quick learner is given another practice round until about four minutes: move the clock on
   await say('नमस्ते', 7);
   await expect(page.locator('.ht-coach').last()).toContainText('फिर मिलते हैं');
@@ -221,19 +222,19 @@ test('a child can answer by tapping a choice, and a short answer gets the whole 
   await say('ठीक हूँ', 2);                                           // the greeting
   await say('मुझे चॉकलेट पसंद', 3);                                  // a short, relevant answer: accepted
   await expect(page.locator('.ht-coach').last()).toContainText('अब आप कहिए');
-  await expect(page.locator('.ht-coach').last()).toContainText('मुझे चॉकलेट पसंद है।');   // the whole sentence, with her word
-  await expect(page.locator('.ht-coach').last()).toContainText('Mujhe chocolate pasand hai.');
-  await say('मुझे चॉकलेट पसंद है', 4);
+  await expect(page.locator('.ht-coach').last()).toContainText('मुझे चॉकलेट बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।');   // the whole, longer sentence, with her word
+  await expect(page.locator('.ht-coach').last()).toContainText('Mujhe chocolate bahut pasand hai, aur mere doston ko bhi pasand hai.');
+  await say('मुझे चॉकलेट बहुत पसंद है, और मेरे दोस्तों को भी पसंद है', 4);
   // The next question offers two choices after a hint; tapping one answers.
   await say('hello', 5); await say('hmm', 6);
   await expect(page.getByRole('button', { name: /मुझे क्रिकेट पसंद नहीं है/ })).toBeVisible();
   await page.getByRole('button', { name: /मुझे क्रिकेट पसंद नहीं है/ }).click();
   await expect(page.locator('.ht-coach')).toHaveCount(7, { timeout: 30_000 });
   await db(async (sql) => { await sql`UPDATE rp.ht_session SET started_at = now() - interval '280 seconds' WHERE state = 'active'`; });   // a quick learner is given another practice round until about four minutes: move the clock on
-  await say('मुझे संगीत पसंद है', 8);
+  await say('मुझे संगीत बहुत पसंद है, और मेरे दोस्तों को भी पसंद है', 8);
   await page.getByRole('button', { name: 'Finish and see the report' }).click();
   await expect(page).toHaveURL(/\/report$/);
-  await expect(page.locator('.ht-note').first()).toContainText('मुझे चॉकलेट पसंद है।');       // her sentence note: the model sentence with her word
+  await expect(page.locator('.ht-note').first()).toContainText('मुझे चॉकलेट बहुत पसंद है, और मेरे दोस्तों को भी पसंद है।');       // her sentence note: the model sentence with her word
   await expect(page.getByText('With a model').first()).toBeVisible();
   await ctx.close();
 });

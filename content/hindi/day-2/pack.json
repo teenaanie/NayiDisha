@@ -1,7 +1,7 @@
 {
   "pack": {
     "id": "HT_D2",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "day": 2,
     "title": "Say how you feel",
     "goal": "Answer a simple question about how she is and ask it back.",
@@ -119,29 +119,30 @@
           "थोड़ी",
           "थोडी",
           "thodi"
-        ]
+        ],
+        "min_words": 6
       },
       "choices": [
         {
-          "hindi": "मैं ठीक हूँ।",
-          "roman": "Main theek hoon.",
-          "english": "I am fine."
+          "hindi": "मैं ठीक हूँ, और आज मैं खुश भी हूँ।",
+          "roman": "Main theek hoon, aur aaj main khush bhi hoon.",
+          "english": "I am fine, and today I am happy too."
         },
         {
-          "hindi": "मैं खुश हूँ।",
-          "roman": "Main khush hoon.",
-          "english": "I am happy."
+          "hindi": "मैं थोड़ी थकी हुई हूँ, पर मैं खुश हूँ।",
+          "roman": "Main thodi thaki hui hoon, par main khush hoon.",
+          "english": "I am a little tired, but I am happy."
         }
       ],
       "starter": {
-        "hindi": "मैं ...",
-        "roman": "Main ...",
-        "english": "I ..."
+        "hindi": "मैं ठीक हूँ, और ...",
+        "roman": "Main theek hoon, aur ...",
+        "english": "I am fine, and ..."
       },
       "model": {
-        "hindi": "मैं ठीक हूँ।",
-        "roman": "Main theek hoon.",
-        "english": "I am fine."
+        "hindi": "मैं ठीक हूँ, और आज मैं खुश भी हूँ।",
+        "roman": "Main theek hoon, aur aaj main khush bhi hoon.",
+        "english": "I am fine, and today I am happy too."
       }
     },
     {
@@ -189,29 +190,30 @@
           "थोड़ी",
           "थोडी",
           "thodi"
-        ]
+        ],
+        "min_words": 6
       },
       "choices": [
         {
-          "hindi": "मैं खुश हूँ।",
-          "roman": "Main khush hoon.",
-          "english": "I am happy."
+          "hindi": "मैं खुश हूँ, लेकिन थोड़ी थकी हुई भी हूँ।",
+          "roman": "Main khush hoon, lekin thodi thaki hui bhi hoon.",
+          "english": "I am happy, but I am also a little tired."
         },
         {
-          "hindi": "मैं थोड़ी थकी हुई हूँ।",
-          "roman": "Main thodi thaki hui hoon.",
-          "english": "I am a little tired."
+          "hindi": "मैं थोड़ी थकी हुई हूँ, पर मैं ठीक हूँ।",
+          "roman": "Main thodi thaki hui hoon, par main theek hoon.",
+          "english": "I am a little tired, but I am fine."
         }
       ],
       "starter": {
-        "hindi": "मैं ...",
-        "roman": "Main ...",
-        "english": "I ..."
+        "hindi": "मैं खुश हूँ, लेकिन ...",
+        "roman": "Main khush hoon, lekin ...",
+        "english": "I am happy, but ..."
       },
       "model": {
-        "hindi": "मैं खुश हूँ।",
-        "roman": "Main khush hoon.",
-        "english": "I am happy."
+        "hindi": "मैं खुश हूँ, लेकिन थोड़ी थकी हुई भी हूँ।",
+        "roman": "Main khush hoon, lekin thodi thaki hui bhi hoon.",
+        "english": "I am happy, but I am also a little tired."
       }
     },
     {
@@ -245,17 +247,18 @@
           "कैसी",
           "kaise",
           "kaisi"
-        ]
+        ],
+        "min_words": 6
       },
       "starter": {
-        "hindi": "आप ...",
-        "roman": "Aap ...",
-        "english": "You ..."
+        "hindi": "आप कैसे हैं, और ...",
+        "roman": "Aap kaise hain, aur ...",
+        "english": "How are you, and ..."
       },
       "model": {
-        "hindi": "आप कैसे हैं?",
-        "roman": "Aap kaise hain?",
-        "english": "How are you?"
+        "hindi": "आप कैसे हैं, और आज आपका दिन कैसा है?",
+        "roman": "Aap kaise hain, aur aaj aapka din kaisa hai?",
+        "english": "How are you, and how is your day today?"
       }
     },
     {
@@ -271,12 +274,12 @@
   "report": {
     "today_i_can": "Tell someone how I feel in Hindi and ask them back.",
     "try_again": {
-      "hindi": "मैं ठीक हूँ। आप कैसे हैं?",
-      "roman": "Main theek hoon. Aap kaise hain?",
-      "english": "I am fine. How are you?"
+      "hindi": "मैं ठीक हूँ, और आज मैं खुश भी हूँ। आप कैसे हैं?",
+      "roman": "Main theek hoon, aur aaj main khush bhi hoon. Aap kaise hain?",
+      "english": "I am fine, and today I am happy too. How are you?"
     },
-    "parent_activity": "For one minute, ask each other \"आप कैसे हैं?\" and answer with a feeling: \"मैं खुश हूँ।\"",
-    "next_default": "Next time, answer and ask back in one go: \"मैं ठीक हूँ। आप कैसे हैं?\""
+    "parent_activity": "For one minute, ask each other \"आप कैसे हैं, और आज आपका दिन कैसा है?\" and answer with two things: \"मैं खुश हूँ, लेकिन थोड़ी थकी हुई भी हूँ।\"",
+    "next_default": "Next time, answer with two ideas and ask back in one go: \"मैं ठीक हूँ, और आज मैं खुश भी हूँ। आप कैसे हैं?\""
   },
   "guardrails": [
     "Keep every situation suitable for a child in Class 6.",

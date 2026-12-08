@@ -11,7 +11,7 @@ function Line({ t, big }: { t: Trio; big?: boolean }) {
 function Expecting({ s }: { s: Step }) {
   if (!s.expect) return <span className="muted">No answer is asked for.</span>;
   if (s.expect.mode === 'any') return <>Any answer counts (for example her name).</>;
-  return <>A <strong>full answer</strong> has a word from each of these groups: {(s.expect.groups ?? []).map((g, i) => <span key={i} className="lv-group">{g.join(' / ')}</span>)}
+  return <>A <strong>full answer</strong> has a word from each of these groups: {(s.expect.groups ?? []).map((g, i) => <span key={i} className="lv-group">{g.join(' / ')}</span>)}{s.expect.min_words ? <> and is at least <strong>{s.expect.min_words} words</strong> long</> : null}.
     {s.expect.partial?.length ? <> A <strong>short answer</strong> (accepted, then the whole sentence is modelled) has at least one of these: <span className="lv-group">{s.expect.partial.join(' / ')}</span></> : null}</>;
 }
 
