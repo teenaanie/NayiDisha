@@ -40,6 +40,12 @@ async function activeOwn(ctx: ParentContext, sessionId: string) {
 export async function transcribe(ctx: ParentContext, sessionId: string, audio: Blob) {
   const s = await activeOwn(ctx, sessionId);
   if (s.state !== 'active') throw new ApiError(409, 'SESSION_NOT_ACTIVE', 'This session has ended.');
+  return transcribeAudio(ctx, s, audio);
+}
+
+/** The recognition itself, for a session or a quiz attempt (the caller has already checked it is the parent's own and still open). */
+export async function transcribeAudio(ctx: ParentContext, s: { id: string; tenant_id: string }, audio: Blob) {
+  const sessionId = s.id;
   await assertNotPaused(ctx.actor.tenant_id);
   if (!sarvamConfigured()) throw new ApiError(503, 'VOICE_UNAVAILABLE', 'Server speech recognition is not configured; the browser recogniser is used instead.');
   if (!(await hasVoiceConsent(ctx.actor))) throw forbidden('Allow voice before using the microphone.');
@@ -67,11 +73,25 @@ export async function speak(ctx: ParentContext, sessionId: string, turnId: strin
   if (!UUID.test(turnId)) throw notFound('Turn');
   const [t] = await sql<{ text: string }[]>`SELECT text FROM rp.ht_turn WHERE id = ${turnId} AND session_id = ${s.id} AND speaker = 'coach'`;
   if (!t) throw notFound('Turn');
+  return speakText(ctx, s, t.text, false);
+}
+
+/**
+ * Read a fixed line aloud. With `cache` the audio is kept by the hash of the text (the same for every learner, like phrase audio),
+ * which is right for a quiz's questions and right answers; a coach's reply in a conversation is not cached.
+ */
+export async function speakText(ctx: ParentContext, s: { id: string; tenant_id: string }, text: string, cache: boolean) {
+  const hash = createHash('sha256').update(`${text}|${partnerSpeaker()}|${PACE}`).digest('hex');
+  if (cache) {
+    const [hit] = await sql<{ wav_base64: string }[]>`SELECT wav_base64 FROM rp.ht_audio_cache WHERE text_hash = ${hash}`;
+    if (hit) return { audio_base64: hit.wav_base64, format: 'wav', cached: true };
+  }
   try {
-    const audio = await sarvamTextToSpeech(t.text, 'hi', 'hindi.tts', { tenantId: s.tenant_id, sessionId: s.id, job: 'tts' }, partnerSpeaker(), { pace: PACE });
+    const audio = await sarvamTextToSpeech(text, 'hi', 'hindi.tts', { tenantId: s.tenant_id, sessionId: s.id, job: 'tts' }, partnerSpeaker(), { pace: PACE });
+    if (cache) await sql`INSERT INTO rp.ht_audio_cache (text_hash, wav_base64) VALUES (${hash}, ${audio}) ON CONFLICT DO NOTHING`;
     return { audio_base64: audio, format: 'wav' };
   } catch (e) {
-    logError('ht.speak', e, { tenant_id: ctx.actor.tenant_id, session_id: sessionId });
+    logError('ht.speak', e, { tenant_id: ctx.actor.tenant_id, session_id: s.id });
     throw new ApiError(502, 'SPEECH_FAILED', 'The reply could not be read aloud.', true);
   }
 }

@@ -4,10 +4,11 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, ApiFailure } from './client';
 
-export interface HomeChild { id: string; display_name: string; interests: string | null; current_day: number; today_title: string | null; sessions: { session_id: string; day: number; state: string; started_at: string; title: string }[] }
+export interface HomeChild { id: string; display_name: string; interests: string | null; current_day: number; today_title: string | null; quiz_attempts: { id: string; state: string; started_at: string; title: string }[]; sessions: { session_id: string; day: number; state: string; started_at: string; title: string }[] }
 export interface HomeDay { day: number; title: string }
+export interface HomeQuiz { quiz_id: string; title: string; title_english: string; questions: number }
 
-export function Home({ kids, days, email }: { kids: HomeChild[]; days: HomeDay[]; email: string }) {
+export function Home({ kids, days, quizzes, email }: { kids: HomeChild[]; days: HomeDay[]; quizzes: HomeQuiz[]; email: string }) {
   const router = useRouter();
   const [name, setName] = useState(''); const [interests, setInterests] = useState('');
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
@@ -21,6 +22,10 @@ export function Home({ kids, days, email }: { kids: HomeChild[]; days: HomeDay[]
         {c.today_title && <Link className="btn btn-primary ht-big" href={`/hinditutor/learn/${c.id}`}>Start today&apos;s lesson</Link>}
         <label className="small">Another day{' '}<select aria-label={`Choose a day for ${c.display_name}`} value={c.current_day} disabled={busy} onChange={(e) => void act(() => call('PUT', `children/${c.id}`, { day: Number(e.target.value) }))}>{days.map((d) => <option key={d.day} value={d.day}>Day {d.day}: {d.title}</option>)}</select></label>
       </div>
+      {quizzes.length > 0 && <div className="ht-note mt" aria-label={`Quiz on a school lesson for ${c.display_name}`}><h3 style={{ marginTop: 0 }}>Quiz on a school lesson</h3>
+        {quizzes.map((z) => <p key={z.quiz_id}><span lang="hi">{z.title}</span> <span className="small muted">· {z.title_english} · {z.questions} questions</span>{' '}
+          <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void act(async () => { const r = await call('POST', 'quiz/attempts', { child_id: c.id, quiz_id: z.quiz_id }); router.push(`/hinditutor/q/${r.data.attempt.attempt_id}`); })}>{c.quiz_attempts.some((a) => a.state === 'active') ? 'Continue the quiz' : 'Start the quiz'}</button></p>)}
+        {c.quiz_attempts.filter((a) => a.state === 'completed').map((a) => <p key={a.id} className="small"><Link href={`/hinditutor/q/${a.id}/result`}>Quiz result, {new Date(a.started_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</Link></p>)}</div>}
       {c.sessions.length > 0 && <><h3>Past lessons</h3><table className="ht-table"><tbody>{c.sessions.map((s) => <tr key={s.session_id}><td>Day {s.day}</td><td>{s.title}</td><td className="small muted">{new Date(s.started_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td><td>{s.state === 'completed' ? <Link href={`/hinditutor/s/${s.session_id}/report`}>See the report</Link> : <Link href={`/hinditutor/s/${s.session_id}`}>Continue</Link>}</td></tr>)}</tbody></table></>}
       <p className="small mt"><button type="button" className="cv-link" disabled={busy} onClick={() => { if (confirm(`Remove ${c.display_name} and everything she said? This cannot be undone.`)) void act(() => call('DELETE', `children/${c.id}`)); }}>Remove this profile and everything she said</button></p>
     </section>)}
