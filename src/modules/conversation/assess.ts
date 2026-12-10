@@ -18,6 +18,7 @@ import { assertNotPaused } from './controls';
 import { evaluate, EvaluationRejected, ASSESS_PROMPT_VERSION, type EvalTurn } from './evaluator';
 import { computeMetrics, wordCount } from './metrics';
 import { queueTips } from './tips';
+import { emailReportSummary } from './report-mail';
 import { buildReport, insufficientReport, type Report } from './report';
 import { scoreSession, validateRubric, type Rubric } from './rubric';
 import { bundleOf, learnerName, loadSession, runAssessmentsAfterResponse, turnsOf, type SessionRow } from './service';
@@ -149,6 +150,7 @@ export async function processEvaluate(job: Job) {
        WHERE session_id = ${s.id} AND attempt = ${attempt} AND status = 'running'`;   // the first run to finish wins; a duplicate run (after a lost lease) changes nothing
     await finalState(s.id, 'reported');
     await queueTips(s.tenant_id, s.id, attempt);
+    await emailReportSummary(s, report);   // practice accounts only, once, and never able to fail the report
     await metric('conv_evaluation_ms', Date.now() - started, { provider: res.provider, attempts: res.attempts.length }, s.tenant_id);
     await metric('conv_report_percent', score.percent, { topic: s.topic_id }, s.tenant_id);
   } catch (e) {
