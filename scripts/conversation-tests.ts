@@ -25,6 +25,8 @@ import { playOn, silentWavDataUrl, unlockPlayer } from '../src/app/roleplay/s/[i
 import { deviceKind } from '../src/modules/conversation/voice';
 import * as pub from '../src/modules/conversation/public';
 import { mailMode } from '../src/modules/conversation/mail';
+import { emailReportSummary, summaryMail } from '../src/modules/conversation/report-mail';
+import type { Report } from '../src/modules/conversation/report';
 import { cleanTiming } from '../src/modules/conversation/service';
 import { csvCell } from '../src/modules/conversation/csv';
 import { redactForProvider } from '../src/modules/conversation/redact';
@@ -1348,6 +1350,30 @@ async function integration() {
   const nomail = await throws(() => pub.requestCode({ email: 'nomail@example.com' }));
   process.env.MAIL_PROVIDER = 'outbox';
   ok('I-PUB29', 'With no mail provider set, asking for a code says email is not available and stores nothing', nomail?.code === 'MAIL_NOT_CONFIGURED' && (await sql`SELECT 1 FROM rp.pub_login_code`).length === 0);
+
+  // emailed summary of a finished report
+  {
+    const base: Report = { status: 'ready', topic_title: 'My city', rubric: { id: 'R', version: '1.0.0', title: 'R' }, duration_ms: 5 * 60_000, result: { percent: 62, band_label: 'Developing', band_description: 'You can keep a simple conversation going.' },
+      dimensions: [{ id: 'f', name: 'Fluency and flow', score: 3, max: 5, rationale: '', measures: '', capped_reason: null }],
+      strengths: [{ text: 'You gave clear reasons.', quote: 'because it is quiet' }], improvements: [{ dimension: 'Grammar', issue: 'Past tense', quote: 'I go there', better: 'I went there' }],
+      grammar_patterns: [], vocabulary: { used: [], to_try: [] }, next_goal: 'Use more linking words.', metrics: {}, notes: [] };
+    process.env.NEXT_PUBLIC_APP_URL = 'https://practice.example.test/';
+    const m = summaryMail('a@example.com', 'sid-1', base);
+    ok('I-PUBM1', 'The summary email has the score, advice, a link to the full report, and no quotes or transcript', !!m && /62%/.test(m.subject) && m.text.includes('Fluency and flow: 3 of 5') && m.text.includes('Try: I went there') && m.text.includes('https://practice.example.test/converse/s/sid-1') && !m.text.includes('because it is quiet') && !m.text.includes('I go there'));
+    ok('I-PUBM2', 'A report with no score is not emailed', summaryMail('a@example.com', 's', { ...base, status: 'insufficient_evidence' }) === null);
+    const [ps] = await sql<{ id: string; tenant_id: string; learner_id: string }[]>`SELECT id, tenant_id, learner_id FROM rp.conv_session WHERE learner_id = ${pubActor.user_id} LIMIT 1`;
+    await sql`DELETE FROM rp.mail_outbox`; await sql`UPDATE rp.conv_session SET summary_emailed_at = NULL WHERE id = ${ps.id}`;
+    const first = await emailReportSummary(ps, base), again = await emailReportSummary(ps, base);
+    const sent = await sql<{ to_email: string }[]>`SELECT to_email FROM rp.mail_outbox`;
+    ok('I-PUBM3', 'A practice learner gets exactly one summary per conversation, even if the report is run again', first === 'sent' && again === 'skipped' && sent.length === 1 && sent[0].to_email === PUB[0]);
+    await sql`DELETE FROM rp.mail_outbox`; await sql`UPDATE rp.conv_session SET summary_emailed_at = NULL WHERE id = ${ps.id}`;
+    delete process.env.MAIL_PROVIDER;
+    const none = await emailReportSummary(ps, base); process.env.MAIL_PROVIDER = 'outbox';
+    ok('I-PUBM4', 'With no mail provider the report is untouched, nothing is sent and the conversation stays unmarked', none === 'skipped' && (await sql`SELECT 1 FROM rp.conv_session WHERE id = ${ps.id} AND summary_emailed_at IS NULL`).length === 1);
+    const staff = await emailReportSummary({ id: ps.id, tenant_id: ps.tenant_id, learner_id: '00000000-0000-0000-0000-000000000001' }, base);
+    ok('I-PUBM5', 'A learner with no practice account (staff, candidates) is not emailed', staff === 'skipped' && (await sql`SELECT 1 FROM rp.mail_outbox`).length === 0);
+    delete process.env.NEXT_PUBLIC_APP_URL;
+  }
 
   // erasure
   const er = await pub.erasePracticePerson(ops, pubActor.user_id);

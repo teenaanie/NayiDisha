@@ -107,3 +107,36 @@ test('a practice learner sees no menu, and cannot read anyone else\'s conversati
   for (const path of ['/api/v1/me', '/api/cron/anything']) expect([401, 403, 404, 405]).toContain((await a.ctx.request.get(`${BASE}${path}`)).status());
   await a.ctx.close(); await b.ctx.close();
 });
+
+test('a practice learner who finishes a conversation gets one summary email, with no transcript in it', async ({ browser }) => {
+  const email = 'only.mail@example.com';
+  const a = await signIn(browser, email);
+  const started = await a.ctx.request.post(`${BASE}/api/converse/sessions`, { data: { topic_id: 'CV_STUDY' } });
+  expect(started.ok()).toBe(true);
+  const sid = (await started.json()).session.session_id as string;
+  const said = [
+    'I study computer applications at a college in Pune and I like it a lot because the teachers explain things clearly',
+    'My final year project is a small website that helps students find part time jobs near their college and I built the search page myself',
+    'The hardest part was testing it with real people because many of them used it in a way that I did not expect at all',
+    'After that I changed the design and now it is much easier for a new student to understand what to do first',
+  ];
+  for (const [i, text] of said.entries()) {
+    const r = await a.ctx.request.post(`${BASE}/api/converse/sessions/${sid}/turns`, { data: { client_message_id: `m${i}`, text, input_mode: 'text' } });
+    expect(r.ok(), `turn ${i}`).toBe(true);
+  }
+  expect((await a.ctx.request.post(`${BASE}/api/converse/sessions/${sid}/finish`)).status()).toBeLessThan(300);
+
+  const db = postgres(E2E_DATABASE_URL, { max: 1 });
+  try {
+    await expect.poll(async () => (await db`SELECT 1 FROM rp.mail_outbox WHERE to_email = ${email} AND subject LIKE 'Your practice report:%'`).length, { timeout: 60_000 }).toBe(1);
+    const [m] = await db<{ body: string; subject: string }[]>`SELECT subject, body FROM rp.mail_outbox WHERE to_email = ${email} AND subject LIKE 'Your practice report:%'`;
+    expect(m.subject).toMatch(/%$/);
+    expect(m.body).toContain('Your skills');
+    expect(m.body).not.toContain('Pune');
+    // Asking for the report again does not send a second email.
+    await a.ctx.request.get(`${BASE}/api/converse/sessions/${sid}/report`);
+    await new Promise((r) => setTimeout(r, 1500));
+    expect((await db`SELECT 1 FROM rp.mail_outbox WHERE to_email = ${email} AND subject LIKE 'Your practice report:%'`).length).toBe(1);
+  } finally { await db.end(); }
+  await a.ctx.close();
+});
