@@ -35,3 +35,15 @@
 .nd-pnav nav a[aria-current="page"]{background:var(--accent-soft,#e3edff);color:var(--ink,#112);font-weight:600}
 .nd-pnav .btn{min-height:40px}
 @media (max-width:560px){.nd-pnav nav{order:3;flex-basis:100%}.nd-pnav nav a{flex:1;justify-content:center}.nd-pnav .btn{margin-left:auto}}
+
+/* Grouped workspace menu: a quiet heading per group, links beneath it. */
+.nd-sidebar nav.nd-grouped{display:flex;flex-direction:column;gap:12px}
+.nd-nav-group{display:flex;flex-direction:column;gap:2px;border:0;margin:0;padding:0;background:none;border-radius:0;overflow:visible}
+.nd-nav-title,.nd-nav-fold>summary{color:#7e8da3;text-transform:uppercase;letter-spacing:.12em;font-size:10px;font-weight:700;padding:0 13px 5px;list-style:none;cursor:default}
+.nd-nav-fold>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;background:none;border:0}
+.nd-nav-fold>summary::-webkit-details-marker{display:none}
+.nd-nav-fold>summary::after{content:'+';font-size:14px;letter-spacing:0}
+.nd-nav-fold[open]>summary::after{content:'–'}
+.nd-nav-links{display:flex;flex-direction:column;gap:3px}
+.nd-sidebar nav.nd-grouped a{padding:7px 13px;gap:12px}
+@media(max-width:680px){.nd-sidebar nav.nd-grouped{display:flex;grid-template-columns:none}.nd-nav-links{display:grid;grid-template-columns:1fr 1fr}.nd-nav-fold:not([open])>.nd-nav-links{display:none}}
