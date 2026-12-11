@@ -12,6 +12,8 @@ import { usePathname, useSearchParams } from 'next/navigation';
 export interface SubTab { href: string; label: string; hint?: string }
 
 export function SubNav({ tabs }: { tabs: SubTab[] }) {
+  // The operations pages already have the grouped sidebar; a second row of the same links only crowds the page.
+  if (tabs === OPS_TABS) return null;
   const path = usePathname();
   const params = useSearchParams();
   // The partner console is viewed "as" a chosen partner; carrying that choice
