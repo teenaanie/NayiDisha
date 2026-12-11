@@ -71,7 +71,7 @@ export function ConversationClient({ initial, caps }: { initial: Session; caps: 
     }
   }, BASE, {
     // A pause of about two seconds after speaking ends the answer; no button is needed. Maya's voice is a woman's.
-    autoStopMs: SILENCE_MS, noSpeechMs: NO_SPEECH_MS - 2000, femaleVoice: true,
+    autoStopMs: SILENCE_MS, noSpeechMs: NO_SPEECH_MS - 2000, femaleVoice: true, rate: 0.88,
     onSpeech: () => { const t = Date.now(); if (firstWordAt.current === null) firstWordAt.current = t; lastWordAt.current = t; },
     // How each spoken reply went on this phone, for the team (no words, no personal data): played, blocked, stuck or failed.
     onPlayback: (outcome, via) => { void call('POST', `sessions/${initial.session_id}/audio`, { outcome, via }).catch(() => {}); },

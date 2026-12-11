@@ -140,3 +140,17 @@ test('a practice learner who finishes a conversation gets one summary email, wit
   } finally { await db.end(); }
   await a.ctx.close();
 });
+
+test('when the learner asks to close the call, Maya says goodbye and does not carry on', async ({ browser }) => {
+  const a = await signIn(browser, 'only.close@example.com');
+  const started = await a.ctx.request.post(`${BASE}/api/converse/sessions`, { data: { topic_id: 'CV_STUDY' } });
+  expect(started.ok()).toBe(true);
+  const sid = (await started.json()).session.session_id as string;
+  const talk = async (cid: string, text: string) => { const r = await a.ctx.request.post(`${BASE}/api/converse/sessions/${sid}/turns`, { data: { client_message_id: cid, text, input_mode: 'text' } }); expect(r.ok()).toBe(true); return r.json(); };
+  const first = await talk('c1', 'I study computer applications at a college in Pune and I like it a lot');
+  expect(first.conversation_over).toBe(false);
+  const last = await talk('c2', 'I would like to close the call');
+  expect(last.conversation_over).toBe(true);
+  expect(last.partner_turn.text).not.toMatch(/\?/);
+  await a.ctx.close();
+});

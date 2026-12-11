@@ -72,7 +72,7 @@ async function toWav16kMono(blob: Blob): Promise<Blob | null> {
 export interface VoiceOptions {
   /** Where, under the API base, this screen's transcribe and speech routes live (default: sessions/<id>). The Hindi quiz uses quiz/attempts/<id>. */
   path?: string;
-  autoStopMs?: number; noSpeechMs?: number; onSpeech?: () => void; femaleVoice?: boolean;
+  autoStopMs?: number; noSpeechMs?: number; onSpeech?: () => void; femaleVoice?: boolean; /** Speed of the browser voice (1 is normal); the practice coach keeps 0.98. */ rate?: number;
   /** Send only the stretch of each recording where the learner was heard (needs hands-free answering), not the room noise around it. */
   trimToSpeech?: boolean;
   /** Told how each spoken reply went (played, blocked by the phone, stuck, failed), so a screen can report it. */
@@ -302,7 +302,7 @@ export function useVoice(sessionId: string, caps: VoiceCaps, onDraft: (text: str
       for (const part of parts) {
         if (sayId.current !== mine) break;
         await new Promise<void>((resolve) => {
-          const u = new SpeechSynthesisUtterance(part); u.lang = caps.language; u.rate = 0.98;
+          const u = new SpeechSynthesisUtterance(part); u.lang = caps.language; u.rate = optsRef.current.rate ?? 0.98;
           if (optsRef.current.femaleVoice) { const f = pickFemale(caps.language); if (f) u.voice = f; }
           u.onend = () => resolve(); u.onerror = () => resolve();
           setTimeout(resolve, Math.max(6000, part.length * 120));   // never wait forever on a browser that stays silent
