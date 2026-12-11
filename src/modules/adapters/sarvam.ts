@@ -51,6 +51,8 @@ const TTS_SPEAKER = process.env.SARVAM_TTS_SPEAKER || (TTS_MODEL === 'bulbul:v2'
  * A female voice for a named partner (Maya). Only `ishita` is labelled female in Sarvam's bulbul:v3 docs (checked 1 Dec 2026), so it is the
  * default; set SARVAM_TTS_SPEAKER_PARTNER to any other speaker valid for the model after listening to it. Other models keep their own default.
  */
+/** How fast the conversation partner speaks (Sarvam pace: 1 is the voice's own speed). Owner's feedback, 11 Dec 2026: she spoke too fast. Env SARVAM_TTS_PACE_PARTNER overrides it. */
+export const partnerPace = () => { const n = Number(process.env.SARVAM_TTS_PACE_PARTNER); return Number.isFinite(n) && n >= 0.5 && n <= 1.5 ? n : 0.85; };
 export const partnerSpeaker = () => process.env.SARVAM_TTS_SPEAKER_PARTNER || (TTS_MODEL === 'bulbul:v3' ? 'ishita' : undefined);
 const TTS_MAX_CHARS = TTS_MODEL === 'bulbul:v2' ? 1500 : 2500;
 

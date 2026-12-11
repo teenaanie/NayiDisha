@@ -10,7 +10,7 @@
  * voice consent (one choice per person).
  */
 import { sql } from '@/lib/db';
-import { partnerSpeaker, sarvamConfigured, sarvamSpeechToText, sarvamTextToSpeech, SARVAM_STT_MODEL } from '@/modules/adapters/sarvam';
+import { partnerPace, partnerSpeaker, sarvamConfigured, sarvamSpeechToText, sarvamTextToSpeech, SARVAM_STT_MODEL } from '@/modules/adapters/sarvam';
 import { ApiError, forbidden, logError, metric, notFound, type Actor } from '../roleplay/service/context';
 import { rateLimit } from '../roleplay/service/guards';
 import { hasVoiceConsent, MAX_AUDIO_BYTES } from '../roleplay/service/voice';
@@ -70,7 +70,7 @@ export async function speak(actor: Actor, sessionId: string, turnId: string) {
   const [t] = await sql<{ text: string }[]>`SELECT text FROM rp.conv_turn WHERE id = ${turnId} AND session_id = ${s.id} AND speaker = 'partner'`;
   if (!t) throw notFound('Turn');
   try {
-    const audio = await sarvamTextToSpeech(t.text, 'en', 'conversation.tts', { tenantId: s.tenant_id, sessionId: s.id, job: 'tts' }, partnerSpeaker());
+    const audio = await sarvamTextToSpeech(t.text, 'en', 'conversation.tts', { tenantId: s.tenant_id, sessionId: s.id, job: 'tts' }, partnerSpeaker(), { pace: partnerPace() });
     return { audio_base64: audio, format: 'wav' };
   } catch (e) {
     logError('conv.speak', e, { tenant_id: actor.tenant_id, session_id: sessionId });

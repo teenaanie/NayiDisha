@@ -12,7 +12,7 @@ import { ApiError, audit, conflict, metric, notFound, requireRole, type Actor } 
 import { rateLimit, spendProviderBudget } from '../roleplay/service/guards';
 import { drain, enqueue, registerHandler } from '../roleplay/service/jobs';
 import { validateTopicBundle, type TopicBundle } from './contracts';
-import { direct, learnerTurnInfo, HARD_STOP_MS, TARGET_END_MS, type Move } from './director';
+import { direct, wantsToEnd, learnerTurnInfo, HARD_STOP_MS, TARGET_END_MS, type Move } from './director';
 import { computeMetrics, type SpeakingMetrics } from './metrics';
 import { assertNotPaused } from './controls';
 import { assertPracticeLeft } from './public';
@@ -314,6 +314,7 @@ export async function submitTurn(actor: Actor, sessionId: string, input: TurnInp
       bundle: b,
       elapsed_ms: Number(learnerRow.elapsed_ms),
       learner_turns: turns.filter((t) => t.speaker === 'learner' && t.sequence <= learnerRow.sequence).map(learnerTurnInfo),
+      wants_to_end: wantsToEnd(learnerRow.text),
       partner_turns: turns.filter((t) => t.speaker === 'partner' && t.generation?.subtopic_index !== undefined).map((t) => ({ subtopic_index: t.generation!.subtopic_index!, move: (t.generation!.move ?? 'ask_subtopic') as Move })),
     });
     // The tenant's daily call budget (the practice coach honours the same one). When it is used up the learner still gets a reply:

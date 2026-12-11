@@ -11,7 +11,7 @@ process.env.CV_MIN_ASSESS_SECONDS ??= '0';   // most tests talk for seconds; the
 import { check, report, type Check } from './roleplay/harness';
 import { validateTopicBundle, type TopicBundle } from '../src/modules/conversation/contracts';
 import { computeMetrics, isQuestion, looksNonEnglish, wordCount, type MetricTurn } from '../src/modules/conversation/metrics';
-import { direct, levelHint, type Direction, type DirectorInput, type Move } from '../src/modules/conversation/director';
+import { direct, direct as directMove, levelHint, wantsToEnd, type Direction, type DirectorInput, type Move } from '../src/modules/conversation/director';
 import { fallbackReply, PARTNER_SCHEMA, partnerReply, PROMPT_VERSION, validateReply } from '../src/modules/conversation/partner';
 import { mockPartner } from '../src/modules/conversation/mock-partner';
 import { loadPacks, loadRubrics, seedConversation } from '../src/modules/conversation/seed';
@@ -20,7 +20,7 @@ import { ASSESS_PROMPT_VERSION, ASSESS_SCHEMA, evaluate, EvaluationRejected, nor
 import { mockEvaluator } from '../src/modules/conversation/mock-evaluator';
 import { buildReport, insufficientReport, speakingHabits } from '../src/modules/conversation/report';
 import { createVad } from '../src/app/roleplay/s/[id]/vad';
-import { joinWavs, partnerSpeaker } from '../src/modules/adapters/sarvam';
+import { joinWavs, partnerPace, partnerSpeaker } from '../src/modules/adapters/sarvam';
 import { playOn, silentWavDataUrl, unlockPlayer } from '../src/app/roleplay/s/[id]/play-audio';
 import { deviceKind } from '../src/modules/conversation/voice';
 import * as pub from '../src/modules/conversation/public';
@@ -1350,6 +1350,24 @@ async function integration() {
   const nomail = await throws(() => pub.requestCode({ email: 'nomail@example.com' }));
   process.env.MAIL_PROVIDER = 'outbox';
   ok('I-PUB29', 'With no mail provider set, asking for a code says email is not available and stores nothing', nomail?.code === 'MAIL_NOT_CONFIGURED' && (await sql`SELECT 1 FROM rp.pub_login_code`).length === 0);
+
+  // the learner asks to end, and the partner's speaking pace
+  {
+    const asks = ['I would like to close the call', 'Can we stop now?', 'I have to go now, sorry', 'bye', 'Okay, goodbye!', 'Lets finish here', 'Ok I want to end the call now thank you', 'let us call it a day', 'Can we end this conversation?'];
+    const keeps = ['I take the bus to the end of the road', 'My project was to close a deal with a client', 'I stop at the station every day', 'I need to go to the market every morning for vegetables', 'I want to finish my degree and then find a job', 'The call centre where I worked was busy', 'I would like to stop smoking because it is bad', ''];
+    ok('I-END1', 'Words that ask to stop are recognised, and ordinary sentences that use the same words are not', asks.every(wantsToEnd) && keeps.every((x) => !wantsToEnd(x)), [...asks.filter((x) => !wantsToEnd(x)), ...keeps.filter(wantsToEnd)].join(' | '));
+    const b = { topic: { level_min: 'A2' }, closing: 'Anything to add?', subtopics: ['a', 'b', 'c'].map((id) => ({ id, question: 'Q?', follow_ups: ['Why?', 'How?'] })) } as never;
+    const early = directMove({ bundle: b, elapsed_ms: 60_000, learner_turns: [{ words: 12, elapsed_ms: 50_000 }], partner_turns: [{ subtopic_index: 0, move: 'ask_subtopic' }], wants_to_end: true });
+    ok('I-END2', 'When the learner asks to stop, the partner says goodbye at once (no question, conversation over), even in the first minute', early.move === 'goodbye' && early.conversation_over === true && /do not ask any question/i.test(early.note));
+    const normal = directMove({ bundle: b, elapsed_ms: 60_000, learner_turns: [{ words: 12, elapsed_ms: 50_000 }], partner_turns: [{ subtopic_index: 0, move: 'ask_subtopic' }] });
+    ok('I-END3', 'Without that, the conversation carries on as before', normal.move !== 'goodbye' && normal.conversation_over === false);
+    const keep = process.env.SARVAM_TTS_PACE_PARTNER;
+    delete process.env.SARVAM_TTS_PACE_PARTNER; const dflt = partnerPace();
+    process.env.SARVAM_TTS_PACE_PARTNER = '0.7'; const set = partnerPace();
+    process.env.SARVAM_TTS_PACE_PARTNER = '9'; const bad = partnerPace();
+    if (keep === undefined) delete process.env.SARVAM_TTS_PACE_PARTNER; else process.env.SARVAM_TTS_PACE_PARTNER = keep;
+    ok('I-PACE1', 'The partner speaks slower than the voice default (0.85), can be set, and an out-of-range setting is ignored', dflt === 0.85 && set === 0.7 && bad === 0.85, `${dflt} ${set} ${bad}`);
+  }
 
   // emailed summary of a finished report
   {

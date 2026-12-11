@@ -25,6 +25,25 @@ export type Phase = 'warm_up' | 'main' | 'wrap_up' | 'time_up';
 export type Move = 'ask_subtopic' | 'follow_up' | 'invite_more' | 'simplify' | 'closing_question' | 'goodbye';
 
 export interface LearnerTurnInfo { words: number; elapsed_ms: number }
+/**
+ * True when the learner's own words ask to stop ("I would like to close the call", "can we stop now", "I have to go", a bare "bye").
+ * Deliberately narrow: a false alarm ends someone's practice, a miss only costs one more question.
+ */
+export function wantsToEnd(text: string): boolean {
+  const t = text.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return false;
+  const words = t.split(' ').length;
+  const ask = '(?:i (?:would |d )?(?:like|want|wish|need) to|i (?:will|ll|am going to|am ready to|m ready to|m going to)|lets|let us|can we|could we|shall we|may i|can i|could i|please|ready to|time to)';
+  const noun = '(?:call|conversation|chat|session|practice|talk)';
+  const tail = `(?: now| here| there| it| up| for today| today| a day| the ${noun}| this ${noun}| our ${noun})*(?: sorry| thank you| thanks| thank| please| bye| goodbye| because| so| i)*$`;
+  if (new RegExp(`\\b${ask} (?:end|close|stop|finish|conclude|wrap up|hang up|call it)${tail}`).test(t)) return true;
+  if (new RegExp(`\\bi (?:have|need|got|must) to (?:go|leave|run)(?: now| soon| home| away)?(?: sorry| thank you| thanks| thank| please| bye| goodbye| because| so)*$`).test(t)) return true;
+  if (new RegExp(`\\bi (?:really )?(?:have|need) to (?:end|stop|finish|close)${tail}`).test(t)) return true;
+  // A short message that is only a farewell or "that is all".
+  if (words <= 6 && /^(?:ok(?:ay)? )?(?:(?:good ?)?bye(?: bye)?|goodbye|see you(?: later)?|that is (?:all|it|enough)|thats (?:all|it|enough)|thank you(?: so much)? (?:bye|goodbye)|im done|i am done)(?: .*)?$/.test(t)) return true;
+  return false;
+}
+
 export interface DirectorInput {
   bundle: Pick<TopicBundle, 'subtopics' | 'closing' | 'topic'>;
   /** Server time since the session started, now. */
@@ -33,6 +52,8 @@ export interface DirectorInput {
   learner_turns: LearnerTurnInfo[];
   /** What each earlier partner turn did, from its stored generation record (the opening counts as sub-topic 0). */
   partner_turns: { subtopic_index: number; move: Move }[];
+  /** The learner's latest message asks to end the conversation (see `wantsToEnd`). */
+  wants_to_end?: boolean;
 }
 
 export interface Direction {
@@ -67,6 +88,11 @@ export function direct(input: DirectorInput): Direction {
   const pick = (i: number) => ({ subtopic_index: i, subtopic_id: subs[i].id });
 
   // ---- the end of the conversation ------------------------------------------------
+  // The learner asked to stop: thank them and say goodbye at once, whatever the clock says. Never talk someone out of ending.
+  if (input.wants_to_end) {
+    return { ...base, phase: 'wrap_up', move: 'goodbye', ...pick(n - 1), follow_up_index: 0, conversation_over: true,
+      note: 'The learner has asked to end the conversation. Do not ask any question and do not try to continue. Thank them warmly in one or two sentences, name one thing they did well, and say goodbye.' };
+  }
   // The learner turn being answered is already in `learner_turns`, so the first answer after
   // twelve minutes is wrapTurns = 1 (reply with the closing question) and the next is 2 (goodbye).
   const wrapTurns = learner_turns.filter((t) => t.elapsed_ms >= WRAP_UP_START_MS).length;
