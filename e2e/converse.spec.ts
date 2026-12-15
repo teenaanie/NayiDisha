@@ -96,9 +96,10 @@ test('a spoken conversation runs from the topic to a clean report', async ({ adm
   // Sentence tips arrive a moment after the report, under the learner's own line in the transcript.
   await expect(page.locator('.cv-tip').first()).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('.cv-tip').first()).toContainText('Try:');
-  // Speaking habits: measured in code from the spoken answers (fillers, and the wait before each answer, timed in the browser).
+  // Speaking habits: measured in code from the spoken answers (fillers, and the rate of speech when the browser could time it).
   await expect(page.getByRole('heading', { name: 'How you speak' })).toBeVisible();
-  expect(text, 'shows filler words and the wait before answering').toMatch(/Filler words[\s\S]*Time before you answer/);
+  expect(text, 'shows filler words, and no wait-before-answering note').toMatch(/Filler words/);
+  expect(text).not.toMatch(/Time before you answer/);
   expect(text, 'says recognisers can hide um and uh').toMatch(/leaves out "um" and "uh"/);
   expect(text, 'mentions the flagged line').toMatch(/not what I said/);
   expect(text, 'no turn numbers').not.toMatch(/\bturns?\s+\d+/i);

@@ -54,14 +54,12 @@ export function speakingHabits(m: SpeakingMetrics): { habits: Habit[]; notes: st
   if (m.repeated_words >= 2) habits.push({ title: 'Repeating a word', detail: `You said the same word twice in a row ${m.repeated_words} times${m.repeat_examples.length ? `, for example "${m.repeat_examples[0]}"` : ''}.`, tip: 'Say it once, then go on. Repeating a word is a habit you can notice and drop.' });
   if (m.opener_repeats >= 3 && m.top_opener) habits.push({ title: 'Starting every answer the same way', detail: `${m.opener_repeats} of your answers began with "${m.top_opener}".`, tip: 'Start with the answer itself. For example, say what you think, then give your reason.' });
   if (m.timed_turns >= 3) {
-    if (m.avg_delay_s >= 4) habits.push({ title: 'Time before you answer', detail: `On average you waited ${m.avg_delay_s} seconds before your first word${m.long_pauses ? `, and ${m.long_pauses} answer${m.long_pauses === 1 ? '' : 's'} started after more than 5 seconds` : ''}.`, tip: 'It is fine to think. To buy time, start with a short phrase such as "Let me think" or "That is a good question".' });
-    else habits.push({ title: 'Time before you answer', detail: `On average you started speaking ${m.avg_delay_s} seconds after your partner finished.`, tip: 'A quick start like this keeps the conversation flowing.', good: true });
     if (m.words_per_minute > 0) {
       const slow = m.words_per_minute < 90, fast = m.words_per_minute > 170;
-      habits.push({ title: 'Pace', detail: `You spoke at about ${m.words_per_minute} words a minute. Natural conversation is roughly 110 to 160.`,
+      habits.push({ title: 'Rate of speech', detail: `You spoke at about ${m.words_per_minute} words a minute. Natural conversation is roughly 110 to 160.`,
         tip: slow ? 'Try to keep going once you start a sentence. A steady rhythm matters more than speed.' : fast ? 'Slow down a little and pause between ideas so the listener can follow.' : 'This is a comfortable pace.', good: !slow && !fast });
     }
-  } else notes.push('Pauses and pace were not measured, because there were too few spoken answers with timing. They are measured when you speak into the microphone.');
+  } else notes.push('Your rate of speech was not measured, because there were too few spoken answers with timing. It is measured when you speak into the microphone.');
   if (m.learner_words >= 40) notes.push('Speech recognition often leaves out "um" and "uh", so your real number of filler sounds may be higher than shown.');
   return { habits, notes };
 }

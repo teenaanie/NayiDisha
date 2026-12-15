@@ -117,9 +117,9 @@ function unit() {
   ok('U-HAB10', 'Heavy fillers become a "to try" item that names the words; the report says recognisers can hide "um" and "uh"', hb.habits.some((h) => h.title === 'Filler words' && !h.good && /basically/.test(h.detail)) && hb.notes.some((n) => /um/.test(n)));
   const hc = speakingHabits(computeMetrics([LT('I study computer science in Pune and I want to become a good software developer in a company that builds useful products for people and I like to learn new tools every month because my teachers say practice makes a person better each week')]));
   ok('U-HAB11', 'Few fillers is shown as going well', hc.habits.some((h) => h.title === 'Filler words' && h.good === true));
-  ok('U-HAB12', 'Without timing the report says pause and pace were not measured, and gives no pace advice', hb.habits.every((h) => h.title !== 'Pace' && h.title !== 'Time before you answer') && hb.notes.some((n) => /not measured/.test(n)));
+  ok('U-HAB12', 'Without timing the report says the rate of speech was not measured, and gives no rate advice', hb.habits.every((h) => h.title !== 'Rate of speech') && hb.notes.some((n) => /not measured/.test(n)));
   const hp = speakingHabits(pc);
-  ok('U-HAB13', 'With timing the report shows the wait and the pace', hp.habits.some((h) => h.title === 'Time before you answer') && hp.habits.some((h) => h.title === 'Pace' && /words a minute/.test(h.detail)));
+  ok('U-HAB13', 'With timing the report shows the rate of speech and no longer a "time before you answer" note', hp.habits.every((h) => h.title !== 'Time before you answer') && hp.habits.some((h) => h.title === 'Rate of speech' && /words a minute/.test(h.detail)));
   ok('U-HAB14', 'The timing the browser sends is checked: negative, huge, text and missing values are dropped, a good one is rounded', cleanTiming({ delay_ms: -1 }) === null && cleanTiming({ delay_ms: 99999999 }) === null && cleanTiming({ delay_ms: '5' }) === null && cleanTiming(null) === null && cleanTiming({ delay_ms: 1500.4, speak_ms: 'x' })?.speak_ms === null && cleanTiming({ delay_ms: 1500.4, speak_ms: 2000.6 })?.delay_ms === 1500);
 
   // ---- practice accounts: email, cookie, mail setting ----------------------------------------------------------------
